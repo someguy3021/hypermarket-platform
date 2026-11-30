@@ -1,0 +1,38 @@
+# Go
+bin/
+vendor/
+*.exe
+*.test
+*.out
+
+# Node (storefront / admin)
+node_modules/
+dist/
+.next/
+.nuxt/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Local infra state
+.k3d/
+*.kubeconfig
+kubeconfig-*.yaml
+
+# Load test artifacts
+load/results/
+
+# Coverage
+*.cover
+coverage/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
