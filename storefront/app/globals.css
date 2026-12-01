@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Ozon-inspired accent; kept in one place so the theme is swappable. */
+@theme {
+  --color-brand: #005bff;
+}
