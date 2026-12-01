@@ -6,7 +6,9 @@ set -euo pipefail
 
 for db in ${POSTGRES_SERVICES:-catalog}; do
   echo "creating database: $db"
-  psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" <<-EOSQL
+  # -d postgres: the maintenance database always exists, unlike one named
+  # after the superuser (default psql target).
+  psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<-EOSQL
     SELECT 'CREATE DATABASE $db'
     WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$db')\gexec
 EOSQL
