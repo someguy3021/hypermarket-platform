@@ -1,0 +1,35 @@
+// Package catalog is the application layer of the catalog service: use cases
+// over products, expressed against the Repository port. Persistence details
+// live in adapters; this package knows nothing about Postgres or gRPC.
+package catalog
+
+import (
+	"context"
+	"errors"
+
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+)
+
+// ErrInvalidQuery signals a malformed query (bad cursor, empty id). Transport
+// adapters map it to their own "invalid argument" semantics.
+var ErrInvalidQuery = errors.New("catalog: invalid query")
+
+// ListQuery is an opaque page query. The cursor is an opaque token produced
+// by the repository — the use case never inspects its format.
+type ListQuery struct {
+	Category string
+	Cursor   string
+	Limit    int
+}
+
+// Page is one slice of the product listing.
+type Page struct {
+	Items      []product.Product
+	NextCursor string // empty when there are no more pages
+}
+
+// Repository is the driven port the use case depends on.
+type Repository interface {
+	List(ctx context.Context, q ListQuery) (Page, error)
+	Get(ctx context.Context, id string) (product.Product, error)
+}

@@ -1,0 +1,163 @@
+// Package postgres is the catalog's secondary adapter: it implements the
+// use case Repository port on top of pgx and owns the SQL schema and
+// migrations. Keyset (cursor) pagination orders by (created_at, id) — stable
+// under inserts and immune to the offset pagination drift problem.
+package postgres
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
+)
+
+// ProductRepository implements catalog.Repository.
+type ProductRepository struct {
+	pool *pgxpool.Pool
+}
+
+// NewProductRepository wires the repository to a shared pgx pool.
+func NewProductRepository(pool *pgxpool.Pool) *ProductRepository {
+	return &ProductRepository{pool: pool}
+}
+
+const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, created_at`
+
+func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (catalog.Page, error) {
+	var cursorTime time.Time
+	var cursorID string
+	if q.Cursor != "" {
+		var err error
+		cursorTime, cursorID, err = decodeCursor(q.Cursor)
+		if err != nil {
+			return catalog.Page{}, fmt.Errorf("%w: bad page token", catalog.ErrInvalidQuery)
+		}
+	}
+
+	query := `SELECT ` + productColumns + ` FROM products`
+	var conds []string
+	var args []any
+	if q.Category != "" {
+		args = append(args, q.Category)
+		conds = append(conds, fmt.Sprintf("category = $%d", len(args)))
+	}
+	if q.Cursor != "" {
+		args = append(args, cursorTime, cursorID)
+		conds = append(conds, fmt.Sprintf("(created_at, id) < ($%d, $%d)", len(args)-1, len(args)))
+	}
+	if len(conds) > 0 {
+		query += " WHERE " + strings.Join(conds, " AND ")
+	}
+	// Fetch one extra row to detect the next page in a single query.
+	args = append(args, q.Limit+1)
+	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return catalog.Page{}, fmt.Errorf("list products: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]product.Product, 0, q.Limit)
+	var lastCreated time.Time
+	for rows.Next() {
+		p, created, err := scanProduct(rows)
+		if err != nil {
+			return catalog.Page{}, err
+		}
+		items = append(items, p)
+		lastCreated = created
+	}
+	if err := rows.Err(); err != nil {
+		return catalog.Page{}, fmt.Errorf("list products: %w", err)
+	}
+
+	var next string
+	if len(items) > q.Limit {
+		items = items[:q.Limit]
+		next = encodeCursor(lastCreated, items[len(items)-1].ID)
+	}
+	return catalog.Page{Items: items, NextCursor: next}, nil
+}
+
+func (r *ProductRepository) Get(ctx context.Context, id string) (product.Product, error) {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return product.Product{}, product.ErrNotFound
+	}
+	row := r.pool.QueryRow(ctx,
+		`SELECT `+productColumns+` FROM products WHERE id = $1`, uid)
+	p, _, err := scanProduct(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return product.Product{}, product.ErrNotFound
+	}
+	if err != nil {
+		return product.Product{}, fmt.Errorf("get product: %w", err)
+	}
+	return p, nil
+}
+
+// rowScanner abstracts pgx.Row and pgx.Rows for one shared scanning routine.
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanProduct(r rowScanner) (product.Product, time.Time, error) {
+	var (
+		id          uuid.UUID
+		sku         string
+		title       string
+		description string
+		brand       string
+		category    string
+		priceMinor  int64
+		currency    string
+		imageURL    string
+		createdAt   time.Time
+	)
+	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
+		&priceMinor, &currency, &imageURL, &createdAt); err != nil {
+		return product.Product{}, time.Time{}, err
+	}
+	p, err := product.New(id.String(), sku, title, description, brand, category,
+		product.Money{MinorUnits: priceMinor, Currency: currency}, imageURL)
+	if err != nil {
+		// A row that violates domain invariants is a data corruption bug,
+		// not a client-facing error.
+		return product.Product{}, time.Time{}, fmt.Errorf("scan product %s: %w", sku, err)
+	}
+	return p, createdAt, nil
+}
+
+// Cursor codec: base64("<unix_nano>|<id>"). Opaque to clients, cheap to
+// decode, and stable as long as the keyset stays (created_at, id).
+func encodeCursor(createdAt time.Time, id string) string {
+	token := strconv.FormatInt(createdAt.UnixNano(), 10) + "|" + id
+	return base64.StdEncoding.EncodeToString([]byte(token))
+}
+
+func decodeCursor(token string) (time.Time, string, error) {
+	raw, err := base64.StdEncoding.DecodeString(token)
+	if err != nil {
+		return time.Time{}, "", err
+	}
+	parts := strings.SplitN(string(raw), "|", 2)
+	if len(parts) != 2 {
+		return time.Time{}, "", errors.New("malformed cursor")
+	}
+	nanos, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil {
+		return time.Time{}, "", errors.New("malformed cursor timestamp")
+	}
+	return time.Unix(0, nanos).UTC(), parts[1], nil
+}
