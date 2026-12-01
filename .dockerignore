@@ -1,0 +1,9 @@
+# Build contexts are sent to the Docker daemon as-is; keep them small.
+.git
+storefront/node_modules
+storefront/.next
+load/results
+*.md
+!README.md
+.env
+.env.*

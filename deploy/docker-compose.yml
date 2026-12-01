@@ -1,0 +1,115 @@
+# Local stack for the skeleton stage (stage 1). Kubernetes (k3d + kustomize
+# profiles) arrives in stage 4 and reuses the same images.
+#
+# Run: cp .env.example .env && docker compose -f deploy/docker-compose.yml --env-file .env up --build
+
+name: hypermarket
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    # Resource budget follows the blueprint §4 table (8 GB target machine).
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hm-dev-password}
+      POSTGRES_DB: catalog
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-many-dbs.sh:/docker-entrypoint-initdb.d/init-many-dbs.sh:ro
+    ports:
+      - "5432:5432" # handy for local psql; remove in stricter environments
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686" # trace UI
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # Migration lifecycle step: one-shot job before the service starts.
+  catalog-migrate:
+    image: hm-catalog:dev
+    build:
+      context: ..
+      dockerfile: services/catalog/Dockerfile
+    command: ["/catalog", "migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/catalog?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  catalog:
+    image: hm-catalog:dev
+    environment:
+      SERVICE_NAME: hm-catalog
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/catalog?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50051:50051" # hm.catalog.v1 (grpcurl / future k6)
+    depends_on:
+      catalog-migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  gateway:
+    image: hm-gateway:dev
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      SERVICE_NAME: hm-gateway
+      LOG_LEVEL: info
+      CATALOG_GRPC_ADDR: catalog:50051
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "8080:8080" # public REST API
+    depends_on:
+      - catalog
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  storefront:
+    image: hm-storefront:dev
+    build:
+      context: ../storefront
+      dockerfile: Dockerfile
+    environment:
+      GATEWAY_BASE_URL: http://gateway:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+volumes:
+  pgdata:
