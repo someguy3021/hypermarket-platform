@@ -1,0 +1,67 @@
+package viewcatalog
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+)
+
+type fakeCatalog struct {
+	listPage Page
+	listErr  error
+	getProd  view.Product
+	getErr   error
+}
+
+func (f *fakeCatalog) ListProducts(_ context.Context, _ Query) (Page, error) {
+	return f.listPage, f.listErr
+}
+
+func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, error) {
+	return f.getProd, f.getErr
+}
+
+func TestListDegradesOnCatalogFailure(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(&fakeCatalog{listErr: errors.New("connection refused")}, testLogger())
+	page, err := svc.List(context.Background(), Query{})
+	if err != nil {
+		t.Fatalf("List must degrade, not fail: %v", err)
+	}
+	if !page.Degraded {
+		t.Fatal("page must be marked degraded")
+	}
+	if len(page.Items) != 0 {
+		t.Fatalf("degraded page must have no items, got %d", len(page.Items))
+	}
+}
+
+func TestListClampsLimit(t *testing.T) {
+	t.Parallel()
+
+	if _, err := NewService(&fakeCatalog{}, testLogger()).List(context.Background(), Query{Limit: 999}); err != nil {
+		t.Fatalf("List: %v", err)
+	}
+}
+
+func TestGetSurfacesNotFound(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(&fakeCatalog{getErr: view.ErrNotFound}, testLogger())
+	_, err := svc.Get(context.Background(), "abc")
+	if !errors.Is(err, view.ErrNotFound) {
+		t.Fatalf("want ErrNotFound, got %v", err)
+	}
+}
+
+func TestGetRequiresID(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(&fakeCatalog{}, testLogger())
+	if _, err := svc.Get(context.Background(), ""); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("want ErrInvalidQuery, got %v", err)
+	}
+}

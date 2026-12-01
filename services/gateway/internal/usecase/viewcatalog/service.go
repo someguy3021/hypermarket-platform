@@ -1,0 +1,70 @@
+package viewcatalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+
+	"github.com/someguy3021/hypermarket-platform/pkg/obs"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+)
+
+const (
+	defaultPageSize = 20
+	maxPageSize     = 50
+)
+
+// Service orchestrates storefront use cases.
+type Service struct {
+	catalog CatalogPort
+	log     *slog.Logger
+}
+
+func NewService(catalog CatalogPort, log *slog.Logger) *Service {
+	return &Service{catalog: catalog, log: log}
+}
+
+// List returns a storefront page. Any catalog failure degrades the response
+// instead of failing the request: the storefront stays alive (HTTP 200 with
+// degraded=true), and the caller decides how to render the fallback.
+func (s *Service) List(ctx context.Context, q Query) (Page, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.List")
+	defer done()
+
+	if q.Limit <= 0 {
+		q.Limit = defaultPageSize
+	}
+	if q.Limit > maxPageSize {
+		q.Limit = maxPageSize
+	}
+
+	page, err := s.catalog.ListProducts(ctx, q)
+	if err != nil {
+		if errors.Is(err, ErrInvalidQuery) {
+			return Page{}, err
+		}
+		s.log.WarnContext(ctx, "catalog degraded", "error", err)
+		return Page{Degraded: true}, nil
+	}
+	return page, nil
+}
+
+// Get returns one product. Unlike List there is no meaningful fallback for a
+// single missing card, so upstream errors surface to the transport layer.
+func (s *Service) Get(ctx context.Context, id string) (view.Product, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.Get")
+	defer done()
+
+	if id == "" {
+		return view.Product{}, fmt.Errorf("%w: id is required", ErrInvalidQuery)
+	}
+	p, err := s.catalog.GetProduct(ctx, id)
+	if err != nil {
+		if errors.Is(err, ErrInvalidQuery) {
+			return view.Product{}, err
+		}
+		s.log.WarnContext(ctx, "catalog get failed", "error", err)
+	}
+	return p, err
+}

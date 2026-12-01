@@ -71,9 +71,8 @@ func Run(ctx context.Context, spec Spec, shutdownTimeout time.Duration) error {
 	if spec.HTTPAddr == "" {
 		return fmt.Errorf("server: HTTPAddr is required")
 	}
-	if spec.GRPCAddr == "" && spec.RegisterGRPC == nil {
-		return fmt.Errorf("server: either GRPCAddr or RegisterGRPC is required")
-	}
+	// gRPC is optional: edge services (gateway/BFF) serve HTTP only, while
+	// domain services host their hm.* contract on GRPCAddr.
 
 	// --- HTTP: probes, metrics, optional routes -------------------------
 	api := chi.NewRouter()
