@@ -21,9 +21,9 @@ echo "== gateway: 404 on unknown id =="
 curl -s -o /dev/null -w '%{http_code}\n' \
   "http://localhost:8090/api/v1/products/00000000-0000-0000-0000-000000000000"
 
-echo "== probes (inside the compose network) =="
-docker run --rm --network hypermarket_default curlimages/curl:8 -fsS http://catalog:8081/readyz
-docker run --rm --network hypermarket_default curlimages/curl:8 -fsS http://gateway:8080/healthz
+echo "== gateway probes (catalog's readiness is proven by the gRPC call above) =="
+curl -fsS http://localhost:8090/healthz
+curl -fsS http://localhost:8090/readyz
 
 echo "== degradation demo: kill catalog, gateway must degrade, not fail =="
 $COMPOSE stop catalog >/dev/null
