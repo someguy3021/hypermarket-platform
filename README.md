@@ -46,14 +46,14 @@ Then:
 | What | Where |
 |---|---|
 | Storefront | http://localhost:3000 |
-| Gateway REST API | http://localhost:8080/api/v1/products |
+| Gateway REST API | http://localhost:8090/api/v1/products |
 | Catalog gRPC (hm.catalog.v1) | localhost:50051 |
 | Trace UI (Jaeger) | http://localhost:16686 |
 
 Smoke checks:
 
 ```bash
-curl -s http://localhost:8080/api/v1/products | head
+curl -s http://localhost:8090/api/v1/products | head
 # kill the catalog — the storefront keeps rendering (degraded banner):
 docker compose -f deploy/docker-compose.yml stop catalog
 ```

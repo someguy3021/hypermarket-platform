@@ -1,20 +1,23 @@
 # syntax=docker/dockerfile:1
 
-# Build inside the monorepo workspace layout: api and pkg resolve through the
-# service's replace directives, so the same relative tree is required here.
+# Module-pure build: api and pkg resolve through the service's replace
+# directives (go.work is a local-dev overlay and is not shipped to Docker).
 FROM golang:1.27-alpine AS build
 WORKDIR /src
-COPY go.work go.work.sum ./
 COPY api/go.mod api/go.sum ./api/
 COPY pkg/go.mod pkg/go.sum ./pkg/
 COPY services/catalog/go.mod services/catalog/go.sum ./services/catalog/
+# Prefetch dependencies into a cache mount (module mode, per module).
 RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download all
+    go mod download -C api && \
+    go mod download -C pkg && \
+    go mod download -C services/catalog
 COPY api ./api
 COPY pkg ./pkg
 COPY services/catalog ./services/catalog
 WORKDIR /src/services/catalog
-RUN --mount=type=cache,target=/root/.cache/go-build \
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/catalog ./cmd/catalog
 
 # Distroless, non-root: no shell, no package manager, no root user.

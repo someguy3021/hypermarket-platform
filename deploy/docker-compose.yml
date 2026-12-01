@@ -87,7 +87,7 @@ services:
       CATALOG_GRPC_ADDR: catalog:50051
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
-      - "8080:8080" # public REST API
+      - "8090:8080" # public REST API (host 8080 is taken by a neighbouring kind cluster on the shared docker host)
     depends_on:
       - catalog
     deploy:

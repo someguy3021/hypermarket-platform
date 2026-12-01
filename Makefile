@@ -33,8 +33,8 @@ test:
 
 ## compose-up — build and run the local stack (Docker in WSL2)
 compose-up:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/d/'()Store'/dev/0_Personal/hypermarket-platform && docker compose -f deploy/docker-compose.yml --env-file .env up --build"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file .env up -d --build"
 
 ## compose-down — stop the local stack
 compose-down:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/d/'()Store'/dev/0_Personal/hypermarket-platform && docker compose -f deploy/docker-compose.yml --env-file .env down -v"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file .env down -v"
