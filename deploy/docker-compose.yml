@@ -14,6 +14,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-hm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hm-dev-password}
       POSTGRES_DB: catalog
+      # Without this the generated pg_hba.conf has no entry for non-local
+      # addresses and other containers cannot connect.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init-many-dbs.sh:/docker-entrypoint-initdb.d/init-many-dbs.sh:ro
@@ -46,7 +49,7 @@ services:
     build:
       context: ..
       dockerfile: services/catalog/Dockerfile
-    command: ["/catalog", "migrate", "up"]
+    command: ["migrate", "up"] # args to the ENTRYPOINT binary, not a shell line
     environment:
       LOG_LEVEL: info
       PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/catalog?sslmode=disable
