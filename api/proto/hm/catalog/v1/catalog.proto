@@ -1,0 +1,53 @@
+// Hypermarket catalog contract, major version 1.
+//
+// The catalog owns products: SKUs, titles, pricing, categories. Stock levels
+// live in the inventory service — they are deliberately absent here.
+syntax = "proto3";
+
+package hm.catalog.v1;
+
+message Money {
+  // Amount in minor units (kopecks for RUB), so money is never a float.
+  int64 minor_units = 1;
+  // ISO 4217 code, e.g. "RUB".
+  string currency_code = 2;
+}
+
+message Product {
+  string id = 1;
+  string sku = 2;
+  string title = 3;
+  string description = 4;
+  string brand = 5;
+  string category = 6;
+  Money price = 7;
+  string image_url = 8;
+}
+
+message ListProductsRequest {
+  // Page size; clamped server-side (default 20, max 50).
+  int32 page_size = 1;
+  // Opaque keyset cursor from a previous response's next_page_token.
+  string page_token = 2;
+  // Optional exact-match category filter.
+  string category = 3;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+service CatalogService {
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+}
