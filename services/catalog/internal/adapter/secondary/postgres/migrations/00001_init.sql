@@ -17,3 +17,6 @@ CREATE TABLE products (
 -- serve List with and without the category filter.
 CREATE INDEX products_keyset_idx ON products (created_at DESC, id DESC);
 CREATE INDEX products_category_keyset_idx ON products (category, created_at DESC, id DESC);
+
+-- +goose Down
+DROP TABLE IF EXISTS products;

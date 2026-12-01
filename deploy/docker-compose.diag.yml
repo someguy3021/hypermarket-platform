@@ -1,4 +1,0 @@
-# Temporary diagnostic override — not committed to the docs of the stack.
-services:
-  postgres:
-    command: ["bash", "-c", "bash -x /usr/local/bin/docker-entrypoint.sh postgres -c shared_buffers=256MB -c max_connections=200; echo ENTRYPOINT_EXIT=$$?"]
