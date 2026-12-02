@@ -34,6 +34,8 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 | Линт | `make vet` |
 | Юнит-тесты | `make test` |
 | Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test -race ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory) |
+| Покрытие | `devst coverage --report coverage.out` (профиль: `go test -coverprofile=coverage.out -coverpkg=./... ./...` в сервисе; зоны — devst.json) |
+| Зависимости | `devst deps check` (реестр: docs/dependencies.md, «Зачем» обязателен) |
 | Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
 | Локальный стек | `make compose-up` / `make compose-down` (Docker в WSL2, Ubuntu-24.04) |
 | Смоук | `make smoke` (deploy/smoke.sh) |

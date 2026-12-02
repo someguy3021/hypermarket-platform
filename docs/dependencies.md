@@ -1,0 +1,29 @@
+# Зависимости проекта
+
+> Канон (T-64): каждый пакет — с заполненным «Зачем». Отклонённые кандидаты — тоже записи:
+> что замещает и почему нет. Проверка: devst deps check. Пустой «Зачем» = незарегистрировано.
+
+| Пакет | Статус | Зачем | Альтернативы (почему нет) | Добавил | Дата |
+|---|---|---|---|---|---|
+| github.com/google/uuid | активен | Генерация id сущностей (order id, reservation id, notification id) — v7 RFC-4122 | snowflake/ksuid: не нужны сортировка по времени и координация — uuid7 хватил бы, но uuid4 проще и достаточен | агент | 2026-12-02 |
+| github.com/jackc/pgx/v5 | активен | Postgres-драйвер всех SQL-сервисов: пул, keyset-запросы, stdlib-коннектор для goose | database/sql+lib/pq: мёртв; sqlx: тонкая надстройка над тем же; pgx нативнее и быстрее | агент | 2026-12-02 |
+| github.com/pressly/goose/v3 | активен | Миграции всех БД: один файл up/down, embed.FS в бинарник, `migrate` subcommand как отдельный lifecycle-шаг | golang-migrate: CLI-ориентирован и тяжелей для embed; atlas: лишний движок | агент | 2026-12-02 |
+| github.com/someguy3021/hypermarket-platform/api | активен | Сгенерированные hm.* контракты (buf): gRPC-типы и клиенты всех сервисов | — (собственный модуль монорепы) | агент | 2026-12-02 |
+| github.com/someguy3021/hypermarket-platform/pkg | активен | Общий фундамент сервисов: obs (slog+OTel), server (health/ready/graceful), config, postgres | — (собственный модуль монорепы) | агент | 2026-12-02 |
+| github.com/twmb/franz-go | активен | Kafka-клиент: publisher outbox-релея + consumer-group с ручными коммитами (notifications, analytics) | segmentio/kafka-go: беднее ребалансировка; confluent-kafka-go: cgo/CGO-зависимость | агент | 2026-12-02 |
+| go.opentelemetry.io/otel | активен | Трассировка: OTLP-экспорт в Jaeger, пропагация W3C, спаны в usecase'ах | OpenTracing: мёртв; собственный: не нужен — стандарт | агент | 2026-12-02 |
+| google.golang.org/grpc | активен | Межсервисный транспорт hm.* контрактов (gateway→catalog/checkout/cart/auth/admin, checkout→inventory/payments) | REST-чейн: больше serialization overhead; connect-go: кандидат, но gRPC каноничнее для Ozon-нарратива | агент | 2026-12-02 |
+| github.com/prometheus/client_golang | активен | /metrics всех сервисов (gRPC-гистограммы hm_grpc_*) + счётчики analytics | собственный экспортер: незачем — стандарт де-факто | агент | 2026-12-02 |
+| go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc | активен | Автоспаны grpc server/client (StatsHandler) — сквозной трейс через 6+ сервисов | ручные спаны на каждый RPC: boilerplate | агент | 2026-12-02 |
+| github.com/go-chi/chi/v5 | активен | HTTP-роутер gateway (REST BFF) + медиа-роуты: лёгкий, stdlib-совместимый middleware | gin/echo: фреймворк-лок; net/http 1.22 patterns: хватает chi-групп для /api/v1 | агент | 2026-12-02 |
+| github.com/go-chi/cors | активен | CORS витрины → gateway (браузерные fetch-вызовы корзины/чекaута) | руками OPTIONS-хендлеры: повторяющийся код | агент | 2026-12-02 |
+| github.com/golang-jwt/jwt/v5 | активен | HS256 access-токены auth-сервиса и их проверка в gateway | keycloak/ory: вне скоупа учебного проекта; собственный JWT: незачем — стандарт | агент | 2026-12-02 |
+| google.golang.org/protobuf | активен | Рантайм сгенерированных hm.* типов + protojson для админ-прокси | — (обязателен для protobuf/gRPC) | агент | 2026-12-02 |
+| golang.org/x/image | активен | Ресайз загруженных картинок media-сервиса до 512px (Catmull-Rom) | imaging (инфраро): тот же функционал, x/image — официальный | агент | 2026-12-02 |
+| golang.org/x/crypto | активен | bcrypt для паролей auth-сервиса | argon2: сильнее, но bcrypt — проверенный дефолт для учебного проекта | агент | 2026-12-02 |
+| github.com/redis/go-redis/v9 | активен | Корзины анонимных сессий (TTL 7д, JSON-документ на сессию) | redigo: беднее API; memcached: нет структур | агент | 2026-12-02 |
+| github.com/caarlos0/env/v11 | активен | Типизированный env→config всех сервисов с дефолтами | viper: тяжёл (yaml/toml не нужны — env-only); руками os.Getenv: boilerplate и ошибки типов | агент | 2026-12-02 |
+| go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | активен | Спаны HTTP-сервера (пробы, /media, gateway-роуты) — единый трейс с gRPC | ручные спаны на каждый хендлер: boilerplate | агент | 2026-12-02 |
+| go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc | активен | Экспорт спанов в Jaeger (OTLP gRPC :4317) | HTTP-экспортер: gRPC быстрее; stdout: только отладка | агент | 2026-12-02 |
+| go.opentelemetry.io/otel/sdk | активен | TracerProvider: batcher, parent-based sampling, resource | — (обязателен для OTel) | агент | 2026-12-02 |
+| go.opentelemetry.io/otel/trace | активен | API спанов в usecase'ах (obs.Span) — без прямого SDK-импорта в домен | — (обязателен для OTel API) | агент | 2026-12-02 |
