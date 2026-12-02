@@ -88,11 +88,13 @@ services:
       SERVICE_NAME: hm-gateway
       LOG_LEVEL: info
       CATALOG_GRPC_ADDR: catalog:50051
+      CHECKOUT_GRPC_ADDR: checkout:50053
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "8090:8080" # public REST API (host 8080 is taken by a neighbouring kind cluster on the shared docker host)
     depends_on:
       - catalog
+      - checkout
     deploy:
       resources:
         limits:
@@ -109,6 +111,86 @@ services:
       - "3000:3000"
     depends_on:
       - gateway
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---- stage 2: core transactions (checkout saga + inventory) ------------
+
+  inventory-migrate:
+    image: hm-inventory:dev
+    build:
+      context: ..
+      dockerfile: services/inventory/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/inventory?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  inventory:
+    image: hm-inventory:dev
+    environment:
+      SERVICE_NAME: hm-inventory
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/inventory?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50052:50052" # hm.inventory.v1
+    depends_on:
+      inventory-migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  checkout-migrate:
+    image: hm-checkout:dev
+    build:
+      context: ..
+      dockerfile: services/checkout/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/orders?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  checkout:
+    image: hm-checkout:dev
+    environment:
+      SERVICE_NAME: hm-checkout
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/orders?sslmode=disable
+      CATALOG_GRPC_ADDR: catalog:50051
+      INVENTORY_GRPC_ADDR: inventory:50052
+      # Demo knob: share of declined payments to exercise compensation.
+      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50053:50053" # hm.checkout.v1
+    depends_on:
+      checkout-migrate:
+        condition: service_completed_successfully
+      catalog:
+        condition: service_started
+      inventory:
+        condition: service_started
     deploy:
       resources:
         limits:

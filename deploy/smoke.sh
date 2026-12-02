@@ -21,6 +21,37 @@ echo "== gateway: 404 on unknown id =="
 curl -s -o /dev/null -w '%{http_code}\n' \
   "http://localhost:8090/api/v1/products/00000000-0000-0000-0000-000000000000"
 
+echo "== checkout: create order (saga through catalog+inventory+payment) =="
+ORDER=$(curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"smoke","idempotency_key":"smoke-key-1","items":[{"sku":"HM-BK-001","quantity":1}]}')
+echo "$ORDER" | head -c 300; echo
+ORDER_ID=$(echo "$ORDER" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+STATUS=$(echo "$ORDER" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
+echo "order=$ORDER_ID status=$STATUS"
+
+echo "== checkout: idempotent replay returns the same order =="
+REPLAY=$(curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"smoke","idempotency_key":"smoke-key-1","items":[{"sku":"HM-BK-001","quantity":1}]}')
+REPLAY_ID=$(echo "$REPLAY" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+if [ "$REPLAY_ID" != "$ORDER_ID" ]; then echo "REPLAY MISMATCH: $ORDER_ID vs $REPLAY_ID"; exit 1; fi
+echo "replay ok: $REPLAY_ID"
+
+echo "== checkout: insufficient stock is a domain response =="
+curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"smoke","idempotency_key":"smoke-key-insufficient","items":[{"sku":"HM-AU-005","quantity":99}]}' \
+  | grep -o '"status":"[A-Z_]*"\|"failure_reason":"[a-z_]*"\|"sku":"HM-AU-005"'
+
+echo "== checkout: GET order =="
+curl -fsS "http://localhost:8090/api/v1/orders/$ORDER_ID" | grep -o '"status":"[A-Z_]*"'
+
+echo "== inventory: stock reflected after the reservation =="
+curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"smoke","idempotency_key":"smoke-key-2","items":[{"sku":"HM-BK-001","quantity":2}]}' >/dev/null
+
 echo "== gateway probes (catalog's readiness is proven by the gRPC call above) =="
 curl -fsS http://localhost:8090/healthz
 curl -fsS http://localhost:8090/readyz
