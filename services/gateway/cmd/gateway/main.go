@@ -20,9 +20,11 @@ import (
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/primary/httpapi"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cartgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
 )
@@ -77,18 +79,30 @@ func run() error {
 
 	viewSvc := viewcatalog.NewService(catalogClient, log)
 	checkoutSvc := viewcheckout.NewService(checkoutgrpc.New(checkoutConn, cfg.CheckoutTimeout))
+
+	cartConn, err := grpc.NewClient(cfg.CartAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()), // cluster-internal
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+	)
+	if err != nil {
+		return err
+	}
+	defer cartConn.Close()
+	cartSvc := viewcart.NewService(cartgrpc.New(cartConn, cfg.UpstreamTimeout))
+
 	routes := httpapi.NewRouter(httpapi.Config{
 		RequestTimeout: cfg.RequestTimeout,
 		MaxConcurrent:  cfg.MaxConcurrent,
-	}, viewSvc, checkoutSvc, log)
+		CORSOrigins:    cfg.CORSOrigins,
+	}, viewSvc, checkoutSvc, cartSvc, log)
 
 	// No Readiness probes on purpose: the gateway is designed to serve
 	// degraded responses when downstream services are down.
 	return server.Run(ctx, server.Spec{
-		Service:   cfg.ServiceName,
-		Version:   cfg.ServiceVersion,
-		Logger:    log,
-		HTTPAddr:  cfg.HTTPAddr,
+		Service:    cfg.ServiceName,
+		Version:    cfg.ServiceVersion,
+		Logger:     log,
+		HTTPAddr:   cfg.HTTPAddr,
 		HTTPRoutes: routes,
 	}, cfg.ShutdownTimeout)
 }

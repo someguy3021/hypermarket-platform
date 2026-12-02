@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
 )
@@ -47,12 +48,34 @@ func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, er
 	return f.order, f.err
 }
 
+type fakeCartPort struct {
+	cart view.Cart
+	err  error
+}
+
+func (f *fakeCartPort) AddItem(_ context.Context, _, _ string, _ int32) (view.Cart, error) {
+	return f.cart, f.err
+}
+
+func (f *fakeCartPort) Get(_ context.Context, _ string) (view.Cart, error) {
+	return f.cart, f.err
+}
+
+func (f *fakeCartPort) RemoveItem(_ context.Context, _, _ string) (view.Cart, error) {
+	return f.cart, f.err
+}
+
+func (f *fakeCartPort) Clear(_ context.Context, _ string) error { return f.err }
+
 func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewcheckout.CheckoutPort) http.Handler {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	r := chi.NewRouter()
-	NewRouter(Config{RequestTimeout: time.Second, MaxConcurrent: 10},
-		viewcatalog.NewService(port, log), viewcheckout.NewService(checkout), log)(r)
+	NewRouter(Config{RequestTimeout: time.Second, MaxConcurrent: 10, CORSOrigins: []string{"http://localhost:3000"}},
+		viewcatalog.NewService(port, log),
+		viewcheckout.NewService(checkout),
+		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
+		log)(r)
 	return r
 }
 

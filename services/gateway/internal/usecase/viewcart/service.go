@@ -1,0 +1,68 @@
+package viewcart
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/someguy3021/hypermarket-platform/pkg/obs"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+)
+
+// Service orchestrates cart use cases.
+type Service struct {
+	cart CartPort
+}
+
+func NewService(cart CartPort) *Service {
+	return &Service{cart: cart}
+}
+
+// Add merges one line into the session cart and returns the fresh cart.
+func (s *Service) Add(ctx context.Context, sessionID, sku string, quantity int32) (view.Cart, error) {
+	ctx, done := obs.Span(ctx, "viewcart.Add")
+	defer done()
+
+	if sessionID == "" {
+		return view.Cart{}, fmt.Errorf("%w: session id is required", ErrInvalidQuery)
+	}
+	if sku == "" {
+		return view.Cart{}, fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	if quantity <= 0 || quantity > 100 {
+		return view.Cart{}, fmt.Errorf("%w: quantity must be between 1 and 100", ErrInvalidQuery)
+	}
+	return s.cart.AddItem(ctx, sessionID, sku, quantity)
+}
+
+// Get returns the session cart (empty when none).
+func (s *Service) Get(ctx context.Context, sessionID string) (view.Cart, error) {
+	ctx, done := obs.Span(ctx, "viewcart.Get")
+	defer done()
+
+	if sessionID == "" {
+		return view.Cart{}, fmt.Errorf("%w: session id is required", ErrInvalidQuery)
+	}
+	return s.cart.Get(ctx, sessionID)
+}
+
+// Remove drops one line and returns the fresh cart.
+func (s *Service) Remove(ctx context.Context, sessionID, sku string) (view.Cart, error) {
+	ctx, done := obs.Span(ctx, "viewcart.Remove")
+	defer done()
+
+	if sessionID == "" || sku == "" {
+		return view.Cart{}, fmt.Errorf("%w: session id and sku are required", ErrInvalidQuery)
+	}
+	return s.cart.RemoveItem(ctx, sessionID, sku)
+}
+
+// Clear wipes the session cart.
+func (s *Service) Clear(ctx context.Context, sessionID string) error {
+	ctx, done := obs.Span(ctx, "viewcart.Clear")
+	defer done()
+
+	if sessionID == "" {
+		return fmt.Errorf("%w: session id is required", ErrInvalidQuery)
+	}
+	return s.cart.Clear(ctx, sessionID)
+}

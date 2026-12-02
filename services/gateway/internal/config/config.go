@@ -10,9 +10,11 @@ import (
 type Config struct {
 	config.Base
 
-	HTTPAddr    string `env:"HTTP_ADDR" envDefault:":8080"`
-	CatalogAddr string `env:"CATALOG_GRPC_ADDR" envDefault:"localhost:50051"`
-	CheckoutAddr string `env:"CHECKOUT_GRPC_ADDR" envDefault:"localhost:50053"`
+	HTTPAddr     string   `env:"HTTP_ADDR" envDefault:":8080"`
+	CatalogAddr  string   `env:"CATALOG_GRPC_ADDR" envDefault:"localhost:50051"`
+	CheckoutAddr string   `env:"CHECKOUT_GRPC_ADDR" envDefault:"localhost:50053"`
+	CartAddr     string   `env:"CART_GRPC_ADDR" envDefault:"localhost:50055"`
+	CORSOrigins  []string `env:"CORS_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000,http://localhost:3001"`
 
 	UpstreamTimeout time.Duration `env:"CATALOG_TIMEOUT" envDefault:"2s"`
 	// Checkout runs the whole saga downstream: allow it more time.
