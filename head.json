@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-02T15:56:40.447Z",
+ "lamport": 18,
+ "events": 18,
+ "seq": {
+  "task": 0,
+  "pending": 0,
+  "itemPending": 0
+ },
+ "tasks": [],
+ "pendings": [],
+ "freeze": {
+  "rows": [],
+  "meta": {}
+ },
+ "items": [],
+ "itemPendings": [],
+ "meta": {}
+}
