@@ -1,0 +1,36 @@
+# dev: 1 replica of everything, gRPC reflection on, lightest footprint —
+# the evening-development profile for the 8 GB machine.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - target:
+      kind: Deployment
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: GRPC_REFLECTION
+          value: "true"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: LOG_LEVEL
+          value: debug
+
+replicas:
+  - name: catalog
+    count: 1
+  - name: inventory
+    count: 1
+  - name: checkout
+    count: 1
+  - name: gateway
+    count: 1
+  - name: notifications
+    count: 1
+  - name: storefront
+    count: 1

@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications
+  namespace: hypermarket
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notifications
+  template:
+    metadata:
+      labels:
+        app: notifications
+    spec:
+      initContainers:
+        - name: migrate
+          image: hm-notifications:dev
+          command: ["/notifications", "migrate", "up"]
+          env:
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/notifications?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+      containers:
+        - name: app
+          image: hm-notifications:dev
+          ports:
+            - name: grpc
+              containerPort: 50054
+            - name: http
+              containerPort: 8084
+          env:
+            - name: SERVICE_NAME
+              value: hm-notifications
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/notifications?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+            - name: KAFKA_BROKERS
+              value: kafka:9092
+            - name: ORDERS_KAFKA_TOPIC
+              value: hm.orders.events
+            - name: ORDERS_KAFKA_DLQ
+              value: hm.orders.events.dlq
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://jaeger:4317
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications
+  namespace: hypermarket
+spec:
+  selector:
+    app: notifications
+  ports:
+    - name: grpc
+      port: 50054
+      targetPort: grpc

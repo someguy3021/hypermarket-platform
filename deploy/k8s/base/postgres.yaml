@@ -1,0 +1,101 @@
+# Single Postgres instance, db-per-service inside it (blueprint §4).
+# Production would run per-service instances; the README says so honestly.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-credentials
+  namespace: hypermarket
+type: Opaque
+stringData:
+  POSTGRES_USER: hm
+  POSTGRES_PASSWORD: hm-dev-password
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: hypermarket
+data:
+  init-many-dbs.sh: |
+    #!/bin/bash
+    # Creates one database per service inside the single Postgres instance.
+    set -euo pipefail
+    for db in ${POSTGRES_SERVICES:-catalog}; do
+      echo "creating database: $db"
+      psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres <<-EOSQL
+        SELECT 'CREATE DATABASE $db'
+        WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$db')\gexec
+    EOSQL
+    done
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: hypermarket
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          args: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=200"]
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+          env:
+            - name: POSTGRES_HOST_AUTH_METHOD
+              value: scram-sha-256
+            - name: POSTGRES_DB
+              value: catalog
+            - name: POSTGRES_SERVICES
+              value: "catalog orders inventory notifications"
+          volumeMounts:
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "hm", "-d", "catalog"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: init
+          configMap:
+            name: postgres-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: hypermarket
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -24,6 +24,9 @@ services:
       - "5432:5432" # handy for local psql; remove in stricter environments
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d catalog"]
+      # First init can take minutes on a busy disk (initdb fsync); give it
+      # grace before failures count.
+      start_period: 120s
       interval: 5s
       timeout: 3s
       retries: 20

@@ -1,0 +1,28 @@
+# k3d single-node cluster matching the blueprint §4 target machine
+# (4 vCPU / 8 GB). `--agents 3` adds nodes later without changing a line
+# of these manifests (single-node ≠ simplified architecture).
+#
+# Host ports forward to NodePorts (plain TCP through the loadbalancer, so
+# traefik can stay disabled): 8090→gateway, 3000→storefront, 16686→jaeger.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: hypermarket
+servers: 1
+agents: 0
+ports:
+  - port: 8090:30080
+    nodeFilters:
+      - loadbalancer
+  - port: 3000:30030
+    nodeFilters:
+      - loadbalancer
+  - port: 16686:30686
+    nodeFilters:
+      - loadbalancer
+options:
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*

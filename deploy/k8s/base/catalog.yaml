@@ -1,0 +1,75 @@
+# Catalog: migrations run as an initContainer (the same image's `migrate`
+# subcommand), then the server starts. Same pattern for every SQL service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: hypermarket
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog
+  template:
+    metadata:
+      labels:
+        app: catalog
+    spec:
+      initContainers:
+        - name: migrate
+          image: hm-catalog:dev
+          command: ["/catalog", "migrate", "up"]
+          env:
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/catalog?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+      containers:
+        - name: app
+          image: hm-catalog:dev
+          ports:
+            - name: grpc
+              containerPort: 50051
+            - name: http
+              containerPort: 8081
+          env:
+            - name: SERVICE_NAME
+              value: hm-catalog
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/catalog?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://jaeger:4317
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          # requests == limits: guaranteed shares of the 8 GB budget
+          # (blueprint §4) and a honest baseline for HPA CPU math.
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: hypermarket
+spec:
+  selector:
+    app: catalog
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: grpc

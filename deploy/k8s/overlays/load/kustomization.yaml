@@ -1,0 +1,8 @@
+# load: same shape as demo — k6 runs on the HOST (blueprint §5.1), so the
+# load profile is demo plus a note: measure with k6 from outside the cluster,
+# never with an in-cluster generator fighting the system for CPU.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../demo

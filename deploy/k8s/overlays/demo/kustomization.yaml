@@ -1,0 +1,23 @@
+# demo: full stack for the GIF + DoD numbers — HPA 2→8 on the core services
+# (CPU 70%), baseline 2 replicas. The README graph "RPS up → 2→8 replicas →
+# p99 steady" comes from this profile.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - hpa.yaml
+
+replicas:
+  - name: catalog
+    count: 2
+  - name: inventory
+    count: 2
+  - name: checkout
+    count: 2
+  - name: gateway
+    count: 2
+  - name: notifications
+    count: 1
+  - name: storefront
+    count: 1

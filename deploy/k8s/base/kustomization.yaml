@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - kafka.yaml
+  - jaeger.yaml
+  - jaeger-ui.yaml
+  - catalog.yaml
+  - inventory.yaml
+  - checkout.yaml
+  - gateway.yaml
+  - notifications.yaml
+  - storefront.yaml
+
+# Local :dev tags; CI/registry tags are swapped here per environment.
+images:
+  - name: hm-catalog
+    newTag: dev
+  - name: hm-gateway
+    newTag: dev
+  - name: hm-inventory
+    newTag: dev
+  - name: hm-checkout
+    newTag: dev
+  - name: hm-notifications
+    newTag: dev
+  - name: hm-storefront
+    newTag: dev
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: hypermarket
+    includeSelectors: false
+    includeTemplates: true

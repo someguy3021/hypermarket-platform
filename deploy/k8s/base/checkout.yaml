@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+  namespace: hypermarket
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: checkout
+  template:
+    metadata:
+      labels:
+        app: checkout
+    spec:
+      initContainers:
+        - name: migrate
+          image: hm-checkout:dev
+          command: ["/checkout", "migrate", "up"]
+          env:
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/orders?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+      containers:
+        - name: app
+          image: hm-checkout:dev
+          ports:
+            - name: grpc
+              containerPort: 50053
+            - name: http
+              containerPort: 8083
+          env:
+            - name: SERVICE_NAME
+              value: hm-checkout
+            - name: PG_DSN
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/orders?sslmode=disable"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: POSTGRES_PASSWORD }
+            - name: CATALOG_GRPC_ADDR
+              value: catalog:50051
+            - name: INVENTORY_GRPC_ADDR
+              value: inventory:50052
+            - name: KAFKA_BROKERS
+              value: kafka:9092
+            - name: PAYMENT_FAILURE_RATE
+              value: "0"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://jaeger:4317
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout
+  namespace: hypermarket
+spec:
+  selector:
+    app: checkout
+  ports:
+    - name: grpc
+      port: 50053
+      targetPort: grpc
