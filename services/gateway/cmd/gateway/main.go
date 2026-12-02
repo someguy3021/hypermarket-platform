@@ -20,10 +20,14 @@ import (
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/primary/httpapi"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/admingrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/authgrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/authjwt"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cartgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
@@ -90,11 +94,38 @@ func run() error {
 	defer cartConn.Close()
 	cartSvc := viewcart.NewService(cartgrpc.New(cartConn, cfg.UpstreamTimeout))
 
+	// Identity + admin surface: enabled only with the shared JWT secret.
+	var authSvc *viewauth.Service
+	var adminClient *admingrpc.Client
+	if cfg.JWTSecret != "" {
+		authConn, err := grpc.NewClient(cfg.AuthAddr,
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+		)
+		if err != nil {
+			return err
+		}
+		defer authConn.Close()
+		authSvc = viewauth.NewService(authjwt.New(cfg.JWTSecret), authgrpc.New(authConn, cfg.UpstreamTimeout))
+
+		adminConn, err := grpc.NewClient(cfg.AdminAddr,
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+		)
+		if err != nil {
+			return err
+		}
+		defer adminConn.Close()
+		adminClient = admingrpc.New(adminConn, cfg.UpstreamTimeout)
+	} else {
+		log.Info("JWT secret not configured: identity and admin routes disabled")
+	}
+
 	routes := httpapi.NewRouter(httpapi.Config{
 		RequestTimeout: cfg.RequestTimeout,
 		MaxConcurrent:  cfg.MaxConcurrent,
 		CORSOrigins:    cfg.CORSOrigins,
-	}, viewSvc, checkoutSvc, cartSvc, log)
+	}, viewSvc, checkoutSvc, cartSvc, authSvc, adminClient, log)
 
 	// No Readiness probes on purpose: the gateway is designed to serve
 	// degraded responses when downstream services are down.

@@ -13,6 +13,8 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/admingrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
@@ -29,12 +31,16 @@ type handlers struct {
 	svc      *viewcatalog.Service
 	checkout *viewcheckout.Service
 	cart     *viewcart.Service
+	authView *viewauth.Service
+	admin    *admingrpc.Client
 	log      *slog.Logger
 }
 
 // NewRouter builds the gateway's API routes onto the shared server router.
-func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, log *slog.Logger) func(chi.Router) {
-	h := &handlers{svc: catalog, checkout: orders, cart: cart, log: log}
+// authView and admin are optional: nil authView disables the identity
+// routes; nil admin (or no validator) disables the admin surface.
+func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *admingrpc.Client, log *slog.Logger) func(chi.Router) {
+	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin, log: log}
 
 	return func(r chi.Router) {
 		// The storefront's browser calls hit the gateway cross-origin.
@@ -47,18 +53,32 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Use(middleware.Throttle(cfg.MaxConcurrent))
 		r.Use(middleware.Timeout(cfg.RequestTimeout))
 
+		// Identity (proxied to hm.auth.v1).
+		if authView != nil {
+			r.Post("/api/v1/auth/register", h.authRegister)
+			r.Post("/api/v1/auth/login", h.authLogin)
+			r.Post("/api/v1/auth/refresh", h.authRefresh)
+		}
+
 		// Reads: catalog views with degradation.
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
 		// Writes: the checkout saga, no degradation.
 		r.Post("/api/v1/orders", h.createOrder)
 		r.Get("/api/v1/orders/{id}", h.getOrder)
-		// Cart: anonymous sessions via X-Session-Id (auth later upgrades
-		// them to user carts).
+		// Cart: anonymous sessions via X-Session-Id (auth upgrades them to
+		// user carts in a later stage).
 		r.Post("/api/v1/cart/items", h.addToCart)
 		r.Get("/api/v1/cart", h.getCart)
 		r.Delete("/api/v1/cart/items", h.removeCartItem)
 		r.Delete("/api/v1/cart", h.clearCart)
+
+		// Admin: a valid JWT with the admin role.
+		if authView != nil && admin != nil {
+			r.Get("/api/v1/admin/orders", h.requireAdmin(h.adminListOrders))
+			r.Post("/api/v1/admin/stock", h.requireAdmin(h.adminSetStock))
+			r.Get("/api/v1/admin/notifications", h.requireAdmin(h.adminListNotifications))
+		}
 	}
 }
 

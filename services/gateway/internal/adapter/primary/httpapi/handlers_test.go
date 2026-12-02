@@ -75,7 +75,7 @@ func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewchec
 		viewcatalog.NewService(port, log),
 		viewcheckout.NewService(checkout),
 		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
-		log)(r)
+		nil, nil, log)(r)
 	return r
 }
 
