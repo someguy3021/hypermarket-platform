@@ -371,5 +371,121 @@ services:
         limits:
           memory: 256m
 
+  # ---- stage 6: auth / reviews / admin / media ----------------------------
+
+  auth-migrate:
+    image: hm-auth:dev
+    build:
+      context: ..
+      dockerfile: services/auth/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/auth?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  auth:
+    image: hm-auth:dev
+    environment:
+      SERVICE_NAME: hm-auth
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/auth?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-hm-demo-secret-change-me}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50056:50056" # hm.auth.v1
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  reviews-migrate:
+    image: hm-reviews:dev
+    build:
+      context: ..
+      dockerfile: services/reviews/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/reviews?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  reviews:
+    image: hm-reviews:dev
+    environment:
+      SERVICE_NAME: hm-reviews
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/reviews?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50058:50058" # hm.reviews.v1
+    depends_on:
+      reviews-migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  admin:
+    image: hm-admin:dev
+    build:
+      context: ..
+      dockerfile: services/admin/Dockerfile
+    environment:
+      SERVICE_NAME: hm-admin
+      LOG_LEVEL: info
+      CHECKOUT_GRPC_ADDR: checkout:50053
+      INVENTORY_GRPC_ADDR: inventory:50052
+      NOTIFICATIONS_GRPC_ADDR: notifications:50054
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50059:50059" # hm.admin.v1
+    depends_on:
+      - checkout
+      - inventory
+      - notifications
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  media:
+    image: hm-media:dev
+    build:
+      context: ..
+      dockerfile: services/media/Dockerfile
+    environment:
+      SERVICE_NAME: hm-media
+      LOG_LEVEL: info
+      MEDIA_DIR: /data
+    ports:
+      - "8091:8091"
+    volumes:
+      - mediadata:/data
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
 volumes:
   pgdata:
+  mediadata:
