@@ -98,5 +98,9 @@
     "app-config": [
       "pkg-config"
     ]
+  },
+  "packages": {
+    "github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain": "domain",
+    "github.com/someguy3021/hypermarket-platform/pkg/server": "pkg-server"
   }
 }
