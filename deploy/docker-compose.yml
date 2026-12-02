@@ -455,14 +455,34 @@ services:
       CHECKOUT_GRPC_ADDR: checkout:50053
       INVENTORY_GRPC_ADDR: inventory:50052
       NOTIFICATIONS_GRPC_ADDR: notifications:50054
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/admin?sslmode=disable
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
       - "50059:50059" # hm.admin.v1
     depends_on:
-      - checkout
-      - inventory
-      - notifications
+      admin-migrate:
+        condition: service_completed_successfully
+      checkout:
+        condition: service_started
+      inventory:
+        condition: service_started
+      notifications:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  admin-migrate:
+    image: hm-admin:dev
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/admin?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
     deploy:
       resources:
         limits:
@@ -485,6 +505,45 @@ services:
       resources:
         limits:
           memory: 128m
+
+  analytics-migrate:
+    image: hm-analytics:dev
+    build:
+      context: ..
+      dockerfile: services/analytics/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/analytics?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  analytics:
+    image: hm-analytics:dev
+    environment:
+      SERVICE_NAME: hm-analytics
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/analytics?sslmode=disable
+      KAFKA_BROKERS: kafka:9092
+      ORDERS_KAFKA_TOPIC: hm.orders.events
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50060:50060" # hm.analytics.v1
+    depends_on:
+      analytics-migrate:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 192m
 
 volumes:
   pgdata:
