@@ -1,5 +1,12 @@
 import type { Product } from "@/lib/api";
 import { formatPrice, hueFromString } from "@/lib/money";
+
+function discountedMinor(price: Product["price"], percent: number): number {
+  const base = price.minor_units;
+  const full = base * percent;
+  const discount = Math.floor(full / 100) + (full % 100 >= 50 ? 1 : 0);
+  return base - discount;
+}
 import { AddToCartButton } from "@/components/AddToCartButton";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -21,12 +28,31 @@ export function ProductCard({ product }: { product: Product }) {
         <span className="absolute bottom-2 left-2 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
           {product.category}
         </span>
+        {product.discount_percent ? (
+          <span className="absolute right-2 top-2 rounded bg-[#f91155] px-1.5 py-0.5 text-[10px] font-bold text-white">
+            −{product.discount_percent}%
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-xs text-slate-400">{product.brand}</p>
         <h2 className="line-clamp-2 text-sm leading-snug">{product.title}</h2>
         <p className="mt-auto pt-2 text-lg font-bold text-slate-900">
-          {formatPrice(product.price)}
+          {product.discount_percent ? (
+            <>
+              <span className="mr-2 text-base text-[#f91155]">
+                {formatPrice({
+                  minor_units: discountedMinor(product.price, product.discount_percent),
+                  currency: product.price.currency,
+                })}
+              </span>
+              <span className="text-sm font-normal text-slate-400 line-through">
+                {formatPrice(product.price)}
+              </span>
+            </>
+          ) : (
+            formatPrice(product.price)
+          )}
         </p>
         <AddToCartButton sku={product.sku} />
       </div>

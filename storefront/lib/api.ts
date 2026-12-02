@@ -13,6 +13,7 @@ export type Product = {
   category: string;
   price: Money;
   image_url: string;
+  discount_percent?: number;
 };
 
 export type ListResponse = {
