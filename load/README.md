@@ -24,7 +24,10 @@ levels, deliberately — the oversell race demo). Think time 0.5–2 s.
 ## Running
 
 ```bash
-# k6 on the host (Windows: run from WSL or any machine that reaches :8090)
+# via docker — no host k6 install needed (Windows: make load SCENARIO=checkout.js)
+docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=http://localhost:8090   -v "$(pwd)/load":/scenarios grafana/k6:0.54.0 run /scenarios/checkout.js
+
+# or a host-installed k6
 k6 run -e BASE_URL=http://localhost:8090 load/checkout.js
 
 # results into Prometheus (k6 output) + dashboards: see stage-5 infra
