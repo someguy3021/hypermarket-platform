@@ -30,12 +30,12 @@ export default function RootLayout({
                 disabled
               />
             </div>
-            <button
-              disabled
-              className="cursor-not-allowed rounded-lg bg-white/15 px-4 py-2 text-sm font-medium opacity-60"
+            <Link
+              href="/cart"
+              className="rounded-lg bg-white/15 px-4 py-2 text-sm font-medium transition hover:bg-white/25"
             >
               Корзина
-            </button>
+            </Link>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>

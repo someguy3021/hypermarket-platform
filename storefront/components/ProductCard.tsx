@@ -1,5 +1,6 @@
 import type { Product } from "@/lib/api";
 import { formatPrice, hueFromString } from "@/lib/money";
+import { AddToCartButton } from "@/components/AddToCartButton";
 
 export function ProductCard({ product }: { product: Product }) {
   const hue = hueFromString(product.sku);
@@ -27,12 +28,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-auto pt-2 text-lg font-bold text-slate-900">
           {formatPrice(product.price)}
         </p>
-        <button
-          disabled
-          className="mt-2 w-full cursor-not-allowed rounded-lg bg-[#005bff] py-2 text-sm font-semibold text-white opacity-40"
-        >
-          В корзину
-        </button>
+        <AddToCartButton sku={product.sku} />
       </div>
     </article>
   );
