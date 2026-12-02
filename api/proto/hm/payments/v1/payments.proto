@@ -1,0 +1,62 @@
+// Hypermarket payments contract, major version 1.
+//
+// The payment gateway itself is simulated, but everything around it is
+// real: idempotent charges (double-charge protection at the DB level),
+// bounded retries against a flaky gateway, an HMAC-verified webhook, and
+// refunds for saga compensation.
+syntax = "proto3";
+
+package hm.payments.v1;
+
+import "hm/checkout/v1/checkout.proto";
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_CHARGED = 2;
+  PAYMENT_STATUS_DECLINED = 3;
+  PAYMENT_STATUS_REFUNDED = 4;
+}
+
+message Payment {
+  string order_id = 1;
+  PaymentStatus status = 2;
+  hm.checkout.v1.Money amount = 3;
+  // Simulated gateway transaction handle.
+  string tx_id = 4;
+  int32 attempts = 5;
+}
+
+message ChargeRequest {
+  string order_id = 1;
+  hm.checkout.v1.Money amount = 2;
+}
+
+message ChargeResponse {
+  Payment payment = 1;
+}
+
+message GetPaymentRequest {
+  string order_id = 1;
+}
+
+message GetPaymentResponse {
+  // Null when no payment exists for the order.
+  Payment payment = 1;
+}
+
+message RefundRequest {
+  string order_id = 1;
+  string reason = 2;
+}
+
+message RefundResponse {
+  Payment payment = 1;
+}
+
+service PaymentsService {
+  // Idempotent: a charged order is never charged twice.
+  rpc Charge(ChargeRequest) returns (ChargeResponse);
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
+  rpc Refund(RefundRequest) returns (RefundResponse);
+}

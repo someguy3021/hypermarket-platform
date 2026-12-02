@@ -26,7 +26,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/inventorygrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/outboxrelay"
-	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/paymentmock"
+	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/paymentsgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/postgres"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/usecase/checkout"
@@ -63,7 +63,7 @@ func run() error {
 	log := obs.NewLogger(cfg.LogLevel, cfg.LogFormat)
 	slog.SetDefault(log)
 	log.Info("starting", "service", cfg.ServiceName, "version", cfg.ServiceVersion,
-		"payment_failure_rate", cfg.PaymentFailureRate)
+		"payments_addr", cfg.PaymentsGRPCAddr)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -110,10 +110,17 @@ func run() error {
 
 	orderRepo := postgres.NewOrderRepository(pool)
 	outboxRepo := postgres.NewOutboxRepository(pool)
+
+	paymentsConn, err := dial(cfg.PaymentsGRPCAddr)
+	if err != nil {
+		return err
+	}
+	defer paymentsConn.Close()
+
 	svc := checkout.NewService(
 		cataloggrpc.New(catalogConn, cfg.UpstreamTimeout),
 		inventorygrpc.New(inventoryConn, cfg.UpstreamTimeout),
-		paymentmock.New(cfg.PaymentFailureRate, nil),
+		paymentsgrpc.New(paymentsConn, cfg.UpstreamTimeout),
 		orderRepo,
 		outboxRepo,
 		log,

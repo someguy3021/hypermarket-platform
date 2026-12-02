@@ -215,8 +215,7 @@ services:
       PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/orders?sslmode=disable
       CATALOG_GRPC_ADDR: catalog:50051
       INVENTORY_GRPC_ADDR: inventory:50052
-      # Demo knob: share of declined payments to exercise compensation.
-      PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0}
+      PAYMENTS_GRPC_ADDR: payments:50057
       KAFKA_BROKERS: kafka:9092
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
@@ -229,8 +228,50 @@ services:
         condition: service_started
       inventory:
         condition: service_started
+      payments:
+        condition: service_started
       kafka:
         condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---- stage 6: payments (simulated gateway, production-shaped service) ----
+
+  payments-migrate:
+    image: hm-payments:dev
+    build:
+      context: ..
+      dockerfile: services/payments/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/payments?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  payments:
+    image: hm-payments:dev
+    environment:
+      SERVICE_NAME: hm-payments
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/payments?sslmode=disable
+      # Demo knobs for the decline/fail-branch demo (blueprint DoD).
+      PAYMENT_DECLINE_RATE: ${PAYMENT_DECLINE_RATE:-0}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-hm-demo-webhook-secret}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50057:50057" # hm.payments.v1
+    depends_on:
+      payments-migrate:
+        condition: service_completed_successfully
     deploy:
       resources:
         limits:

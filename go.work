@@ -10,4 +10,5 @@ use (
 	./services/notifications
 	./services/cart
 	./services/auth
+	./services/payments
 )
