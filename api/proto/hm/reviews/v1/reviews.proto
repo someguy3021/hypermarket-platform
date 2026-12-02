@@ -1,0 +1,68 @@
+// Hypermarket reviews contract, major version 1.
+//
+// Ratings are aggregated incrementally (running sum + count updated in the
+// same transaction as the review), never recomputed from a scan.
+syntax = "proto3";
+
+package hm.reviews.v1;
+
+message Review {
+  string id = 1;
+  string sku = 2;
+  string author = 3;
+  // 1..5
+  int32 rating = 4;
+  string text = 5;
+  string created_at = 6; // RFC 3339
+}
+
+message AddReviewRequest {
+  string sku = 1;
+  string author = 2;
+  int32 rating = 3;
+  string text = 4;
+}
+
+message AddReviewResponse {
+  Review review = 1;
+}
+
+message ListReviewsRequest {
+  string sku = 1;
+  int32 page_size = 2; // clamped server-side (default 20, max 50)
+  string page_token = 3;
+}
+
+message ListReviewsResponse {
+  repeated Review reviews = 1;
+  string next_page_token = 2;
+}
+
+message ProductRating {
+  string sku = 1;
+  double average = 2; // 0 when no reviews
+  int32 count = 3;
+}
+
+message GetRatingRequest {
+  string sku = 1;
+}
+
+message GetRatingResponse {
+  ProductRating rating = 1;
+}
+
+message GetRatingsRequest {
+  repeated string skus = 1;
+}
+
+message GetRatingsResponse {
+  repeated ProductRating ratings = 1;
+}
+
+service ReviewsService {
+  rpc AddReview(AddReviewRequest) returns (AddReviewResponse);
+  rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse);
+  rpc GetRating(GetRatingRequest) returns (GetRatingResponse);
+  rpc GetRatings(GetRatingsRequest) returns (GetRatingsResponse);
+}

@@ -11,4 +11,5 @@ use (
 	./services/cart
 	./services/auth
 	./services/payments
+	./services/reviews
 )
