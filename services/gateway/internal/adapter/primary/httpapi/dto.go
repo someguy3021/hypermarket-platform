@@ -12,14 +12,15 @@ type moneyDTO struct {
 }
 
 type productDTO struct {
-	ID          string   `json:"id"`
-	SKU         string   `json:"sku"`
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
-	Brand       string   `json:"brand"`
-	Category    string   `json:"category"`
-	Price       moneyDTO `json:"price"`
-	ImageURL    string   `json:"image_url"`
+	ID              string   `json:"id"`
+	SKU             string   `json:"sku"`
+	Title           string   `json:"title"`
+	Description     string   `json:"description"`
+	Brand           string   `json:"brand"`
+	Category        string   `json:"category"`
+	Price           moneyDTO `json:"price"`
+	ImageURL        string   `json:"image_url"`
+	DiscountPercent int32    `json:"discount_percent,omitempty"`
 }
 
 type listResponse struct {

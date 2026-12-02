@@ -2,6 +2,10 @@ package httpapi
 
 import (
 	"net/http"
+
+	"github.com/go-chi/chi/v5"
+
+	adminv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/admin/v1"
 	"strconv"
 	"strings"
 
@@ -136,4 +140,56 @@ func (h *handlers) authRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, pair)
+}
+
+func (h *handlers) adminCreateCampaign(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name            string   `json:"name"`
+		DiscountPercent int32    `json:"discount_percent"`
+		SKUs            []string `json:"skus"`
+		StartsAt        string   `json:"starts_at"`
+		EndsAt          string   `json:"ends_at"`
+	}
+	if err := jsonDecode(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON body"})
+		return
+	}
+	c, err := h.admin.CreateCampaign(r.Context(), req.Name, req.DiscountPercent, req.SKUs, req.StartsAt, req.EndsAt)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "admin upstream unavailable"})
+		return
+	}
+	writeProtoJSON(w, http.StatusCreated, c)
+}
+
+func (h *handlers) adminListCampaigns(w http.ResponseWriter, r *http.Request) {
+	campaigns, err := h.admin.ListCampaigns(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "admin upstream unavailable"})
+		return
+	}
+	writeProtoJSON(w, http.StatusOK, &adminv1.ListCampaignsResponse{Campaigns: campaigns})
+}
+
+func (h *handlers) adminSetCampaignActive(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Active bool `json:"active"`
+	}
+	if err := jsonDecode(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON body"})
+		return
+	}
+	if err := h.admin.SetCampaignActive(r.Context(), chi.URLParam(r, "id"), req.Active); err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "admin upstream unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"active": req.Active})
+}
+
+func (h *handlers) adminDeleteCampaign(w http.ResponseWriter, r *http.Request) {
+	if err := h.admin.DeleteCampaign(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "admin upstream unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }

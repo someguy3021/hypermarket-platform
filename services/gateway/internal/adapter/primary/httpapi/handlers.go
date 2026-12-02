@@ -39,7 +39,9 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	if page.Degraded {
 		w.Header().Set("X-Degraded", "true")
 	}
-	writeJSON(w, http.StatusOK, toListDTO(page))
+	out := toListDTO(page)
+	h.attachPromos(r.Context(), out.Items)
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +57,9 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 		h.log.Error("get failed", "error", err)
 		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
 	default:
-		writeJSON(w, http.StatusOK, toProductDTO(p))
+		dto := toProductDTO(p)
+		h.attachPromos(r.Context(), []productDTO{dto})
+		writeJSON(w, http.StatusOK, dto)
 	}
 }
 

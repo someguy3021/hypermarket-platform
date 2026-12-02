@@ -61,3 +61,69 @@ func wrap(err error) error {
 	}
 	return fmt.Errorf("admingrpc: %w", err)
 }
+
+// Promo is one resolved active SKU discount for display purposes.
+type Promo struct {
+	SKU             string
+	DiscountPercent int32
+	CampaignID      string
+}
+
+// GetActivePromotions resolves active discounts for the given SKUs.
+func (c *Client) GetActivePromotions(ctx context.Context, skus []string) ([]Promo, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	resp, err := c.admin.GetActivePromotions(ctx, &adminv1.GetActivePromotionsRequest{Skus: skus})
+	if err != nil {
+		return nil, wrap(err)
+	}
+	out := make([]Promo, 0, len(resp.GetPromotions()))
+	for _, p := range resp.GetPromotions() {
+		out = append(out, Promo{SKU: p.GetSku(), DiscountPercent: p.GetDiscountPercent(), CampaignID: p.GetCampaignId()})
+	}
+	return out, nil
+}
+
+// CreateCampaign creates an (inactive) campaign.
+func (c *Client) CreateCampaign(ctx context.Context, name string, discount int32, skus []string, startsAt, endsAt string) (*adminv1.Campaign, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	resp, err := c.admin.CreateCampaign(ctx, &adminv1.CreateCampaignRequest{
+		Name: name, DiscountPercent: discount, Skus: skus, StartsAt: startsAt, EndsAt: endsAt,
+	})
+	if err != nil {
+		return nil, wrap(err)
+	}
+	return resp.GetCampaign(), nil
+}
+
+// ListCampaigns returns all campaigns.
+func (c *Client) ListCampaigns(ctx context.Context) ([]*adminv1.Campaign, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	resp, err := c.admin.ListCampaigns(ctx, &adminv1.ListCampaignsRequest{})
+	if err != nil {
+		return nil, wrap(err)
+	}
+	return resp.GetCampaigns(), nil
+}
+
+// SetCampaignActive toggles a campaign.
+func (c *Client) SetCampaignActive(ctx context.Context, id string, active bool) error {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	if _, err := c.admin.SetCampaignActive(ctx, &adminv1.SetCampaignActiveRequest{CampaignId: id, Active: active}); err != nil {
+		return wrap(err)
+	}
+	return nil
+}
+
+// DeleteCampaign removes a campaign.
+func (c *Client) DeleteCampaign(ctx context.Context, id string) error {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	if _, err := c.admin.DeleteCampaign(ctx, &adminv1.DeleteCampaignRequest{CampaignId: id}); err != nil {
+		return wrap(err)
+	}
+	return nil
+}

@@ -29,6 +29,7 @@ type Config struct {
 
 type handlers struct {
 	svc      *viewcatalog.Service
+	promos   promosResolver
 	checkout *viewcheckout.Service
 	cart     *viewcart.Service
 	authView *viewauth.Service
@@ -40,7 +41,7 @@ type handlers struct {
 // authView and admin are optional: nil authView disables the identity
 // routes; nil admin (or no validator) disables the admin surface.
 func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *admingrpc.Client, log *slog.Logger) func(chi.Router) {
-	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin, log: log}
+	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin, promos: promosResolver{admin: admin}, log: log}
 
 	return func(r chi.Router) {
 		// The storefront's browser calls hit the gateway cross-origin.
@@ -78,6 +79,10 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 			r.Get("/api/v1/admin/orders", h.requireAdmin(h.adminListOrders))
 			r.Post("/api/v1/admin/stock", h.requireAdmin(h.adminSetStock))
 			r.Get("/api/v1/admin/notifications", h.requireAdmin(h.adminListNotifications))
+			r.Get("/api/v1/admin/campaigns", h.requireAdmin(h.adminListCampaigns))
+			r.Post("/api/v1/admin/campaigns", h.requireAdmin(h.adminCreateCampaign))
+			r.Post("/api/v1/admin/campaigns/{id}/active", h.requireAdmin(h.adminSetCampaignActive))
+			r.Delete("/api/v1/admin/campaigns/{id}", h.requireAdmin(h.adminDeleteCampaign))
 		}
 	}
 }
