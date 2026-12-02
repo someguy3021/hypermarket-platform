@@ -236,6 +236,36 @@ services:
         limits:
           memory: 256m
 
+  # ---- stage 6: cart (Redis-backed session carts) --------------------------
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  cart:
+    image: hm-cart:dev
+    build:
+      context: ..
+      dockerfile: services/cart/Dockerfile
+    environment:
+      SERVICE_NAME: hm-cart
+      LOG_LEVEL: info
+      REDIS_ADDR: redis:6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50055:50055" # hm.cart.v1
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
   # ---- stage 3: events (Kafka KRaft, single broker — see blueprint §4) ----
 
   kafka:

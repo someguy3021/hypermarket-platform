@@ -1,0 +1,84 @@
+package cartbasket
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/someguy3021/hypermarket-platform/pkg/obs"
+	"github.com/someguy3021/hypermarket-platform/services/cart/internal/domain/cart"
+)
+
+// Service orchestrates cart use cases.
+type Service struct {
+	repo Repository
+}
+
+func NewService(repo Repository) *Service {
+	return &Service{repo: repo}
+}
+
+// AddItem merges a line into the session's cart.
+func (s *Service) AddItem(ctx context.Context, sessionID, sku string, quantity int32) (cart.Cart, error) {
+	ctx, done := obs.Span(ctx, "cart.AddItem")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return cart.Cart{}, err
+	}
+	current, err := s.repo.Load(ctx, sessionID)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("load cart: %w", err)
+	}
+	next, err := current.AddItem(sku, quantity)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("%w: %s", ErrInvalidQuery, err)
+	}
+	if err := s.repo.Save(ctx, next); err != nil {
+		return cart.Cart{}, fmt.Errorf("save cart: %w", err)
+	}
+	return next, nil
+}
+
+// Get returns the session's cart (empty when none).
+func (s *Service) Get(ctx context.Context, sessionID string) (cart.Cart, error) {
+	ctx, done := obs.Span(ctx, "cart.Get")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return cart.Cart{}, err
+	}
+	return s.repo.Load(ctx, sessionID)
+}
+
+// Remove drops one line.
+func (s *Service) Remove(ctx context.Context, sessionID, sku string) (cart.Cart, error) {
+	ctx, done := obs.Span(ctx, "cart.Remove")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return cart.Cart{}, err
+	}
+	if sku == "" {
+		return cart.Cart{}, fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	current, err := s.repo.Load(ctx, sessionID)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("load cart: %w", err)
+	}
+	next := current.RemoveItem(sku)
+	if err := s.repo.Save(ctx, next); err != nil {
+		return cart.Cart{}, fmt.Errorf("save cart: %w", err)
+	}
+	return next, nil
+}
+
+// Clear wipes the session's cart.
+func (s *Service) Clear(ctx context.Context, sessionID string) error {
+	ctx, done := obs.Span(ctx, "cart.Clear")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return err
+	}
+	return s.repo.Delete(ctx, sessionID)
+}

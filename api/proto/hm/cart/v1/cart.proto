@@ -1,0 +1,55 @@
+// Hypermarket cart contract, major version 1.
+//
+// The cart stores sku+quantity per session only — prices are snapshotted by
+// checkout at order time, so a catalog price change can never desync a
+// stored cart (blueprint §3).
+syntax = "proto3";
+
+package hm.cart.v1;
+
+message AddItemRequest {
+  // Session id for now; the auth service (stage 6) replaces it with a user id.
+  string session_id = 1;
+  string sku = 2;
+  int32 quantity = 3;
+}
+
+message AddItemResponse {}
+
+message GetCartRequest {
+  string session_id = 1;
+}
+
+message CartItem {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message Cart {
+  // Empty when the session has no cart.
+  repeated CartItem items = 1;
+}
+
+message GetCartResponse {
+  Cart cart = 1;
+}
+
+message RemoveItemRequest {
+  string session_id = 1;
+  string sku = 2;
+}
+
+message RemoveItemResponse {}
+
+message ClearCartRequest {
+  string session_id = 1;
+}
+
+message ClearCartResponse {}
+
+service CartService {
+  rpc AddItem(AddItemRequest) returns (AddItemResponse);
+  rpc GetCart(GetCartRequest) returns (GetCartResponse);
+  rpc RemoveItem(RemoveItemRequest) returns (RemoveItemResponse);
+  rpc ClearCart(ClearCartRequest) returns (ClearCartResponse);
+}
