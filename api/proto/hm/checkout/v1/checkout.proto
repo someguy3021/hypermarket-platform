@@ -79,7 +79,22 @@ message GetOrderResponse {
   Order order = 1;
 }
 
+message ListOrdersRequest {
+  // Optional user filter.
+  string user_id = 1;
+  int32 page_size = 2; // clamped server-side (default 20, max 100)
+  // Opaque keyset cursor from a previous response's next_page_token.
+  string page_token = 3;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
 service CheckoutService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
 }

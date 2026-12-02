@@ -51,6 +51,18 @@ func (s *Server) GetOrder(ctx context.Context, req *checkoutv1.GetOrderRequest) 
 	return &checkoutv1.GetOrderResponse{Order: toProtoOrder(o)}, nil
 }
 
+func (s *Server) ListOrders(ctx context.Context, req *checkoutv1.ListOrdersRequest) (*checkoutv1.ListOrdersResponse, error) {
+	orders, next, err := s.svc.ListOrders(ctx, req.GetUserId(), req.GetPageToken(), int(req.GetPageSize()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &checkoutv1.ListOrdersResponse{NextPageToken: next}
+	for _, o := range orders {
+		out.Orders = append(out.Orders, toProtoOrder(o))
+	}
+	return out, nil
+}
+
 func toProtoOrder(o order.Order) *checkoutv1.Order {
 	out := &checkoutv1.Order{
 		Id:            o.ID,

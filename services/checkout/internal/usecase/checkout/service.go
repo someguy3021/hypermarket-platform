@@ -11,23 +11,26 @@ import (
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
 
+	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/domain/order"
 )
 
 const (
-	maxItems      = 50
-	maxLineQty    = 100
-	paymentOpName = "checkout.RunSaga"
+	maxItems            = 50
+	maxLineQty          = 100
+	paymentOpName       = "checkout.RunSaga"
+	defaultListPageSize = 20
+	maxListPageSize     = 100
 )
 
 // Service orchestrates the checkout saga.
 type Service struct {
-	catalog  CatalogPort
+	catalog   CatalogPort
 	inventory InventoryPort
-	payments PaymentProvider
-	orders   OrderRepository
-	outbox   OutboxRepository
-	log      *slog.Logger
+	payments  PaymentProvider
+	orders    OrderRepository
+	outbox    OutboxRepository
+	log       *slog.Logger
 }
 
 func NewService(
@@ -251,12 +254,12 @@ func (s *Service) emit(ctx context.Context, o order.Order, eventType string) err
 
 // snapshot is the JSON wire form of order events consumed downstream.
 type snapshot struct {
-	OrderID       string          `json:"order_id"`
-	Status        order.Status    `json:"status"`
-	UserID        string          `json:"user_id,omitempty"`
-	Total         order.Money     `json:"total"`
-	Items         []order.Item    `json:"items"`
-	FailureReason string          `json:"failure_reason,omitempty"`
+	OrderID       string       `json:"order_id"`
+	Status        order.Status `json:"status"`
+	UserID        string       `json:"user_id,omitempty"`
+	Total         order.Money  `json:"total"`
+	Items         []order.Item `json:"items"`
+	FailureReason string       `json:"failure_reason,omitempty"`
 }
 
 func snapshotOf(o order.Order) snapshot {
@@ -276,6 +279,20 @@ func (s *Service) Get(ctx context.Context, id string) (order.Order, error) {
 		return order.Order{}, fmt.Errorf("%w: id is required", ErrInvalidQuery)
 	}
 	return s.orders.Get(ctx, id)
+}
+
+// ListOrders returns one page of orders, newest first (admin feed).
+func (s *Service) ListOrders(ctx context.Context, userID, cursor string, limit int) ([]order.Order, string, error) {
+	ctx, done := obs.Span(ctx, "checkout.ListOrders")
+	defer done()
+
+	if limit <= 0 {
+		limit = defaultListPageSize
+	}
+	if limit > maxListPageSize {
+		limit = maxListPageSize
+	}
+	return s.orders.ListOrders(ctx, userID, cursor, limit)
 }
 
 // normalizeItems merges duplicate SKUs and orders lines deterministically.

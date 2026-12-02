@@ -66,6 +66,8 @@ type OrderRepository interface {
 	Get(ctx context.Context, id string) (order.Order, error)
 	// SaveStatus persists a saga transition (status, reason, payment tx).
 	SaveStatus(ctx context.Context, o order.Order) error
+	// ListOrders returns one keyset page, newest first; userID "" = all.
+	ListOrders(ctx context.Context, userID, cursor string, limit int) ([]order.Order, string, error)
 }
 
 // OutboxEvent is one transactional message awaiting publication (stage 3).

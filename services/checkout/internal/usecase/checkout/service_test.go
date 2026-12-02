@@ -330,3 +330,18 @@ func TestGetOrderNotFound(t *testing.T) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
 }
+
+func (f *fakeOrders) ListOrders(_ context.Context, userID, _ string, limit int) ([]order.Order, string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []order.Order
+	for _, o := range f.store {
+		if userID == "" || o.UserID == userID {
+			out = append(out, o)
+		}
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, "", nil
+}

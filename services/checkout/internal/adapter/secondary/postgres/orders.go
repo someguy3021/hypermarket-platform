@@ -5,9 +5,13 @@ package postgres
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -183,6 +187,156 @@ func (r *OrderRepository) SaveStatus(ctx context.Context, o order.Order) error {
 		return fmt.Errorf("save order status: order %s vanished", o.ID)
 	}
 	return nil
+}
+
+// ListOrders returns one keyset page, newest first; userID "" means all.
+func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string, limit int) ([]order.Order, string, error) {
+	var cursorTime time.Time
+	var cursorID uuid.UUID
+	if cursor != "" {
+		var err error
+		cursorTime, cursorID, err = decodeOrderCursor(cursor)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: bad page token", checkout.ErrInvalidQuery)
+		}
+	}
+
+	query := `SELECT o.id, o.user_id, o.status, o.total_minor, o.currency, o.failure_reason, o.insufficient, o.payment_tx_id
+		 FROM orders o`
+	var conds []string
+	var args []any
+	if userID != "" {
+		args = append(args, userID)
+		conds = append(conds, fmt.Sprintf("o.user_id = $%d", len(args)))
+	}
+	if cursor != "" {
+		args = append(args, cursorTime, cursorID)
+		conds = append(conds, fmt.Sprintf("(o.created_at, o.id) < ($%d, $%d)", len(args)-1, len(args)))
+	}
+	if len(conds) > 0 {
+		query += " WHERE " + strings.Join(conds, " AND ")
+	}
+	args = append(args, limit+1)
+	query += fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, "", fmt.Errorf("list orders: %w", err)
+	}
+	defer rows.Close()
+
+	orders := make([]order.Order, 0, limit)
+	var lastCreated time.Time
+	var lastID uuid.UUID
+	for rows.Next() {
+		var (
+			o          order.Order
+			oid        uuid.UUID
+			status     string
+			totalMinor int64
+			currency   string
+			reason     *string
+			insuffJSON []byte
+			txID       *string
+			created    time.Time
+		)
+		if err := rows.Scan(&oid, &o.UserID, &status, &totalMinor, &currency,
+			&reason, &insuffJSON, &txID, &created); err != nil {
+			return nil, "", fmt.Errorf("scan order: %w", err)
+		}
+		o.ID, o.Status = oid.String(), order.Status(status)
+		o.Total = order.Money{MinorUnits: totalMinor, Currency: currency}
+		if reason != nil {
+			o.FailureReason = *reason
+		}
+		if txID != nil {
+			o.PaymentTxID = *txID
+		}
+		if len(insuffJSON) > 0 {
+			if err := json.Unmarshal(insuffJSON, &o.Insufficient); err != nil {
+				return nil, "", fmt.Errorf("decode insufficient: %w", err)
+			}
+		}
+		orders = append(orders, o)
+		lastCreated, lastID = created, oid
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", fmt.Errorf("list orders: %w", err)
+	}
+
+	var next string
+	if len(orders) > limit {
+		orders = orders[:limit]
+		next = encodeOrderCursor(lastCreated, lastID)
+	}
+	if err := r.loadItemsForPage(ctx, orders); err != nil {
+		return nil, "", err
+	}
+	return orders, next, nil
+}
+
+// loadItemsForPage attaches items for a whole page in one query.
+func (r *OrderRepository) loadItemsForPage(ctx context.Context, orders []order.Order) error {
+	if len(orders) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, 0, len(orders))
+	byID := make(map[uuid.UUID]*order.Order, len(orders))
+	for i := range orders {
+		oid, err := uuid.Parse(orders[i].ID)
+		if err != nil {
+			return fmt.Errorf("parse order id %s: %w", orders[i].ID, err)
+		}
+		ids = append(ids, oid)
+		byID[oid] = &orders[i]
+	}
+
+	rows, err := r.pool.Query(ctx,
+		`SELECT order_id, sku, title, quantity, unit_price_minor, currency
+		 FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, sku`, ids)
+	if err != nil {
+		return fmt.Errorf("list order items for page: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var oid uuid.UUID
+		var it order.Item
+		var cur string
+		if err := rows.Scan(&oid, &it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur); err != nil {
+			return fmt.Errorf("scan order item: %w", err)
+		}
+		it.UnitPrice.Currency = cur
+		if o, ok := byID[oid]; ok {
+			o.Items = append(o.Items, it)
+		}
+	}
+	return rows.Err()
+}
+
+func encodeOrderCursor(createdAt time.Time, id uuid.UUID) string {
+	token := strconv.FormatInt(createdAt.UnixNano(), 10) + "|" + id.String()
+	return base64.StdEncoding.EncodeToString([]byte(token))
+}
+
+func decodeOrderCursor(token string) (time.Time, uuid.UUID, error) {
+	raw, err := base64.StdEncoding.DecodeString(token)
+	if err != nil {
+		return time.Time{}, uuid.UUID{}, err
+	}
+	parts := strings.SplitN(string(raw), "|", 2)
+	if len(parts) != 2 {
+		return time.Time{}, uuid.UUID{}, errors.New("malformed cursor")
+	}
+	nanos, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil {
+		return time.Time{}, uuid.UUID{}, errors.New("malformed cursor timestamp")
+	}
+	id, err := uuid.Parse(parts[1])
+	if err != nil {
+		return time.Time{}, uuid.UUID{}, errors.New("malformed cursor id")
+	}
+	return time.Unix(0, nanos).UTC(), id, nil
 }
 
 // OutboxRepository implements checkout.OutboxRepository.
