@@ -1,0 +1,77 @@
+{
+  "title": "Hypermarket overview",
+  "uid": "hm-overview",
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "k6 RPS (client view)",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(k6_http_reqs_total[30s]))",
+          "legendFormat": "rps"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "k6 latency p95 / p99",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(k6_http_req_duration_seconds_bucket[30s])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(k6_http_req_duration_seconds_bucket[30s])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Server-side gRPC p99 by method",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(hm_grpc_request_duration_seconds_bucket[30s])) by (le, method))",
+          "legendFormat": "{{ method }}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "gRPC failures rate",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(hm_grpc_request_duration_seconds_count[30s])) by (method) - sum(rate(hm_grpc_request_duration_seconds_sum[30s])) by (method)",
+          "legendFormat": "throughput {{ method }}"
+        },
+        {
+          "expr": "sum(rate(hm_grpc_request_duration_seconds_count{code!=\"OK\"}[30s])) by (method)",
+          "legendFormat": "errors {{ method }}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Go runtime (goroutines / GC pause)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(go_goroutines) by (job)",
+          "legendFormat": "goroutines {{ job }}"
+        },
+        {
+          "expr": "rate(go_gc_duration_seconds_sum[30s])",
+          "legendFormat": "gc {{ job }}"
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

@@ -69,4 +69,15 @@ curl -fsS "http://localhost:8090/api/v1/products?limit=1" | grep -o '"degraded":
 echo "== storefront SSR =="
 curl -fsS http://localhost:3000 | grep -o '<title>[^<]*</title>'
 
+echo "== events: order.created/order.paid reached Kafka =="
+# The notifications consumer needs a moment; both the topic and the DLQ are
+# checked from inside the broker container.
+sleep 3
+KAFKA_OUT=$(docker exec hypermarket-kafka-1 /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 --topic hm.orders.events --from-beginning --timeout-ms 5000 2>/dev/null | head -2)
+echo "$KAFKA_OUT" | grep -q '"order_id"' && echo "kafka events OK" || { echo "kafka events MISSING"; exit 1; }
+docker exec hypermarket-kafka-1 /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 --topic hm.orders.events.dlq --from-beginning --timeout-ms 3000 2>/dev/null | head -1
+echo "(empty DLQ above = no poison records)"
+
 echo "ALL SMOKE CHECKS PASSED"

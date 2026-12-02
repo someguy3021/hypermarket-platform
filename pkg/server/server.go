@@ -101,7 +101,7 @@ func Run(ctx context.Context, spec Spec, shutdownTimeout time.Duration) error {
 	if spec.GRPCAddr != "" {
 		grpcSrv = grpc.NewServer(
 			grpc.StatsHandler(otelgrpc.NewServerHandler()),
-			grpc.ChainUnaryInterceptor(recoveryUnary(log), accessLogUnary(log)),
+			grpc.ChainUnaryInterceptor(recoveryUnary(log), accessLogUnary(log), grpcMetrics().unaryTimer()),
 			grpc.ChainStreamInterceptor(recoveryStream(log), accessLogStream(log)),
 		)
 		grpcHealth = health.NewServer()

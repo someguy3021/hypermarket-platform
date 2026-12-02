@@ -1,0 +1,13 @@
+# Prometheus scrape + remote-write receiver for k6 (blueprint §5.1:
+# client-side percentiles and server-side metrics on the same time axis).
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: hypermarket-services
+    # Every service exposes /metrics on its probe HTTP port; relabel by
+    # <service> target files keep this file static as services multiply.
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/*.json"]
+        refresh_interval: 15s
