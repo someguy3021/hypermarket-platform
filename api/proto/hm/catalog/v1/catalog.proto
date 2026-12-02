@@ -47,7 +47,17 @@ message GetProductResponse {
   Product product = 1;
 }
 
+message GetProductsBySkusRequest {
+  repeated string skus = 1;
+}
+
+message GetProductsBySkusResponse {
+  // Only the SKUs that exist; checkout treats missing ones as invalid items.
+  repeated Product products = 1;
+}
+
 service CatalogService {
   rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+  rpc GetProductsBySkus(GetProductsBySkusRequest) returns (GetProductsBySkusResponse);
 }

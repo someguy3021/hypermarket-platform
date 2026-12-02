@@ -1,0 +1,71 @@
+// Hypermarket inventory contract, major version 1.
+//
+// Inventory owns stock levels and reservations. ReserveItems is all-or-nothing
+// per order and idempotent by order_id (one active reservation per order), so
+// checkout retries can never double-reserve. ReleaseItems is the saga
+// compensation and is likewise idempotent.
+syntax = "proto3";
+
+package hm.inventory.v1;
+
+message ItemQuantity {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message InsufficientItem {
+  string sku = 1;
+  int32 requested = 2;
+  int32 available = 3;
+}
+
+message ReserveItemsRequest {
+  string order_id = 1;
+  repeated ItemQuantity items = 2;
+}
+
+message ReserveItemsResponse {
+  // Empty when the reservation failed (see insufficient).
+  string reservation_id = 1;
+  // Non-empty when at least one SKU lacked stock; nothing was reserved.
+  repeated InsufficientItem insufficient = 2;
+}
+
+message ReleaseItemsRequest {
+  string order_id = 1;
+}
+
+message ReleaseItemsResponse {
+  // True when an active reservation was found and released.
+  bool released = 1;
+}
+
+message GetStockRequest {
+  string sku = 1;
+}
+
+message Stock {
+  string sku = 1;
+  int32 available = 2;
+  int32 reserved = 3;
+}
+
+message GetStockResponse {
+  // Null when the SKU is unknown.
+  Stock stock = 1;
+}
+
+message SetStockRequest {
+  string sku = 1;
+  int32 available = 2;
+}
+
+message SetStockResponse {}
+
+service InventoryService {
+  rpc ReserveItems(ReserveItemsRequest) returns (ReserveItemsResponse);
+  rpc ReleaseItems(ReleaseItemsRequest) returns (ReleaseItemsResponse);
+  rpc GetStock(GetStockRequest) returns (GetStockResponse);
+  // Admin/seed helper: upserts the available level for one SKU.
+  rpc SetStock(SetStockRequest) returns (SetStockResponse);
+}

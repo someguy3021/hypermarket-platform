@@ -24,8 +24,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CatalogService_ListProducts_FullMethodName = "/hm.catalog.v1.CatalogService/ListProducts"
-	CatalogService_GetProduct_FullMethodName   = "/hm.catalog.v1.CatalogService/GetProduct"
+	CatalogService_ListProducts_FullMethodName      = "/hm.catalog.v1.CatalogService/ListProducts"
+	CatalogService_GetProduct_FullMethodName        = "/hm.catalog.v1.CatalogService/GetProduct"
+	CatalogService_GetProductsBySkus_FullMethodName = "/hm.catalog.v1.CatalogService/GetProductsBySkus"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -34,6 +35,7 @@ const (
 type CatalogServiceClient interface {
 	ListProducts(ctx context.Context, in *ListProductsRequest, opts ...grpc.CallOption) (*ListProductsResponse, error)
 	GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*GetProductResponse, error)
+	GetProductsBySkus(ctx context.Context, in *GetProductsBySkusRequest, opts ...grpc.CallOption) (*GetProductsBySkusResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -64,12 +66,23 @@ func (c *catalogServiceClient) GetProduct(ctx context.Context, in *GetProductReq
 	return out, nil
 }
 
+func (c *catalogServiceClient) GetProductsBySkus(ctx context.Context, in *GetProductsBySkusRequest, opts ...grpc.CallOption) (*GetProductsBySkusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProductsBySkusResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetProductsBySkus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
 type CatalogServiceServer interface {
 	ListProducts(context.Context, *ListProductsRequest) (*ListProductsResponse, error)
 	GetProduct(context.Context, *GetProductRequest) (*GetProductResponse, error)
+	GetProductsBySkus(context.Context, *GetProductsBySkusRequest) (*GetProductsBySkusResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -85,6 +98,9 @@ func (UnimplementedCatalogServiceServer) ListProducts(context.Context, *ListProd
 }
 func (UnimplementedCatalogServiceServer) GetProduct(context.Context, *GetProductRequest) (*GetProductResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProduct not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetProductsBySkus(context.Context, *GetProductsBySkusRequest) (*GetProductsBySkusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProductsBySkus not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -143,6 +159,24 @@ func _CatalogService_GetProduct_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_GetProductsBySkus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProductsBySkusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetProductsBySkus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetProductsBySkus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetProductsBySkus(ctx, req.(*GetProductsBySkusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -157,6 +191,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetProduct",
 			Handler:    _CatalogService_GetProduct_Handler,
+		},
+		{
+			MethodName: "GetProductsBySkus",
+			Handler:    _CatalogService_GetProductsBySkus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

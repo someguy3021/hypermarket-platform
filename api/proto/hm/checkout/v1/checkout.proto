@@ -1,0 +1,81 @@
+// Hypermarket checkout contract, major version 1.
+//
+// Checkout owns orders and the create-order saga (validate prices -> reserve
+// inventory -> charge payment). IdempotencyKey makes CreateOrder retry-safe:
+// replays resume a pending saga or return the finished order unchanged.
+syntax = "proto3";
+
+package hm.checkout.v1;
+
+message Money {
+  // Amount in minor units (kopecks for RUB); money is never a float.
+  int64 minor_units = 1;
+  string currency_code = 2;
+}
+
+message ItemQuantity {
+  string sku = 1;
+  int32 quantity = 2;
+}
+
+message OrderItem {
+  string sku = 1;
+  // Title snapshot from the catalog at order time.
+  string title = 2;
+  int32 quantity = 3;
+  // Unit price snapshot from the catalog at order time.
+  Money unit_price = 4;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  // Created, saga in flight (reserving / paying).
+  ORDER_STATUS_PENDING = 1;
+  // Stock reserved, payment succeeded.
+  ORDER_STATUS_PAID = 2;
+  // Compensated: reservation released after a payment decline.
+  ORDER_STATUS_CANCELLED = 3;
+  // Terminal failure without compensation obligations.
+  ORDER_STATUS_FAILED = 4;
+}
+
+message Order {
+  string id = 1;
+  OrderStatus status = 2;
+  repeated OrderItem items = 3;
+  Money total = 4;
+  // Machine-readable failure reason, e.g. "insufficient_stock",
+  // "payment_declined". Empty unless cancelled/failed.
+  string failure_reason = 5;
+  repeated InsufficientItem insufficient = 6;
+}
+
+message InsufficientItem {
+  string sku = 1;
+  int32 requested = 2;
+  int32 available = 3;
+}
+
+message CreateOrderRequest {
+  string user_id = 1;
+  repeated ItemQuantity items = 2;
+  // Required: unique key per logical order; identical replays are safe.
+  string idempotency_key = 3;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+service CheckoutService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+}

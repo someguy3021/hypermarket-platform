@@ -384,6 +384,95 @@ func (x *GetProductResponse) GetProduct() *Product {
 	return nil
 }
 
+type GetProductsBySkusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Skus          []string               `protobuf:"bytes,1,rep,name=skus,proto3" json:"skus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProductsBySkusRequest) Reset() {
+	*x = GetProductsBySkusRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProductsBySkusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProductsBySkusRequest) ProtoMessage() {}
+
+func (x *GetProductsBySkusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProductsBySkusRequest.ProtoReflect.Descriptor instead.
+func (*GetProductsBySkusRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetProductsBySkusRequest) GetSkus() []string {
+	if x != nil {
+		return x.Skus
+	}
+	return nil
+}
+
+type GetProductsBySkusResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only the SKUs that exist; checkout treats missing ones as invalid items.
+	Products      []*Product `protobuf:"bytes,1,rep,name=products,proto3" json:"products,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProductsBySkusResponse) Reset() {
+	*x = GetProductsBySkusResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProductsBySkusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProductsBySkusResponse) ProtoMessage() {}
+
+func (x *GetProductsBySkusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProductsBySkusResponse.ProtoReflect.Descriptor instead.
+func (*GetProductsBySkusResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetProductsBySkusResponse) GetProducts() []*Product {
+	if x != nil {
+		return x.Products
+	}
+	return nil
+}
+
 var File_hm_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
@@ -413,11 +502,16 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x11GetProductRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"F\n" +
 	"\x12GetProductResponse\x120\n" +
-	"\aproduct\x18\x01 \x01(\v2\x16.hm.catalog.v1.ProductR\aproduct2\xbc\x01\n" +
+	"\aproduct\x18\x01 \x01(\v2\x16.hm.catalog.v1.ProductR\aproduct\".\n" +
+	"\x18GetProductsBySkusRequest\x12\x12\n" +
+	"\x04skus\x18\x01 \x03(\tR\x04skus\"O\n" +
+	"\x19GetProductsBySkusResponse\x122\n" +
+	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts2\xa4\x02\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\fListProducts\x12\".hm.catalog.v1.ListProductsRequest\x1a#.hm.catalog.v1.ListProductsResponse\x12Q\n" +
 	"\n" +
-	"GetProduct\x12 .hm.catalog.v1.GetProductRequest\x1a!.hm.catalog.v1.GetProductResponseB\xc7\x01\n" +
+	"GetProduct\x12 .hm.catalog.v1.GetProductRequest\x1a!.hm.catalog.v1.GetProductResponse\x12f\n" +
+	"\x11GetProductsBySkus\x12'.hm.catalog.v1.GetProductsBySkusRequest\x1a(.hm.catalog.v1.GetProductsBySkusResponseB\xc7\x01\n" +
 	"\x11com.hm.catalog.v1B\fCatalogProtoP\x01ZNgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/catalog/v1;catalogv1\xa2\x02\x03HCX\xaa\x02\rHm.Catalog.V1\xca\x02\rHm\\Catalog\\V1\xe2\x02\x19Hm\\Catalog\\V1\\GPBMetadata\xea\x02\x0fHm::Catalog::V1b\x06proto3"
 
 var (
@@ -432,28 +526,33 @@ func file_hm_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_hm_catalog_v1_catalog_proto_rawDescData
 }
 
-var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_hm_catalog_v1_catalog_proto_goTypes = []any{
-	(*Money)(nil),                // 0: hm.catalog.v1.Money
-	(*Product)(nil),              // 1: hm.catalog.v1.Product
-	(*ListProductsRequest)(nil),  // 2: hm.catalog.v1.ListProductsRequest
-	(*ListProductsResponse)(nil), // 3: hm.catalog.v1.ListProductsResponse
-	(*GetProductRequest)(nil),    // 4: hm.catalog.v1.GetProductRequest
-	(*GetProductResponse)(nil),   // 5: hm.catalog.v1.GetProductResponse
+	(*Money)(nil),                     // 0: hm.catalog.v1.Money
+	(*Product)(nil),                   // 1: hm.catalog.v1.Product
+	(*ListProductsRequest)(nil),       // 2: hm.catalog.v1.ListProductsRequest
+	(*ListProductsResponse)(nil),      // 3: hm.catalog.v1.ListProductsResponse
+	(*GetProductRequest)(nil),         // 4: hm.catalog.v1.GetProductRequest
+	(*GetProductResponse)(nil),        // 5: hm.catalog.v1.GetProductResponse
+	(*GetProductsBySkusRequest)(nil),  // 6: hm.catalog.v1.GetProductsBySkusRequest
+	(*GetProductsBySkusResponse)(nil), // 7: hm.catalog.v1.GetProductsBySkusResponse
 }
 var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	0, // 0: hm.catalog.v1.Product.price:type_name -> hm.catalog.v1.Money
 	1, // 1: hm.catalog.v1.ListProductsResponse.products:type_name -> hm.catalog.v1.Product
 	1, // 2: hm.catalog.v1.GetProductResponse.product:type_name -> hm.catalog.v1.Product
-	2, // 3: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
-	4, // 4: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
-	3, // 5: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
-	5, // 6: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	1, // 3: hm.catalog.v1.GetProductsBySkusResponse.products:type_name -> hm.catalog.v1.Product
+	2, // 4: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
+	4, // 5: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
+	6, // 6: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
+	3, // 7: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
+	5, // 8: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
+	7, // 9: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_hm_catalog_v1_catalog_proto_init() }
@@ -467,7 +566,7 @@ func file_hm_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_catalog_v1_catalog_proto_rawDesc), len(file_hm_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
