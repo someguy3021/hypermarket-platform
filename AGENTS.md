@@ -38,7 +38,7 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 | Локальный стек | `make compose-up` / `make compose-down` (Docker в WSL2, Ubuntu-24.04) |
 | Смоук | `make smoke` (deploy/smoke.sh) |
 | Нагрузка | `make load SCENARIO=checkout.js` / `make load-rw` (k6 в docker → Prometheus) |
-| Arch-границы | `devst arch check` (канон: docs/architecture/arch.model.json) — машинный линт рёбер ждёт фикса devst-графа (см. docs/decisions.md) |
+| Arch-границы | `devst arch check` (канон: docs/architecture/arch.model.json; [edge]-нарушения ловятся) |
 
 Особенности: Windows-хост, Docker живёт в WSL2 (Ubuntu-24.04); `.env` из `.env.example`
 перед compose. Go 1.27 (`C:/Users/1/sdk/go/bin`), buf/protoc-плагины в `C:/Users/1/go/bin`.
@@ -79,8 +79,9 @@ _Таблица — канон: любой тест/скрипт проверк�
 - Языки: код и комментарии — английский; витринные тексты и dev-доки (docs/) — русский.
 - Архитектурное изменение → ADR (docs/decisions.md / `devst new adr`) в момент решения.
 - Границы Clean Arch менять только через arch-модель (см. выше), не наугад в коде.
-- Баг devst-графа (Go-импорты не резолвятся в go.work-лейауте) репортирован владельцу;
-  до фикса машинная проверка рёбер недоступна — держим границы ревью + `devst arch check`.
+- Go-импорты в go.work-лейауте резолвятся devst-графом (фикс владельца 2026-12-03,
+  проверено пробником): `devst arch check` ловит [edge]-нарушения границ — держим
+  их нулевыми всегда.
 - Ссылки на код в доках — от корня репы, имена символов.
 
 ## После работы (Definition of Done)
