@@ -1,0 +1,45 @@
+// Hypermarket admin contract, major version 1.
+//
+// A thin aggregator over downstream services (orders via checkout, stock
+// via inventory, the notification feed) behind one admin surface.
+// Campaigns are cut from scope — see the blueprint anti-scope-creep note.
+syntax = "proto3";
+
+package hm.admin.v1;
+
+import "hm/checkout/v1/checkout.proto";
+import "hm/notifications/v1/notifications.proto";
+
+message ListOrdersRequest {
+  string user_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListOrdersResponse {
+  repeated hm.checkout.v1.Order orders = 1;
+  string next_page_token = 2;
+}
+
+message SetStockRequest {
+  string sku = 1;
+  int32 available = 2;
+}
+
+message SetStockResponse {}
+
+message ListNotificationsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListNotificationsResponse {
+  repeated hm.notifications.v1.Notification notifications = 1;
+  string next_page_token = 2;
+}
+
+service AdminService {
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  rpc SetStock(SetStockRequest) returns (SetStockResponse);
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+}
