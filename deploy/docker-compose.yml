@@ -180,6 +180,7 @@ services:
       INVENTORY_GRPC_ADDR: inventory:50052
       # Demo knob: share of declined payments to exercise compensation.
       PAYMENT_FAILURE_RATE: ${PAYMENT_FAILURE_RATE:-0}
+      KAFKA_BROKERS: kafka:9092
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
@@ -190,6 +191,72 @@ services:
       catalog:
         condition: service_started
       inventory:
+        condition: service_started
+      kafka:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---- stage 3: events (Kafka KRaft, single broker — see blueprint §4) ----
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: hm-demo-cluster-1
+    ports:
+      - "9092:9092" # host access for kafka tooling / future k6
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  notifications-migrate:
+    image: hm-notifications:dev
+    build:
+      context: ..
+      dockerfile: services/notifications/Dockerfile
+    command: ["migrate", "up"]
+    environment:
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/notifications?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  notifications:
+    image: hm-notifications:dev
+    environment:
+      SERVICE_NAME: hm-notifications
+      LOG_LEVEL: info
+      PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/notifications?sslmode=disable
+      KAFKA_BROKERS: kafka:9092
+      ORDERS_KAFKA_TOPIC: hm.orders.events
+      ORDERS_KAFKA_DLQ: hm.orders.events.dlq
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50054:50054" # hm.notifications.v1
+    depends_on:
+      notifications-migrate:
+        condition: service_completed_successfully
+      kafka:
         condition: service_started
     deploy:
       resources:
