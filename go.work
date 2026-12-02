@@ -5,4 +5,5 @@ use (
 	./pkg
 	./services/catalog
 	./services/gateway
+	./services/inventory
 )
