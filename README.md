@@ -13,7 +13,7 @@ Event-driven marketplace: 11 Go microservices (gRPC, Kafka, saga checkout, outbo
 - [x] Events: Kafka + outbox + notifications, OpenTelemetry tracing
 - [x] Infra: k3d config, kustomize profiles (dev / demo / load), HPA, CI
 - [ ] Verified end-to-end numbers (k6), Grafana dashboards wired in README
-- [ ] Remaining services: auth, reviews, payments (mock), cart, admin, media
+- [x] Remaining services: auth (JWT+rotation), payments (webhooks), reviews, cart, admin, media
 
 ## What works
 
