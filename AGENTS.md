@@ -1,0 +1,89 @@
+# AGENTS.md — Hypermarket Platform
+
+> **Суть:** точка входа для ИИ-агентов. L0-файл: читать целиком перед любой работой.
+> **Связанное:** [docs/README.md](./docs/README.md) — карта и панель «Сейчас»
+
+Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox), Kubernetes, полная
+обсервабилити; витрина на Next.js. Монорепа: Go workspace (`go.work`) — модуль на сервис;
+границы сервисов = границы go-модулей (компилятор запрещает импорт internal/ соседа).
+Тир: T1 (dev-standard). Образовательный клон, вдохновлён публичными материалами Ozon Tech.
+
+## Архитектура (Clean Arch — канон границ)
+
+Канон: `docs/architecture/arch.model.json` (презет clean + надстройка под монорепу).
+Проверка: `devst arch check`. Правило зависимостей, кратко:
+
+- `internal/domain/**` — импортирует ТОЛЬКО стандартную библиотеку Go.
+- `internal/usecase/**` — импортирует domain + api/gen + `pkg/obs` (спаны). НИКОГДА
+  не импортирует adapters, pkg/postgres, pkg/server, pkg/kafka, pkg/config.
+- `internal/adapter/primary/**` (grpcapi, httpapi, webhooks) — импортирует usecase +
+  domain + api/gen + pkg.
+- `internal/adapter/secondary/**` (postgres, grpc-клиенты, redis, kafka, gateway-fake) —
+  импортирует usecase (порты) + domain + pkg. Порты объявлены в usecase, адаптеры
+  реализуют их (структурная типизация, без импорта primary).
+- `cmd/**` — composition root: собирает всё, импортирует слои только СВОЕГО сервиса.
+- Чужой `internal/` — запрещён всегда (и компилятором go-модулей тоже).
+- `pkg/**` — общий код без доменных знаний сервисов; `internal/domain/**` не импортирует pkg.
+- `storefront/**` — вне Go-архитектуры: Next.js + TS, свои границы (не предмет arch-модели).
+
+## Окружение (проверка перед работой)
+
+| Что | Команда |
+|---|---|
+| Сборка | `make build` (все 14 go-модулей) |
+| Линт | `make vet` |
+| Юнит-тесты | `make test` |
+| Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test -race ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory) |
+| Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
+| Локальный стек | `make compose-up` / `make compose-down` (Docker в WSL2, Ubuntu-24.04) |
+| Смоук | `make smoke` (deploy/smoke.sh) |
+| Нагрузка | `make load SCENARIO=checkout.js` / `make load-rw` (k6 в docker → Prometheus) |
+| Arch-границы | `make arch` (линтер tools/archlint по docs/architecture/arch.model.json) · `devst arch check` (классификация/карта) |
+
+Особенности: Windows-хост, Docker живёт в WSL2 (Ubuntu-24.04); `.env` из `.env.example`
+перед compose. Go 1.27 (`C:/Users/1/sdk/go/bin`), buf/protoc-плагины в `C:/Users/1/go/bin`.
+Порты: gRPC 50051–50060, gateway REST :8090, витрина :3000, Jaeger :16686, Grafana :3001,
+Prometheus :9091. Деньги — только minor units. Миграции — goose, один файл с секциями
+Up/Down, запуск отдельным one-shot шагом (`<svc> migrate up`), не на старте сервера.
+
+_Проверено: 2026-12-02 (devst env + ручная сверка)._
+
+_Таблица — канон: любой тест/скрипт проверки, существующий в репе, обязан быть здесь.
+Нашёл скрипт, которого нет в таблице, — это док-долг: внеси._
+
+## devst CLI (репа ведётся по dev-standard)
+
+Ритуалы (линт доков, arch, доска) — CLI devst. Команда `devst` может быть недоступна
+в PATH — используй путь установки:
+
+- CLI: `D:/()Store/_tools/devst/devst.exe`
+
+Типовые вызовы: `… check` — линт конвенций · `… arch check` — границы · `… map` — карта.
+
+## Соседние репозитории
+
+| Репо | Роль в окружении | Наша? | Менять можно? |
+|---|---|---|---|
+| — | публичных соседей нет; blueprint проекта живёт вне репы (личный vault владельца) | — | — |
+
+## Уровни чтения
+
+- **L0 (всегда):** этот файл + [docs/README.md](./docs/README.md).
+- **L1 (при взятии задачи):** шапки релевантных доков + карта.
+- **L2 (по необходимости):** тела доков, решения.
+
+## Правила
+
+- Коммиты: английский, conventional commits, в `main` (соло-этап).
+- Публичная гигиена: в коде/коммитах/README ноль ссылок на личный vault владельца.
+- Языки: код и комментарии — английский; витринные тексты и dev-доки (docs/) — русский.
+- Архитектурное изменение → ADR (docs/decisions.md / `devst new adr`) в момент решения.
+- Границы Clean Arch менять только через arch-модель (см. выше), не наугад в коде.
+- Ссылки на код в доках — от корня репы, имена символов.
+
+## После работы (Definition of Done)
+
+- [ ] Тесты из таблицы «Окружение» прогнаны и зелёные.
+- [ ] `devst arch check` — новых нарушений границ нет.
+- [ ] Запись в docs/decisions.md — при архитектурном изменении.
+- [ ] Панель «Сейчас» в docs/README.md обновлена.

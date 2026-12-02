@@ -27,6 +27,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
@@ -96,7 +97,7 @@ func run() error {
 
 	// Identity + admin surface: enabled only with the shared JWT secret.
 	var authSvc *viewauth.Service
-	var adminClient *admingrpc.Client
+	var adminClient *viewadmin.Service
 	if cfg.JWTSecret != "" {
 		authConn, err := grpc.NewClient(cfg.AuthAddr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -116,7 +117,7 @@ func run() error {
 			return err
 		}
 		defer adminConn.Close()
-		adminClient = admingrpc.New(adminConn, cfg.UpstreamTimeout)
+		adminClient = viewadmin.NewService(admingrpc.New(adminConn, cfg.UpstreamTimeout))
 	} else {
 		log.Info("JWT secret not configured: identity and admin routes disabled")
 	}

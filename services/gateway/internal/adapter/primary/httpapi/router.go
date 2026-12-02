@@ -13,7 +13,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
-	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/admingrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
@@ -33,14 +33,14 @@ type handlers struct {
 	checkout *viewcheckout.Service
 	cart     *viewcart.Service
 	authView *viewauth.Service
-	admin    *admingrpc.Client
+	admin    *viewadmin.Service
 	log      *slog.Logger
 }
 
 // NewRouter builds the gateway's API routes onto the shared server router.
 // authView and admin are optional: nil authView disables the identity
 // routes; nil admin (or no validator) disables the admin surface.
-func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *admingrpc.Client, log *slog.Logger) func(chi.Router) {
+func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, log *slog.Logger) func(chi.Router) {
 	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin, promos: promosResolver{admin: admin}, log: log}
 
 	return func(r chi.Router) {

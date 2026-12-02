@@ -39,3 +39,7 @@ Thumbs.db
 
 # Local helper scripts (machine-specific)
 deploy/local-up.sh
+
+# devst local cache & build artifacts
+.devst/
+tools/archlint/archlint.exe

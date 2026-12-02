@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "defaultDeny": true,
+  "extends": "clean",
+  "roles": {
+    "domain": {
+      "path": [
+        "services/*/internal/domain/**"
+      ]
+    },
+    "usecase": {
+      "path": [
+        "services/*/internal/usecase/**"
+      ]
+    },
+    "adapter-primary": {
+      "path": [
+        "services/*/internal/adapter/primary/**"
+      ]
+    },
+    "adapter-secondary": {
+      "path": [
+        "services/*/internal/adapter/secondary/**"
+      ]
+    },
+    "composition-root": {
+      "path": [
+        "services/*/cmd/**"
+      ]
+    },
+    "app-config": {
+      "path": [
+        "services/*/internal/config/**"
+      ]
+    },
+    "pkg-obs": {
+      "path": [
+        "pkg/obs/**"
+      ]
+    },
+    "pkg-kafka": {
+      "path": [
+        "pkg/kafka/**"
+      ]
+    },
+    "pkg-postgres": {
+      "path": [
+        "pkg/postgres/**"
+      ]
+    },
+    "pkg-server": {
+      "path": [
+        "pkg/server/**"
+      ]
+    },
+    "pkg-config": {
+      "path": [
+        "pkg/config/**"
+      ]
+    },
+    "api-contracts": {
+      "path": [
+        "api/gen/**"
+      ]
+    }
+  },
+  "edges": {
+    "usecase": [
+      "domain",
+      "pkg-obs",
+      "api-contracts"
+    ],
+    "adapter-primary": [
+      "usecase",
+      "domain",
+      "api-contracts"
+    ],
+    "adapter-secondary": [
+      "usecase",
+      "domain",
+      "api-contracts",
+      "pkg-kafka",
+      "adapter-secondary"
+    ],
+    "composition-root": [
+      "domain",
+      "usecase",
+      "adapter-primary",
+      "adapter-secondary",
+      "app-config",
+      "pkg-obs",
+      "pkg-kafka",
+      "pkg-postgres",
+      "pkg-server",
+      "pkg-config",
+      "api-contracts"
+    ],
+    "app-config": [
+      "pkg-config"
+    ]
+  }
+}

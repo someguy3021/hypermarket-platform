@@ -3,12 +3,12 @@ package httpapi
 import (
 	"context"
 
-	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/admingrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
 )
 
-// promosResolver converts admingrpc promotions into a sku->percent map.
-type promosResolver struct{ admin *admingrpc.Client }
+// promosResolver converts admin promotions into a sku->percent map.
+type promosResolver struct{ admin *viewadmin.Service }
 
 func (r promosResolver) resolve(ctx context.Context, skus []string) (map[string]int32, error) {
 	if r.admin == nil {
@@ -20,7 +20,7 @@ func (r promosResolver) resolve(ctx context.Context, skus []string) (map[string]
 	}
 	out := make(map[string]int32, len(promos))
 	for _, p := range promos {
-		out[p.SKU] = p.DiscountPercent
+		out[p.GetSku()] = p.GetDiscountPercent()
 	}
 	return out, nil
 }

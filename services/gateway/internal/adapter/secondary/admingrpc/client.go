@@ -62,26 +62,15 @@ func wrap(err error) error {
 	return fmt.Errorf("admingrpc: %w", err)
 }
 
-// Promo is one resolved active SKU discount for display purposes.
-type Promo struct {
-	SKU             string
-	DiscountPercent int32
-	CampaignID      string
-}
-
 // GetActivePromotions resolves active discounts for the given SKUs.
-func (c *Client) GetActivePromotions(ctx context.Context, skus []string) ([]Promo, error) {
+func (c *Client) GetActivePromotions(ctx context.Context, skus []string) ([]*adminv1.Promotion, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	resp, err := c.admin.GetActivePromotions(ctx, &adminv1.GetActivePromotionsRequest{Skus: skus})
 	if err != nil {
 		return nil, wrap(err)
 	}
-	out := make([]Promo, 0, len(resp.GetPromotions()))
-	for _, p := range resp.GetPromotions() {
-		out = append(out, Promo{SKU: p.GetSku(), DiscountPercent: p.GetDiscountPercent(), CampaignID: p.GetCampaignId()})
-	}
-	return out, nil
+	return resp.GetPromotions(), nil
 }
 
 // CreateCampaign creates an (inactive) campaign.
