@@ -1,3 +1,14 @@
 {
-  "lang": "ru"
+  "lang": "ru",
+  "coverage": {
+    "include": [
+      "services/**",
+      "pkg/**",
+      "api/**"
+    ],
+    "exclude": [
+      "**/*_test.go"
+    ],
+    "minLines": 0
+  }
 }
