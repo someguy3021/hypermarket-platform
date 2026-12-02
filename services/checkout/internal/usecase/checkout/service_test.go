@@ -125,13 +125,25 @@ func (f *fakeOutbox) Insert(_ context.Context, e OutboxEvent) error {
 
 // ---- harness ---------------------------------------------------------------
 
+type fakePromotions struct {
+	promos []Promotion
+	err    error
+	calls  int
+}
+
+func (f *fakePromotions) GetActivePromotions(_ context.Context, _ []string) ([]Promotion, error) {
+	f.calls++
+	return f.promos, f.err
+}
+
 type harness struct {
-	catalog   *fakeCatalog
-	inventory *fakeInventory
-	payments  *fakePayments
-	orders    *fakeOrders
-	outbox    *fakeOutbox
-	svc       *Service
+	catalog    *fakeCatalog
+	inventory  *fakeInventory
+	payments   *fakePayments
+	orders     *fakeOrders
+	outbox     *fakeOutbox
+	promotions *fakePromotions
+	svc        *Service
 }
 
 func newHarness() *harness {
@@ -145,7 +157,8 @@ func newHarness() *harness {
 		},
 		outbox: &fakeOutbox{},
 	}
-	h.svc = NewService(h.catalog, h.inventory, h.payments, h.orders, h.outbox, discardLogger())
+	h.promotions = &fakePromotions{}
+	h.svc = NewService(h.catalog, h.inventory, h.payments, h.orders, h.outbox, h.promotions, discardLogger())
 	return h
 }
 
@@ -344,4 +357,30 @@ func (f *fakeOrders) ListOrders(_ context.Context, userID, _ string, limit int) 
 		}
 	}
 	return out, "", nil
+}
+
+func TestCampaignDiscountAppliedToSnapshot(t *testing.T) {
+	h := newHarness()
+	h.promotions.promos = []Promotion{{SKU: "HM-A", DiscountPercent: 25, CampaignID: "camp-1"}}
+
+	o, err := h.svc.CreateOrder(context.Background(), cmd("key-promo", 2))
+	if err != nil {
+		t.Fatalf("CreateOrder: %v", err)
+	}
+	// Base 1000, -25% => 750 effective per unit; total 1500.
+	if o.Items[0].UnitPrice.MinorUnits != 750 || o.Items[0].DiscountPercent != 25 || o.Items[0].CampaignID != "camp-1" {
+		t.Fatalf("snapshot: %+v", o.Items[0])
+	}
+	if o.Total.MinorUnits != 1500 {
+		t.Fatalf("total %d, want 1500", o.Total.MinorUnits)
+	}
+}
+
+func TestCampaignResolutionFailureFailsOrder(t *testing.T) {
+	h := newHarness()
+	h.promotions.err = errors.New("admin down")
+
+	if _, err := h.svc.CreateOrder(context.Background(), cmd("key-promo-fail", 1)); err == nil {
+		t.Fatal("prices must never be guessed: order creation must fail")
+	}
 }

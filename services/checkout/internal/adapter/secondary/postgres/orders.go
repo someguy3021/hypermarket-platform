@@ -60,9 +60,10 @@ func (r *OrderRepository) Create(ctx context.Context, o order.Order, idempotency
 
 	for _, it := range o.Items {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency)
-			 VALUES ($1, $2, $3, $4, $5, $6)`,
-			oid, it.SKU, it.Title, it.Quantity, it.UnitPrice.MinorUnits, it.UnitPrice.Currency); err != nil {
+			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			oid, it.SKU, it.Title, it.Quantity, it.UnitPrice.MinorUnits, it.UnitPrice.Currency,
+			it.DiscountPercent, it.CampaignID); err != nil {
 			return fmt.Errorf("insert order item: %w", err)
 		}
 	}
@@ -137,7 +138,7 @@ func (r *OrderRepository) Get(ctx context.Context, id string) (order.Order, erro
 
 func (r *OrderRepository) items(ctx context.Context, oid uuid.UUID) ([]order.Item, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT sku, title, quantity, unit_price_minor, currency
+		`SELECT sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id
 		 FROM order_items WHERE order_id = $1 ORDER BY sku`, oid)
 	if err != nil {
 		return nil, fmt.Errorf("list order items: %w", err)
@@ -148,7 +149,8 @@ func (r *OrderRepository) items(ctx context.Context, oid uuid.UUID) ([]order.Ite
 	for rows.Next() {
 		var it order.Item
 		var cur string
-		if err := rows.Scan(&it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur); err != nil {
+		if err := rows.Scan(&it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur,
+			&it.DiscountPercent, &it.CampaignID); err != nil {
 			return nil, fmt.Errorf("scan order item: %w", err)
 		}
 		it.UnitPrice.Currency = cur
@@ -292,7 +294,7 @@ func (r *OrderRepository) loadItemsForPage(ctx context.Context, orders []order.O
 	}
 
 	rows, err := r.pool.Query(ctx,
-		`SELECT order_id, sku, title, quantity, unit_price_minor, currency
+		`SELECT order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id
 		 FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, sku`, ids)
 	if err != nil {
 		return fmt.Errorf("list order items for page: %w", err)
@@ -303,7 +305,8 @@ func (r *OrderRepository) loadItemsForPage(ctx context.Context, orders []order.O
 		var oid uuid.UUID
 		var it order.Item
 		var cur string
-		if err := rows.Scan(&oid, &it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur); err != nil {
+		if err := rows.Scan(&oid, &it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur,
+			&it.DiscountPercent, &it.CampaignID); err != nil {
 			return fmt.Errorf("scan order item: %w", err)
 		}
 		it.UnitPrice.Currency = cur
@@ -394,6 +397,6 @@ func (r *OutboxRepository) MarkPublished(ctx context.Context, rowIDs []int64) er
 }
 
 var (
-	_ checkout.OrderRepository = (*OrderRepository)(nil)
+	_ checkout.OrderRepository  = (*OrderRepository)(nil)
 	_ checkout.OutboxRepository = (*OutboxRepository)(nil)
 )

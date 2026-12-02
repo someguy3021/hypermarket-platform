@@ -23,6 +23,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/primary/grpcapi"
+	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/admingrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/inventorygrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/outboxrelay"
@@ -116,6 +117,11 @@ func run() error {
 		return err
 	}
 	defer paymentsConn.Close()
+	adminConn, adminPromotions, err := admingrpc.New(cfg.AdminGRPCAddr, cfg.UpstreamTimeout)
+	if err != nil {
+		return err
+	}
+	defer adminConn.Close()
 
 	svc := checkout.NewService(
 		cataloggrpc.New(catalogConn, cfg.UpstreamTimeout),
@@ -123,6 +129,7 @@ func run() error {
 		paymentsgrpc.New(paymentsConn, cfg.UpstreamTimeout),
 		orderRepo,
 		outboxRepo,
+		adminPromotions,
 		log,
 	)
 

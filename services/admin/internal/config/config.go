@@ -17,6 +17,10 @@ type Config struct {
 	InventoryGRPCAddr    string        `env:"INVENTORY_GRPC_ADDR" envDefault:"localhost:50052"`
 	NotificationsGRPCAddr string        `env:"NOTIFICATIONS_GRPC_ADDR" envDefault:"localhost:50054"`
 	UpstreamTimeout      time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"5s"`
+
+	// Admin owns campaigns — its own database (blueprint §3).
+	PGDSN      string `env:"PG_DSN" envDefault:"postgres://hm:hm-dev-password@localhost:5432/admin?sslmode=disable"`
+	PGMaxConns int32  `env:"PG_MAX_CONNS" envDefault:"8"`
 }
 
 func Load() Config {

@@ -44,11 +44,15 @@ type ItemQuantity struct {
 }
 
 // Item is an order line with catalog snapshots taken at order time.
+// UnitPrice is the EFFECTIVE price: base catalog price minus an active
+// campaign discount (DiscountPercent, CampaignID) when one applied.
 type Item struct {
-	SKU       string
-	Title     string
-	Quantity  int32
-	UnitPrice Money
+	SKU             string
+	Title           string
+	Quantity        int32
+	UnitPrice       Money
+	DiscountPercent int32
+	CampaignID      string
 }
 
 // Insufficient reports a SKU that could not be reserved.

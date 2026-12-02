@@ -23,8 +23,13 @@ message OrderItem {
   // Title snapshot from the catalog at order time.
   string title = 2;
   int32 quantity = 3;
-  // Unit price snapshot from the catalog at order time.
+  // Effective unit price at order time: base catalog price minus any
+  // active campaign discount (see discount_percent).
   Money unit_price = 4;
+  // Campaign discount applied to the base price, percent 0..99.
+  int32 discount_percent = 5;
+  // Campaign that produced the discount; empty when none.
+  string campaign_id = 6;
 }
 
 enum OrderStatus {

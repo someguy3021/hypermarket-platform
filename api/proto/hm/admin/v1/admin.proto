@@ -38,8 +38,75 @@ message ListNotificationsResponse {
   string next_page_token = 2;
 }
 
+// ---- campaigns (admin-owned data; blueprint §3) ---------------------------
+
+message Campaign {
+  string id = 1;
+  string name = 2;
+  // Percent discount 1..99 applied to each campaign SKU.
+  int32 discount_percent = 3;
+  repeated string skus = 4;
+  bool active = 5;
+  // RFC 3339; empty = open window on that side.
+  string starts_at = 6;
+  string ends_at = 7;
+  string created_at = 8;
+}
+
+message CreateCampaignRequest {
+  string name = 1;
+  int32 discount_percent = 2;
+  repeated string skus = 3;
+  string starts_at = 4; // RFC 3339, optional
+  string ends_at = 5;   // RFC 3339, optional
+}
+
+message CreateCampaignResponse {
+  Campaign campaign = 1;
+}
+
+message ListCampaignsRequest {}
+
+message ListCampaignsResponse {
+  repeated Campaign campaigns = 1;
+}
+
+message SetCampaignActiveRequest {
+  string campaign_id = 1;
+  bool active = 2;
+}
+
+message SetCampaignActiveResponse {}
+
+message DeleteCampaignRequest {
+  string campaign_id = 1;
+}
+
+message DeleteCampaignResponse {}
+
+message Promotion {
+  string sku = 1;
+  int32 discount_percent = 2;
+  string campaign_id = 3;
+}
+
+message GetActivePromotionsRequest {
+  repeated string skus = 1;
+}
+
+message GetActivePromotionsResponse {
+  // At most one promotion per SKU (latest created wins).
+  repeated Promotion promotions = 1;
+}
+
 service AdminService {
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
   rpc SetStock(SetStockRequest) returns (SetStockResponse);
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc CreateCampaign(CreateCampaignRequest) returns (CreateCampaignResponse);
+  rpc ListCampaigns(ListCampaignsRequest) returns (ListCampaignsResponse);
+  rpc SetCampaignActive(SetCampaignActiveRequest) returns (SetCampaignActiveResponse);
+  rpc DeleteCampaign(DeleteCampaignRequest) returns (DeleteCampaignResponse);
+  // Read path used by checkout (effective prices) and the gateway (badges).
+  rpc GetActivePromotions(GetActivePromotionsRequest) returns (GetActivePromotionsResponse);
 }

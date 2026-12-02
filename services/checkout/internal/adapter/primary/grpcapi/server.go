@@ -83,6 +83,8 @@ func toProtoOrder(o order.Order) *checkoutv1.Order {
 				MinorUnits:   it.UnitPrice.MinorUnits,
 				CurrencyCode: it.UnitPrice.Currency,
 			},
+			DiscountPercent: it.DiscountPercent,
+			CampaignId:      it.CampaignID,
 		})
 	}
 	for _, ins := range o.Insufficient {

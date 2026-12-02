@@ -201,8 +201,13 @@ type OrderItem struct {
 	// Title snapshot from the catalog at order time.
 	Title    string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Quantity int32  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	// Unit price snapshot from the catalog at order time.
-	UnitPrice     *Money `protobuf:"bytes,4,opt,name=unit_price,json=unitPrice,proto3" json:"unit_price,omitempty"`
+	// Effective unit price at order time: base catalog price minus any
+	// active campaign discount (see discount_percent).
+	UnitPrice *Money `protobuf:"bytes,4,opt,name=unit_price,json=unitPrice,proto3" json:"unit_price,omitempty"`
+	// Campaign discount applied to the base price, percent 0..99.
+	DiscountPercent int32 `protobuf:"varint,5,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	// Campaign that produced the discount; empty when none.
+	CampaignId    string `protobuf:"bytes,6,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -263,6 +268,20 @@ func (x *OrderItem) GetUnitPrice() *Money {
 		return x.UnitPrice
 	}
 	return nil
+}
+
+func (x *OrderItem) GetDiscountPercent() int32 {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return 0
+}
+
+func (x *OrderItem) GetCampaignId() string {
+	if x != nil {
+		return x.CampaignId
+	}
+	return ""
 }
 
 type Order struct {
@@ -739,13 +758,16 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"<\n" +
 	"\fItemQuantity\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\x85\x01\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\xd1\x01\n" +
 	"\tOrderItem\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
 	"\bquantity\x18\x03 \x01(\x05R\bquantity\x124\n" +
 	"\n" +
-	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\"\xbb\x02\n" +
+	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\x12)\n" +
+	"\x10discount_percent\x18\x05 \x01(\x05R\x0fdiscountPercent\x12\x1f\n" +
+	"\vcampaign_id\x18\x06 \x01(\tR\n" +
+	"campaignId\"\xbb\x02\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1b.hm.checkout.v1.OrderStatusR\x06status\x12/\n" +

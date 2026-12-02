@@ -333,6 +333,625 @@ func (x *ListNotificationsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type Campaign struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Percent discount 1..99 applied to each campaign SKU.
+	DiscountPercent int32    `protobuf:"varint,3,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	Skus            []string `protobuf:"bytes,4,rep,name=skus,proto3" json:"skus,omitempty"`
+	Active          bool     `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
+	// RFC 3339; empty = open window on that side.
+	StartsAt      string `protobuf:"bytes,6,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	EndsAt        string `protobuf:"bytes,7,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
+	CreatedAt     string `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Campaign) Reset() {
+	*x = Campaign{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Campaign) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Campaign) ProtoMessage() {}
+
+func (x *Campaign) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Campaign.ProtoReflect.Descriptor instead.
+func (*Campaign) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Campaign) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Campaign) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Campaign) GetDiscountPercent() int32 {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return 0
+}
+
+func (x *Campaign) GetSkus() []string {
+	if x != nil {
+		return x.Skus
+	}
+	return nil
+}
+
+func (x *Campaign) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *Campaign) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *Campaign) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
+func (x *Campaign) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type CreateCampaignRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Name            string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	DiscountPercent int32                  `protobuf:"varint,2,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	Skus            []string               `protobuf:"bytes,3,rep,name=skus,proto3" json:"skus,omitempty"`
+	StartsAt        string                 `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"` // RFC 3339, optional
+	EndsAt          string                 `protobuf:"bytes,5,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`       // RFC 3339, optional
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateCampaignRequest) Reset() {
+	*x = CreateCampaignRequest{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCampaignRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCampaignRequest) ProtoMessage() {}
+
+func (x *CreateCampaignRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCampaignRequest.ProtoReflect.Descriptor instead.
+func (*CreateCampaignRequest) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateCampaignRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateCampaignRequest) GetDiscountPercent() int32 {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return 0
+}
+
+func (x *CreateCampaignRequest) GetSkus() []string {
+	if x != nil {
+		return x.Skus
+	}
+	return nil
+}
+
+func (x *CreateCampaignRequest) GetStartsAt() string {
+	if x != nil {
+		return x.StartsAt
+	}
+	return ""
+}
+
+func (x *CreateCampaignRequest) GetEndsAt() string {
+	if x != nil {
+		return x.EndsAt
+	}
+	return ""
+}
+
+type CreateCampaignResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Campaign      *Campaign              `protobuf:"bytes,1,opt,name=campaign,proto3" json:"campaign,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateCampaignResponse) Reset() {
+	*x = CreateCampaignResponse{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateCampaignResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateCampaignResponse) ProtoMessage() {}
+
+func (x *CreateCampaignResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateCampaignResponse.ProtoReflect.Descriptor instead.
+func (*CreateCampaignResponse) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateCampaignResponse) GetCampaign() *Campaign {
+	if x != nil {
+		return x.Campaign
+	}
+	return nil
+}
+
+type ListCampaignsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCampaignsRequest) Reset() {
+	*x = ListCampaignsRequest{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCampaignsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCampaignsRequest) ProtoMessage() {}
+
+func (x *ListCampaignsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCampaignsRequest.ProtoReflect.Descriptor instead.
+func (*ListCampaignsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+type ListCampaignsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Campaigns     []*Campaign            `protobuf:"bytes,1,rep,name=campaigns,proto3" json:"campaigns,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCampaignsResponse) Reset() {
+	*x = ListCampaignsResponse{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCampaignsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCampaignsResponse) ProtoMessage() {}
+
+func (x *ListCampaignsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCampaignsResponse.ProtoReflect.Descriptor instead.
+func (*ListCampaignsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListCampaignsResponse) GetCampaigns() []*Campaign {
+	if x != nil {
+		return x.Campaigns
+	}
+	return nil
+}
+
+type SetCampaignActiveRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CampaignId    string                 `protobuf:"bytes,1,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
+	Active        bool                   `protobuf:"varint,2,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetCampaignActiveRequest) Reset() {
+	*x = SetCampaignActiveRequest{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetCampaignActiveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetCampaignActiveRequest) ProtoMessage() {}
+
+func (x *SetCampaignActiveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetCampaignActiveRequest.ProtoReflect.Descriptor instead.
+func (*SetCampaignActiveRequest) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SetCampaignActiveRequest) GetCampaignId() string {
+	if x != nil {
+		return x.CampaignId
+	}
+	return ""
+}
+
+func (x *SetCampaignActiveRequest) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+type SetCampaignActiveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetCampaignActiveResponse) Reset() {
+	*x = SetCampaignActiveResponse{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetCampaignActiveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetCampaignActiveResponse) ProtoMessage() {}
+
+func (x *SetCampaignActiveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetCampaignActiveResponse.ProtoReflect.Descriptor instead.
+func (*SetCampaignActiveResponse) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{12}
+}
+
+type DeleteCampaignRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CampaignId    string                 `protobuf:"bytes,1,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCampaignRequest) Reset() {
+	*x = DeleteCampaignRequest{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCampaignRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCampaignRequest) ProtoMessage() {}
+
+func (x *DeleteCampaignRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCampaignRequest.ProtoReflect.Descriptor instead.
+func (*DeleteCampaignRequest) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *DeleteCampaignRequest) GetCampaignId() string {
+	if x != nil {
+		return x.CampaignId
+	}
+	return ""
+}
+
+type DeleteCampaignResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCampaignResponse) Reset() {
+	*x = DeleteCampaignResponse{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCampaignResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCampaignResponse) ProtoMessage() {}
+
+func (x *DeleteCampaignResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCampaignResponse.ProtoReflect.Descriptor instead.
+func (*DeleteCampaignResponse) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{14}
+}
+
+type Promotion struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Sku             string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	DiscountPercent int32                  `protobuf:"varint,2,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	CampaignId      string                 `protobuf:"bytes,3,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Promotion) Reset() {
+	*x = Promotion{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Promotion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Promotion) ProtoMessage() {}
+
+func (x *Promotion) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Promotion.ProtoReflect.Descriptor instead.
+func (*Promotion) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *Promotion) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *Promotion) GetDiscountPercent() int32 {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return 0
+}
+
+func (x *Promotion) GetCampaignId() string {
+	if x != nil {
+		return x.CampaignId
+	}
+	return ""
+}
+
+type GetActivePromotionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Skus          []string               `protobuf:"bytes,1,rep,name=skus,proto3" json:"skus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActivePromotionsRequest) Reset() {
+	*x = GetActivePromotionsRequest{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActivePromotionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActivePromotionsRequest) ProtoMessage() {}
+
+func (x *GetActivePromotionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActivePromotionsRequest.ProtoReflect.Descriptor instead.
+func (*GetActivePromotionsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetActivePromotionsRequest) GetSkus() []string {
+	if x != nil {
+		return x.Skus
+	}
+	return nil
+}
+
+type GetActivePromotionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most one promotion per SKU (latest created wins).
+	Promotions    []*Promotion `protobuf:"bytes,1,rep,name=promotions,proto3" json:"promotions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActivePromotionsResponse) Reset() {
+	*x = GetActivePromotionsResponse{}
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActivePromotionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActivePromotionsResponse) ProtoMessage() {}
+
+func (x *GetActivePromotionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_admin_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActivePromotionsResponse.ProtoReflect.Descriptor instead.
+func (*GetActivePromotionsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_admin_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetActivePromotionsResponse) GetPromotions() []*Promotion {
+	if x != nil {
+		return x.Promotions
+	}
+	return nil
+}
+
 var File_hm_admin_v1_admin_proto protoreflect.FileDescriptor
 
 const file_hm_admin_v1_admin_proto_rawDesc = "" +
@@ -356,12 +975,58 @@ const file_hm_admin_v1_admin_proto_rawDesc = "" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"\x8c\x01\n" +
 	"\x19ListNotificationsResponse\x12G\n" +
 	"\rnotifications\x18\x01 \x03(\v2!.hm.notifications.v1.NotificationR\rnotifications\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\x8a\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xda\x01\n" +
+	"\bCampaign\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
+	"\x10discount_percent\x18\x03 \x01(\x05R\x0fdiscountPercent\x12\x12\n" +
+	"\x04skus\x18\x04 \x03(\tR\x04skus\x12\x16\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\x12\x1b\n" +
+	"\tstarts_at\x18\x06 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\a \x01(\tR\x06endsAt\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\b \x01(\tR\tcreatedAt\"\xa0\x01\n" +
+	"\x15CreateCampaignRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12)\n" +
+	"\x10discount_percent\x18\x02 \x01(\x05R\x0fdiscountPercent\x12\x12\n" +
+	"\x04skus\x18\x03 \x03(\tR\x04skus\x12\x1b\n" +
+	"\tstarts_at\x18\x04 \x01(\tR\bstartsAt\x12\x17\n" +
+	"\aends_at\x18\x05 \x01(\tR\x06endsAt\"K\n" +
+	"\x16CreateCampaignResponse\x121\n" +
+	"\bcampaign\x18\x01 \x01(\v2\x15.hm.admin.v1.CampaignR\bcampaign\"\x16\n" +
+	"\x14ListCampaignsRequest\"L\n" +
+	"\x15ListCampaignsResponse\x123\n" +
+	"\tcampaigns\x18\x01 \x03(\v2\x15.hm.admin.v1.CampaignR\tcampaigns\"S\n" +
+	"\x18SetCampaignActiveRequest\x12\x1f\n" +
+	"\vcampaign_id\x18\x01 \x01(\tR\n" +
+	"campaignId\x12\x16\n" +
+	"\x06active\x18\x02 \x01(\bR\x06active\"\x1b\n" +
+	"\x19SetCampaignActiveResponse\"8\n" +
+	"\x15DeleteCampaignRequest\x12\x1f\n" +
+	"\vcampaign_id\x18\x01 \x01(\tR\n" +
+	"campaignId\"\x18\n" +
+	"\x16DeleteCampaignResponse\"i\n" +
+	"\tPromotion\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12)\n" +
+	"\x10discount_percent\x18\x02 \x01(\x05R\x0fdiscountPercent\x12\x1f\n" +
+	"\vcampaign_id\x18\x03 \x01(\tR\n" +
+	"campaignId\"0\n" +
+	"\x1aGetActivePromotionsRequest\x12\x12\n" +
+	"\x04skus\x18\x01 \x03(\tR\x04skus\"U\n" +
+	"\x1bGetActivePromotionsResponse\x126\n" +
+	"\n" +
+	"promotions\x18\x01 \x03(\v2\x16.hm.admin.v1.PromotionR\n" +
+	"promotions2\xe6\x05\n" +
 	"\fAdminService\x12M\n" +
 	"\n" +
 	"ListOrders\x12\x1e.hm.admin.v1.ListOrdersRequest\x1a\x1f.hm.admin.v1.ListOrdersResponse\x12G\n" +
 	"\bSetStock\x12\x1c.hm.admin.v1.SetStockRequest\x1a\x1d.hm.admin.v1.SetStockResponse\x12b\n" +
-	"\x11ListNotifications\x12%.hm.admin.v1.ListNotificationsRequest\x1a&.hm.admin.v1.ListNotificationsResponseB\xb7\x01\n" +
+	"\x11ListNotifications\x12%.hm.admin.v1.ListNotificationsRequest\x1a&.hm.admin.v1.ListNotificationsResponse\x12Y\n" +
+	"\x0eCreateCampaign\x12\".hm.admin.v1.CreateCampaignRequest\x1a#.hm.admin.v1.CreateCampaignResponse\x12V\n" +
+	"\rListCampaigns\x12!.hm.admin.v1.ListCampaignsRequest\x1a\".hm.admin.v1.ListCampaignsResponse\x12b\n" +
+	"\x11SetCampaignActive\x12%.hm.admin.v1.SetCampaignActiveRequest\x1a&.hm.admin.v1.SetCampaignActiveResponse\x12Y\n" +
+	"\x0eDeleteCampaign\x12\".hm.admin.v1.DeleteCampaignRequest\x1a#.hm.admin.v1.DeleteCampaignResponse\x12h\n" +
+	"\x13GetActivePromotions\x12'.hm.admin.v1.GetActivePromotionsRequest\x1a(.hm.admin.v1.GetActivePromotionsResponseB\xb7\x01\n" +
 	"\x0fcom.hm.admin.v1B\n" +
 	"AdminProtoP\x01ZJgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/admin/v1;adminv1\xa2\x02\x03HAX\xaa\x02\vHm.Admin.V1\xca\x02\vHm\\Admin\\V1\xe2\x02\x17Hm\\Admin\\V1\\GPBMetadata\xea\x02\rHm::Admin::V1b\x06proto3"
 
@@ -377,31 +1042,56 @@ func file_hm_admin_v1_admin_proto_rawDescGZIP() []byte {
 	return file_hm_admin_v1_admin_proto_rawDescData
 }
 
-var file_hm_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_hm_admin_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_hm_admin_v1_admin_proto_goTypes = []any{
-	(*ListOrdersRequest)(nil),         // 0: hm.admin.v1.ListOrdersRequest
-	(*ListOrdersResponse)(nil),        // 1: hm.admin.v1.ListOrdersResponse
-	(*SetStockRequest)(nil),           // 2: hm.admin.v1.SetStockRequest
-	(*SetStockResponse)(nil),          // 3: hm.admin.v1.SetStockResponse
-	(*ListNotificationsRequest)(nil),  // 4: hm.admin.v1.ListNotificationsRequest
-	(*ListNotificationsResponse)(nil), // 5: hm.admin.v1.ListNotificationsResponse
-	(*v1.Order)(nil),                  // 6: hm.checkout.v1.Order
-	(*v11.Notification)(nil),          // 7: hm.notifications.v1.Notification
+	(*ListOrdersRequest)(nil),           // 0: hm.admin.v1.ListOrdersRequest
+	(*ListOrdersResponse)(nil),          // 1: hm.admin.v1.ListOrdersResponse
+	(*SetStockRequest)(nil),             // 2: hm.admin.v1.SetStockRequest
+	(*SetStockResponse)(nil),            // 3: hm.admin.v1.SetStockResponse
+	(*ListNotificationsRequest)(nil),    // 4: hm.admin.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),   // 5: hm.admin.v1.ListNotificationsResponse
+	(*Campaign)(nil),                    // 6: hm.admin.v1.Campaign
+	(*CreateCampaignRequest)(nil),       // 7: hm.admin.v1.CreateCampaignRequest
+	(*CreateCampaignResponse)(nil),      // 8: hm.admin.v1.CreateCampaignResponse
+	(*ListCampaignsRequest)(nil),        // 9: hm.admin.v1.ListCampaignsRequest
+	(*ListCampaignsResponse)(nil),       // 10: hm.admin.v1.ListCampaignsResponse
+	(*SetCampaignActiveRequest)(nil),    // 11: hm.admin.v1.SetCampaignActiveRequest
+	(*SetCampaignActiveResponse)(nil),   // 12: hm.admin.v1.SetCampaignActiveResponse
+	(*DeleteCampaignRequest)(nil),       // 13: hm.admin.v1.DeleteCampaignRequest
+	(*DeleteCampaignResponse)(nil),      // 14: hm.admin.v1.DeleteCampaignResponse
+	(*Promotion)(nil),                   // 15: hm.admin.v1.Promotion
+	(*GetActivePromotionsRequest)(nil),  // 16: hm.admin.v1.GetActivePromotionsRequest
+	(*GetActivePromotionsResponse)(nil), // 17: hm.admin.v1.GetActivePromotionsResponse
+	(*v1.Order)(nil),                    // 18: hm.checkout.v1.Order
+	(*v11.Notification)(nil),            // 19: hm.notifications.v1.Notification
 }
 var file_hm_admin_v1_admin_proto_depIdxs = []int32{
-	6, // 0: hm.admin.v1.ListOrdersResponse.orders:type_name -> hm.checkout.v1.Order
-	7, // 1: hm.admin.v1.ListNotificationsResponse.notifications:type_name -> hm.notifications.v1.Notification
-	0, // 2: hm.admin.v1.AdminService.ListOrders:input_type -> hm.admin.v1.ListOrdersRequest
-	2, // 3: hm.admin.v1.AdminService.SetStock:input_type -> hm.admin.v1.SetStockRequest
-	4, // 4: hm.admin.v1.AdminService.ListNotifications:input_type -> hm.admin.v1.ListNotificationsRequest
-	1, // 5: hm.admin.v1.AdminService.ListOrders:output_type -> hm.admin.v1.ListOrdersResponse
-	3, // 6: hm.admin.v1.AdminService.SetStock:output_type -> hm.admin.v1.SetStockResponse
-	5, // 7: hm.admin.v1.AdminService.ListNotifications:output_type -> hm.admin.v1.ListNotificationsResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	18, // 0: hm.admin.v1.ListOrdersResponse.orders:type_name -> hm.checkout.v1.Order
+	19, // 1: hm.admin.v1.ListNotificationsResponse.notifications:type_name -> hm.notifications.v1.Notification
+	6,  // 2: hm.admin.v1.CreateCampaignResponse.campaign:type_name -> hm.admin.v1.Campaign
+	6,  // 3: hm.admin.v1.ListCampaignsResponse.campaigns:type_name -> hm.admin.v1.Campaign
+	15, // 4: hm.admin.v1.GetActivePromotionsResponse.promotions:type_name -> hm.admin.v1.Promotion
+	0,  // 5: hm.admin.v1.AdminService.ListOrders:input_type -> hm.admin.v1.ListOrdersRequest
+	2,  // 6: hm.admin.v1.AdminService.SetStock:input_type -> hm.admin.v1.SetStockRequest
+	4,  // 7: hm.admin.v1.AdminService.ListNotifications:input_type -> hm.admin.v1.ListNotificationsRequest
+	7,  // 8: hm.admin.v1.AdminService.CreateCampaign:input_type -> hm.admin.v1.CreateCampaignRequest
+	9,  // 9: hm.admin.v1.AdminService.ListCampaigns:input_type -> hm.admin.v1.ListCampaignsRequest
+	11, // 10: hm.admin.v1.AdminService.SetCampaignActive:input_type -> hm.admin.v1.SetCampaignActiveRequest
+	13, // 11: hm.admin.v1.AdminService.DeleteCampaign:input_type -> hm.admin.v1.DeleteCampaignRequest
+	16, // 12: hm.admin.v1.AdminService.GetActivePromotions:input_type -> hm.admin.v1.GetActivePromotionsRequest
+	1,  // 13: hm.admin.v1.AdminService.ListOrders:output_type -> hm.admin.v1.ListOrdersResponse
+	3,  // 14: hm.admin.v1.AdminService.SetStock:output_type -> hm.admin.v1.SetStockResponse
+	5,  // 15: hm.admin.v1.AdminService.ListNotifications:output_type -> hm.admin.v1.ListNotificationsResponse
+	8,  // 16: hm.admin.v1.AdminService.CreateCampaign:output_type -> hm.admin.v1.CreateCampaignResponse
+	10, // 17: hm.admin.v1.AdminService.ListCampaigns:output_type -> hm.admin.v1.ListCampaignsResponse
+	12, // 18: hm.admin.v1.AdminService.SetCampaignActive:output_type -> hm.admin.v1.SetCampaignActiveResponse
+	14, // 19: hm.admin.v1.AdminService.DeleteCampaign:output_type -> hm.admin.v1.DeleteCampaignResponse
+	17, // 20: hm.admin.v1.AdminService.GetActivePromotions:output_type -> hm.admin.v1.GetActivePromotionsResponse
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_hm_admin_v1_admin_proto_init() }
@@ -415,7 +1105,7 @@ func file_hm_admin_v1_admin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_admin_v1_admin_proto_rawDesc), len(file_hm_admin_v1_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

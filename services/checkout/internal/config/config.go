@@ -17,6 +17,7 @@ type Config struct {
 	CatalogGRPCAddr   string        `env:"CATALOG_GRPC_ADDR" envDefault:"localhost:50051"`
 	InventoryGRPCAddr string        `env:"INVENTORY_GRPC_ADDR" envDefault:"localhost:50052"`
 	PaymentsGRPCAddr  string        `env:"PAYMENTS_GRPC_ADDR" envDefault:"localhost:50057"`
+	AdminGRPCAddr     string        `env:"ADMIN_GRPC_ADDR" envDefault:"localhost:50059"`
 	UpstreamTimeout   time.Duration `env:"UPSTREAM_TIMEOUT" envDefault:"3s"`
 
 	PGDSN      string `env:"PG_DSN" envDefault:"postgres://hm:hm-dev-password@localhost:5432/orders?sslmode=disable"`

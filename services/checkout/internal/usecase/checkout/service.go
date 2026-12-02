@@ -25,12 +25,13 @@ const (
 
 // Service orchestrates the checkout saga.
 type Service struct {
-	catalog   CatalogPort
-	inventory InventoryPort
-	payments  PaymentProvider
-	orders    OrderRepository
-	outbox    OutboxRepository
-	log       *slog.Logger
+	catalog    CatalogPort
+	inventory  InventoryPort
+	payments   PaymentProvider
+	orders     OrderRepository
+	outbox     OutboxRepository
+	promotions PromotionsPort // optional: nil = no campaigns
+	log        *slog.Logger
 }
 
 func NewService(
@@ -39,15 +40,17 @@ func NewService(
 	payments PaymentProvider,
 	orders OrderRepository,
 	outbox OutboxRepository,
+	promotions PromotionsPort,
 	log *slog.Logger,
 ) *Service {
 	return &Service{
-		catalog:   catalog,
-		inventory: inventory,
-		payments:  payments,
-		orders:    orders,
-		outbox:    outbox,
-		log:       log,
+		catalog:    catalog,
+		inventory:  inventory,
+		payments:   payments,
+		orders:     orders,
+		outbox:     outbox,
+		promotions: promotions,
+		log:        log,
 	}
 }
 
@@ -122,6 +125,9 @@ func (s *Service) createPendingOrder(ctx context.Context, userID string, items [
 			Quantity:  it.Quantity,
 			UnitPrice: p.Price,
 		}
+	}
+	if err := s.applyCampaignPricing(ctx, snapshots); err != nil {
+		return order.Order{}, err
 	}
 
 	o, err := order.New(uuid.NewString(), userID, snapshots)
@@ -271,6 +277,44 @@ func snapshotOf(o order.Order) snapshot {
 		Items:         o.Items,
 		FailureReason: o.FailureReason,
 	}
+}
+
+// applyCampaignPricing resolves active promotions and rewrites the item
+// snapshots to effective prices. A promotions failure fails the order
+// creation (prices must never be guessed); no port means no campaigns.
+func (s *Service) applyCampaignPricing(ctx context.Context, snapshots []order.Item) error {
+	if s.promotions == nil {
+		return nil
+	}
+	skus := make([]string, len(snapshots))
+	for i, it := range snapshots {
+		skus[i] = it.SKU
+	}
+	promos, err := s.promotions.GetActivePromotions(ctx, skus)
+	if err != nil {
+		return fmt.Errorf("resolve promotions: %w", err)
+	}
+	bySku := make(map[string]Promotion, len(promos))
+	for _, p := range promos {
+		bySku[p.SKU] = p
+	}
+	for i := range snapshots {
+		p, ok := bySku[snapshots[i].SKU]
+		if !ok || p.DiscountPercent <= 0 {
+			continue
+		}
+		// Round half up in the customer's favour at .5 kopecks.
+		base := snapshots[i].UnitPrice.MinorUnits
+		full := base * int64(p.DiscountPercent)
+		discount := full / 100
+		if full%100 >= 50 {
+			discount++
+		}
+		snapshots[i].UnitPrice.MinorUnits = base - discount
+		snapshots[i].DiscountPercent = p.DiscountPercent
+		snapshots[i].CampaignID = p.CampaignID
+	}
+	return nil
 }
 
 // Get returns one order.

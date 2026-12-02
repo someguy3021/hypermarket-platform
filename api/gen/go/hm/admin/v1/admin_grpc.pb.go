@@ -25,9 +25,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AdminService_ListOrders_FullMethodName        = "/hm.admin.v1.AdminService/ListOrders"
-	AdminService_SetStock_FullMethodName          = "/hm.admin.v1.AdminService/SetStock"
-	AdminService_ListNotifications_FullMethodName = "/hm.admin.v1.AdminService/ListNotifications"
+	AdminService_ListOrders_FullMethodName          = "/hm.admin.v1.AdminService/ListOrders"
+	AdminService_SetStock_FullMethodName            = "/hm.admin.v1.AdminService/SetStock"
+	AdminService_ListNotifications_FullMethodName   = "/hm.admin.v1.AdminService/ListNotifications"
+	AdminService_CreateCampaign_FullMethodName      = "/hm.admin.v1.AdminService/CreateCampaign"
+	AdminService_ListCampaigns_FullMethodName       = "/hm.admin.v1.AdminService/ListCampaigns"
+	AdminService_SetCampaignActive_FullMethodName   = "/hm.admin.v1.AdminService/SetCampaignActive"
+	AdminService_DeleteCampaign_FullMethodName      = "/hm.admin.v1.AdminService/DeleteCampaign"
+	AdminService_GetActivePromotions_FullMethodName = "/hm.admin.v1.AdminService/GetActivePromotions"
 )
 
 // AdminServiceClient is the client API for AdminService service.
@@ -37,6 +42,12 @@ type AdminServiceClient interface {
 	ListOrders(ctx context.Context, in *ListOrdersRequest, opts ...grpc.CallOption) (*ListOrdersResponse, error)
 	SetStock(ctx context.Context, in *SetStockRequest, opts ...grpc.CallOption) (*SetStockResponse, error)
 	ListNotifications(ctx context.Context, in *ListNotificationsRequest, opts ...grpc.CallOption) (*ListNotificationsResponse, error)
+	CreateCampaign(ctx context.Context, in *CreateCampaignRequest, opts ...grpc.CallOption) (*CreateCampaignResponse, error)
+	ListCampaigns(ctx context.Context, in *ListCampaignsRequest, opts ...grpc.CallOption) (*ListCampaignsResponse, error)
+	SetCampaignActive(ctx context.Context, in *SetCampaignActiveRequest, opts ...grpc.CallOption) (*SetCampaignActiveResponse, error)
+	DeleteCampaign(ctx context.Context, in *DeleteCampaignRequest, opts ...grpc.CallOption) (*DeleteCampaignResponse, error)
+	// Read path used by checkout (effective prices) and the gateway (badges).
+	GetActivePromotions(ctx context.Context, in *GetActivePromotionsRequest, opts ...grpc.CallOption) (*GetActivePromotionsResponse, error)
 }
 
 type adminServiceClient struct {
@@ -77,6 +88,56 @@ func (c *adminServiceClient) ListNotifications(ctx context.Context, in *ListNoti
 	return out, nil
 }
 
+func (c *adminServiceClient) CreateCampaign(ctx context.Context, in *CreateCampaignRequest, opts ...grpc.CallOption) (*CreateCampaignResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateCampaignResponse)
+	err := c.cc.Invoke(ctx, AdminService_CreateCampaign_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) ListCampaigns(ctx context.Context, in *ListCampaignsRequest, opts ...grpc.CallOption) (*ListCampaignsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCampaignsResponse)
+	err := c.cc.Invoke(ctx, AdminService_ListCampaigns_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) SetCampaignActive(ctx context.Context, in *SetCampaignActiveRequest, opts ...grpc.CallOption) (*SetCampaignActiveResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetCampaignActiveResponse)
+	err := c.cc.Invoke(ctx, AdminService_SetCampaignActive_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) DeleteCampaign(ctx context.Context, in *DeleteCampaignRequest, opts ...grpc.CallOption) (*DeleteCampaignResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteCampaignResponse)
+	err := c.cc.Invoke(ctx, AdminService_DeleteCampaign_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *adminServiceClient) GetActivePromotions(ctx context.Context, in *GetActivePromotionsRequest, opts ...grpc.CallOption) (*GetActivePromotionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetActivePromotionsResponse)
+	err := c.cc.Invoke(ctx, AdminService_GetActivePromotions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AdminServiceServer is the server API for AdminService service.
 // All implementations must embed UnimplementedAdminServiceServer
 // for forward compatibility.
@@ -84,6 +145,12 @@ type AdminServiceServer interface {
 	ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error)
 	SetStock(context.Context, *SetStockRequest) (*SetStockResponse, error)
 	ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error)
+	CreateCampaign(context.Context, *CreateCampaignRequest) (*CreateCampaignResponse, error)
+	ListCampaigns(context.Context, *ListCampaignsRequest) (*ListCampaignsResponse, error)
+	SetCampaignActive(context.Context, *SetCampaignActiveRequest) (*SetCampaignActiveResponse, error)
+	DeleteCampaign(context.Context, *DeleteCampaignRequest) (*DeleteCampaignResponse, error)
+	// Read path used by checkout (effective prices) and the gateway (badges).
+	GetActivePromotions(context.Context, *GetActivePromotionsRequest) (*GetActivePromotionsResponse, error)
 	mustEmbedUnimplementedAdminServiceServer()
 }
 
@@ -102,6 +169,21 @@ func (UnimplementedAdminServiceServer) SetStock(context.Context, *SetStockReques
 }
 func (UnimplementedAdminServiceServer) ListNotifications(context.Context, *ListNotificationsRequest) (*ListNotificationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListNotifications not implemented")
+}
+func (UnimplementedAdminServiceServer) CreateCampaign(context.Context, *CreateCampaignRequest) (*CreateCampaignResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateCampaign not implemented")
+}
+func (UnimplementedAdminServiceServer) ListCampaigns(context.Context, *ListCampaignsRequest) (*ListCampaignsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCampaigns not implemented")
+}
+func (UnimplementedAdminServiceServer) SetCampaignActive(context.Context, *SetCampaignActiveRequest) (*SetCampaignActiveResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetCampaignActive not implemented")
+}
+func (UnimplementedAdminServiceServer) DeleteCampaign(context.Context, *DeleteCampaignRequest) (*DeleteCampaignResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteCampaign not implemented")
+}
+func (UnimplementedAdminServiceServer) GetActivePromotions(context.Context, *GetActivePromotionsRequest) (*GetActivePromotionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetActivePromotions not implemented")
 }
 func (UnimplementedAdminServiceServer) mustEmbedUnimplementedAdminServiceServer() {}
 func (UnimplementedAdminServiceServer) testEmbeddedByValue()                      {}
@@ -178,6 +260,96 @@ func _AdminService_ListNotifications_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AdminService_CreateCampaign_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCampaignRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).CreateCampaign(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_CreateCampaign_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).CreateCampaign(ctx, req.(*CreateCampaignRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_ListCampaigns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCampaignsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).ListCampaigns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_ListCampaigns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).ListCampaigns(ctx, req.(*ListCampaignsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_SetCampaignActive_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCampaignActiveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).SetCampaignActive(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_SetCampaignActive_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).SetCampaignActive(ctx, req.(*SetCampaignActiveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_DeleteCampaign_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCampaignRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).DeleteCampaign(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_DeleteCampaign_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).DeleteCampaign(ctx, req.(*DeleteCampaignRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AdminService_GetActivePromotions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetActivePromotionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdminServiceServer).GetActivePromotions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdminService_GetActivePromotions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdminServiceServer).GetActivePromotions(ctx, req.(*GetActivePromotionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AdminService_ServiceDesc is the grpc.ServiceDesc for AdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -196,6 +368,26 @@ var AdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListNotifications",
 			Handler:    _AdminService_ListNotifications_Handler,
+		},
+		{
+			MethodName: "CreateCampaign",
+			Handler:    _AdminService_CreateCampaign_Handler,
+		},
+		{
+			MethodName: "ListCampaigns",
+			Handler:    _AdminService_ListCampaigns_Handler,
+		},
+		{
+			MethodName: "SetCampaignActive",
+			Handler:    _AdminService_SetCampaignActive_Handler,
+		},
+		{
+			MethodName: "DeleteCampaign",
+			Handler:    _AdminService_DeleteCampaign_Handler,
+		},
+		{
+			MethodName: "GetActivePromotions",
+			Handler:    _AdminService_GetActivePromotions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
