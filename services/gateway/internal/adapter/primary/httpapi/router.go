@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
 )
 
 // Config holds edge limits (filled from service configuration).
@@ -22,20 +23,25 @@ type Config struct {
 }
 
 type handlers struct {
-	svc *viewcatalog.Service
-	log *slog.Logger
+	svc      *viewcatalog.Service
+	checkout *viewcheckout.Service
+	log      *slog.Logger
 }
 
 // NewRouter builds the gateway's API routes onto the shared server router.
-func NewRouter(cfg Config, svc *viewcatalog.Service, log *slog.Logger) func(chi.Router) {
-	h := &handlers{svc: svc, log: log}
+func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, log *slog.Logger) func(chi.Router) {
+	h := &handlers{svc: catalog, checkout: orders, log: log}
 
 	return func(r chi.Router) {
 		r.Use(middleware.Throttle(cfg.MaxConcurrent))
 		r.Use(middleware.Timeout(cfg.RequestTimeout))
 
+		// Reads: catalog views with degradation.
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
+		// Writes: the checkout saga, no degradation.
+		r.Post("/api/v1/orders", h.createOrder)
+		r.Get("/api/v1/orders/{id}", h.getOrder)
 	}
 }
 

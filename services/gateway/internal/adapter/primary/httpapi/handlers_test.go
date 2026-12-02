@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
 )
 
 type fakePort struct {
@@ -32,11 +34,25 @@ func (f *fakePort) GetProduct(_ context.Context, _ string) (view.Product, error)
 	return f.page.Items[0], nil
 }
 
-func newTestRouter(t *testing.T, port viewcatalog.CatalogPort) http.Handler {
+type fakeCheckoutPort struct {
+	order view.Order
+	err   error
+}
+
+func (f *fakeCheckoutPort) CreateOrder(_ context.Context, _ viewcheckout.CreateCmd) (view.Order, error) {
+	return f.order, f.err
+}
+
+func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
+	return f.order, f.err
+}
+
+func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewcheckout.CheckoutPort) http.Handler {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	r := chi.NewRouter()
-	NewRouter(Config{RequestTimeout: time.Second, MaxConcurrent: 10}, viewcatalog.NewService(port, log), log)(r)
+	NewRouter(Config{RequestTimeout: time.Second, MaxConcurrent: 10},
+		viewcatalog.NewService(port, log), viewcheckout.NewService(checkout), log)(r)
 	return r
 }
 
@@ -44,7 +60,7 @@ func TestListReturnsItems(t *testing.T) {
 	t.Parallel()
 
 	port := &fakePort{page: viewcatalog.Page{Items: []view.Product{sampleProduct()}}}
-	srv := httptest.NewServer(newTestRouter(t, port))
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/v1/products")
@@ -68,7 +84,7 @@ func TestListDegradesWith200AndFlag(t *testing.T) {
 	t.Parallel()
 
 	port := &fakePort{err: context.DeadlineExceeded}
-	srv := httptest.NewServer(newTestRouter(t, port))
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/v1/products")
@@ -95,7 +111,7 @@ func TestGetNotFound(t *testing.T) {
 	t.Parallel()
 
 	port := &fakePort{err: view.ErrNotFound}
-	srv := httptest.NewServer(newTestRouter(t, port))
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/v1/products/abc")
@@ -115,5 +131,83 @@ func sampleProduct() view.Product {
 		Title:    "Тестовый товар",
 		Category: "Тесты",
 		Price:    view.Money{MinorUnits: 9900, Currency: "RUB"},
+	}
+}
+
+func sampleOrder() view.Order {
+	return view.Order{
+		ID:     "55555555-5555-5555-5555-555555555555",
+		Status: "PAID",
+		Items: []view.OrderItem{{
+			SKU:       "HM-TEST-001",
+			Title:     "Тестовый товар",
+			Quantity:  1,
+			UnitPrice: view.Money{MinorUnits: 9900, Currency: "RUB"},
+		}},
+		Total:       view.Money{MinorUnits: 9900, Currency: "RUB"},
+		PaymentTxID: "tx_1",
+	}
+}
+
+func TestCreateOrderHappyPath(t *testing.T) {
+	t.Parallel()
+
+	port := &fakePort{}
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
+	defer srv.Close()
+
+	body := `{"idempotency_key":"k1","items":[{"sku":"HM-TEST-001","quantity":1}]}`
+	resp, err := http.Post(srv.URL+"/api/v1/orders", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("POST: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("status %d, want 201", resp.StatusCode)
+	}
+	var out orderDTO
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Status != "PAID" || out.Total.MinorUnits != 9900 || len(out.Items) != 1 {
+		t.Fatalf("unexpected order: %+v", out)
+	}
+}
+
+func TestCreateOrderRequiresKey(t *testing.T) {
+	t.Parallel()
+
+	port := &fakePort{}
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
+	defer srv.Close()
+
+	body := `{"items":[{"sku":"HM-TEST-001","quantity":1}]}`
+	resp, err := http.Post(srv.URL+"/api/v1/orders", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("POST: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestCreateOrderSurfacesUpstreamFailure(t *testing.T) {
+	t.Parallel()
+
+	port := &fakePort{}
+	checkout := &fakeCheckoutPort{err: context.DeadlineExceeded}
+	srv := httptest.NewServer(newTestRouter(t, port, checkout))
+	defer srv.Close()
+
+	body := `{"idempotency_key":"k1","items":[{"sku":"HM-TEST-001","quantity":1}]}`
+	resp, err := http.Post(srv.URL+"/api/v1/orders", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("POST: %v", err)
+	}
+	defer resp.Body.Close()
+	// Writes never degrade into fake success.
+	if resp.StatusCode != http.StatusBadGateway {
+		t.Fatalf("status %d, want 502", resp.StatusCode)
 	}
 }

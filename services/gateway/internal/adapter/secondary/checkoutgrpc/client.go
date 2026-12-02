@@ -1,0 +1,103 @@
+// Package checkoutgrpc implements viewcheckout.CheckoutPort over
+// hm.checkout.v1.
+package checkoutgrpc
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	checkoutv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
+)
+
+// Client implements viewcheckout.CheckoutPort.
+type Client struct {
+	checkout checkoutv1.CheckoutServiceClient
+	timeout  time.Duration
+}
+
+func New(conn *grpc.ClientConn, timeout time.Duration) *Client {
+	return &Client{checkout: checkoutv1.NewCheckoutServiceClient(conn), timeout: timeout}
+}
+
+func (c *Client) CreateOrder(ctx context.Context, cmd viewcheckout.CreateCmd) (view.Order, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	items := make([]*checkoutv1.ItemQuantity, len(cmd.Items))
+	for i, it := range cmd.Items {
+		items[i] = &checkoutv1.ItemQuantity{Sku: it.SKU, Quantity: it.Quantity}
+	}
+	resp, err := c.checkout.CreateOrder(ctx, &checkoutv1.CreateOrderRequest{
+		UserId:         cmd.UserID,
+		Items:          items,
+		IdempotencyKey: cmd.IdempotencyKey,
+	})
+	if err != nil {
+		return view.Order{}, translate(err)
+	}
+	return toView(resp.GetOrder()), nil
+}
+
+func (c *Client) GetOrder(ctx context.Context, id string) (view.Order, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.GetOrder(ctx, &checkoutv1.GetOrderRequest{Id: id})
+	if err != nil {
+		return view.Order{}, translate(err)
+	}
+	return toView(resp.GetOrder()), nil
+}
+
+func translate(err error) error {
+	switch status.Code(err) {
+	case codes.NotFound:
+		return view.ErrOrderNotFound
+	case codes.InvalidArgument:
+		return fmt.Errorf("%w: %v", viewcheckout.ErrInvalidQuery, status.Convert(err).Message())
+	case codes.OK:
+		return nil
+	default:
+		return fmt.Errorf("checkoutgrpc: %w", err)
+	}
+}
+
+func toView(o *checkoutv1.Order) view.Order {
+	if o == nil {
+		return view.Order{}
+	}
+	price := o.GetTotal()
+	out := view.Order{
+		ID:            o.GetId(),
+		Status:        o.GetStatus().String(),
+		Total:         view.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
+		FailureReason: o.GetFailureReason(),
+		PaymentTxID:   o.GetPaymentTxId(),
+	}
+	for _, it := range o.GetItems() {
+		unit := it.GetUnitPrice()
+		out.Items = append(out.Items, view.OrderItem{
+			SKU:       it.GetSku(),
+			Title:     it.GetTitle(),
+			Quantity:  it.GetQuantity(),
+			UnitPrice: view.Money{MinorUnits: unit.GetMinorUnits(), Currency: unit.GetCurrencyCode()},
+		})
+	}
+	for _, ins := range o.GetInsufficient() {
+		out.Insufficient = append(out.Insufficient, view.Insufficient{
+			SKU:       ins.GetSku(),
+			Requested: ins.GetRequested(),
+			Available: ins.GetAvailable(),
+		})
+	}
+	return out
+}
+
+var _ viewcheckout.CheckoutPort = (*Client)(nil)

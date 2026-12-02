@@ -1,0 +1,44 @@
+package viewcheckout
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/someguy3021/hypermarket-platform/pkg/obs"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+)
+
+// Service orchestrates order use cases.
+type Service struct {
+	checkout CheckoutPort
+}
+
+func NewService(checkout CheckoutPort) *Service {
+	return &Service{checkout: checkout}
+}
+
+// Create passes the order request downstream. Errors are real failures:
+// writes never degrade into fake success.
+func (s *Service) Create(ctx context.Context, cmd CreateCmd) (view.Order, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.Create")
+	defer done()
+
+	if cmd.IdempotencyKey == "" {
+		return view.Order{}, fmt.Errorf("%w: idempotency_key is required", ErrInvalidQuery)
+	}
+	if len(cmd.Items) == 0 {
+		return view.Order{}, fmt.Errorf("%w: items are required", ErrInvalidQuery)
+	}
+	return s.checkout.CreateOrder(ctx, cmd)
+}
+
+// Get returns one order for the storefront.
+func (s *Service) Get(ctx context.Context, id string) (view.Order, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.Get")
+	defer done()
+
+	if id == "" {
+		return view.Order{}, fmt.Errorf("%w: id is required", ErrInvalidQuery)
+	}
+	return s.checkout.GetOrder(ctx, id)
+}

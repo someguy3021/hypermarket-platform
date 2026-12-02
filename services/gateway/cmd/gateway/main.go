@@ -12,13 +12,19 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/primary/httpapi"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cataloggrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
 )
 
 func main() {
@@ -60,11 +66,21 @@ func run() error {
 	}
 	defer catalogClient.Close()
 
+	checkoutConn, err := grpc.NewClient(cfg.CheckoutAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()), // cluster-internal
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+	)
+	if err != nil {
+		return err
+	}
+	defer checkoutConn.Close()
+
 	viewSvc := viewcatalog.NewService(catalogClient, log)
+	checkoutSvc := viewcheckout.NewService(checkoutgrpc.New(checkoutConn, cfg.CheckoutTimeout))
 	routes := httpapi.NewRouter(httpapi.Config{
 		RequestTimeout: cfg.RequestTimeout,
 		MaxConcurrent:  cfg.MaxConcurrent,
-	}, viewSvc, log)
+	}, viewSvc, checkoutSvc, log)
 
 	// No Readiness probes on purpose: the gateway is designed to serve
 	// degraded responses when downstream services are down.
