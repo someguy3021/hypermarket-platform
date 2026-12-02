@@ -1,7 +1,66 @@
 [
-  { "targets": ["catalog:8081"], "labels": { "service": "hm-catalog" } },
-  { "targets": ["inventory:8082"], "labels": { "service": "hm-inventory" } },
-  { "targets": ["checkout:8083"], "labels": { "service": "hm-checkout" } },
-  { "targets": ["gateway:8080"], "labels": { "service": "hm-gateway" } },
-  { "targets": ["notifications:8084"], "labels": { "service": "hm-notifications" } }
+  {
+    "targets": [
+      "catalog:8081"
+    ],
+    "labels": {
+      "service": "hm-catalog"
+    }
+  },
+  {
+    "targets": [
+      "inventory:8082"
+    ],
+    "labels": {
+      "service": "hm-inventory"
+    }
+  },
+  {
+    "targets": [
+      "checkout:8083"
+    ],
+    "labels": {
+      "service": "hm-checkout"
+    }
+  },
+  {
+    "targets": [
+      "gateway:8080"
+    ],
+    "labels": {
+      "service": "hm-gateway"
+    }
+  },
+  {
+    "targets": [
+      "notifications:8084"
+    ],
+    "labels": {
+      "service": "hm-notifications"
+    }
+  },
+  {
+    "targets": [
+      "admin:8089"
+    ],
+    "labels": {
+      "service": "hm-admin"
+    }
+  },
+  {
+    "targets": [
+      "media:8091"
+    ],
+    "labels": {
+      "service": "hm-media"
+    }
+  },
+  {
+    "targets": [
+      "analytics:8092"
+    ],
+    "labels": {
+      "service": "hm-analytics"
+    }
+  }
 ]
