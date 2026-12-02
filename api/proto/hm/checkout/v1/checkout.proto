@@ -37,6 +37,8 @@ enum OrderStatus {
   ORDER_STATUS_CANCELLED = 3;
   // Terminal failure without compensation obligations.
   ORDER_STATUS_FAILED = 4;
+  // Stock held, payment not settled yet (intermediate saga state).
+  ORDER_STATUS_RESERVED = 5;
 }
 
 message Order {
@@ -48,6 +50,8 @@ message Order {
   // "payment_declined". Empty unless cancelled/failed.
   string failure_reason = 5;
   repeated InsufficientItem insufficient = 6;
+  // Mock gateway transaction handle; present when paid.
+  string payment_tx_id = 7;
 }
 
 message InsufficientItem {

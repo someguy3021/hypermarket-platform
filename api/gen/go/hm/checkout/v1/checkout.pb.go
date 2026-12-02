@@ -39,6 +39,8 @@ const (
 	OrderStatus_ORDER_STATUS_CANCELLED OrderStatus = 3
 	// Terminal failure without compensation obligations.
 	OrderStatus_ORDER_STATUS_FAILED OrderStatus = 4
+	// Stock held, payment not settled yet (intermediate saga state).
+	OrderStatus_ORDER_STATUS_RESERVED OrderStatus = 5
 )
 
 // Enum value maps for OrderStatus.
@@ -49,6 +51,7 @@ var (
 		2: "ORDER_STATUS_PAID",
 		3: "ORDER_STATUS_CANCELLED",
 		4: "ORDER_STATUS_FAILED",
+		5: "ORDER_STATUS_RESERVED",
 	}
 	OrderStatus_value = map[string]int32{
 		"ORDER_STATUS_UNSPECIFIED": 0,
@@ -56,6 +59,7 @@ var (
 		"ORDER_STATUS_PAID":        2,
 		"ORDER_STATUS_CANCELLED":   3,
 		"ORDER_STATUS_FAILED":      4,
+		"ORDER_STATUS_RESERVED":    5,
 	}
 )
 
@@ -271,6 +275,8 @@ type Order struct {
 	// "payment_declined". Empty unless cancelled/failed.
 	FailureReason string              `protobuf:"bytes,5,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
 	Insufficient  []*InsufficientItem `protobuf:"bytes,6,rep,name=insufficient,proto3" json:"insufficient,omitempty"`
+	// Mock gateway transaction handle; present when paid.
+	PaymentTxId   string `protobuf:"bytes,7,opt,name=payment_tx_id,json=paymentTxId,proto3" json:"payment_tx_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -345,6 +351,13 @@ func (x *Order) GetInsufficient() []*InsufficientItem {
 		return x.Insufficient
 	}
 	return nil
+}
+
+func (x *Order) GetPaymentTxId() string {
+	if x != nil {
+		return x.PaymentTxId
+	}
+	return ""
 }
 
 type InsufficientItem struct {
@@ -617,14 +630,15 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
 	"\bquantity\x18\x03 \x01(\x05R\bquantity\x124\n" +
 	"\n" +
-	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\"\x97\x02\n" +
+	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\"\xbb\x02\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1b.hm.checkout.v1.OrderStatusR\x06status\x12/\n" +
 	"\x05items\x18\x03 \x03(\v2\x19.hm.checkout.v1.OrderItemR\x05items\x12+\n" +
 	"\x05total\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\x05total\x12%\n" +
 	"\x0efailure_reason\x18\x05 \x01(\tR\rfailureReason\x12D\n" +
-	"\finsufficient\x18\x06 \x03(\v2 .hm.checkout.v1.InsufficientItemR\finsufficient\"`\n" +
+	"\finsufficient\x18\x06 \x03(\v2 .hm.checkout.v1.InsufficientItemR\finsufficient\x12\"\n" +
+	"\rpayment_tx_id\x18\a \x01(\tR\vpaymentTxId\"`\n" +
 	"\x10InsufficientItem\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x1c\n" +
 	"\trequested\x18\x02 \x01(\x05R\trequested\x12\x1c\n" +
@@ -638,13 +652,14 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\x0fGetOrderRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x10GetOrderResponse\x12+\n" +
-	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order*\x91\x01\n" +
+	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order*\xac\x01\n" +
 	"\vOrderStatus\x12\x1c\n" +
 	"\x18ORDER_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ORDER_STATUS_PENDING\x10\x01\x12\x15\n" +
 	"\x11ORDER_STATUS_PAID\x10\x02\x12\x1a\n" +
 	"\x16ORDER_STATUS_CANCELLED\x10\x03\x12\x17\n" +
-	"\x13ORDER_STATUS_FAILED\x10\x042\xb8\x01\n" +
+	"\x13ORDER_STATUS_FAILED\x10\x04\x12\x19\n" +
+	"\x15ORDER_STATUS_RESERVED\x10\x052\xb8\x01\n" +
 	"\x0fCheckoutService\x12V\n" +
 	"\vCreateOrder\x12\".hm.checkout.v1.CreateOrderRequest\x1a#.hm.checkout.v1.CreateOrderResponse\x12M\n" +
 	"\bGetOrder\x12\x1f.hm.checkout.v1.GetOrderRequest\x1a .hm.checkout.v1.GetOrderResponseB\xcf\x01\n" +

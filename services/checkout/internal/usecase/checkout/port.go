@@ -1,0 +1,88 @@
+// Package checkout is the checkout application layer: the create-order saga
+// orchestrated against five ports (catalog, inventory, payments, orders
+// repository, outbox). Orchestration is synchronous in stage 2; order events
+// are written to the outbox in the same logical step and published via Kafka
+// in stage 3.
+package checkout
+
+import (
+	"context"
+	"errors"
+
+	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/domain/order"
+)
+
+// Sentinel errors the saga reacts to.
+var (
+	// ErrInvalidQuery signals malformed create/get input.
+	ErrInvalidQuery = errors.New("checkout: invalid query")
+	// ErrPaymentDeclined is the payment provider's domain decline.
+	ErrPaymentDeclined = errors.New("checkout: payment declined")
+	// ErrDuplicateIdempotencyKey is returned by the repository when another
+	// creator won the unique(idempotency_key) race.
+	ErrDuplicateIdempotencyKey = errors.New("checkout: duplicate idempotency key")
+)
+
+// CreateOrderCmd is a retry-safe order request.
+type CreateOrderCmd struct {
+	UserID         string
+	Items          []order.ItemQuantity
+	IdempotencyKey string
+}
+
+// Product is the catalog view the saga needs: identity + price snapshot.
+type Product struct {
+	SKU   string
+	Title string
+	Price order.Money
+}
+
+// CatalogPort provides price snapshots at order time.
+type CatalogPort interface {
+	GetProductsBySkus(ctx context.Context, skus []string) ([]Product, error)
+}
+
+// InventoryPort wraps the reservation saga steps.
+type InventoryPort interface {
+	// Reserve is all-or-nothing and idempotent per orderID. Insufficient
+	// stock is a domain outcome, not an error.
+	Reserve(ctx context.Context, orderID string, items []order.ItemQuantity) (reservationID string, insufficient []order.Insufficient, err error)
+	// Release is the compensation; idempotent.
+	Release(ctx context.Context, orderID string) (bool, error)
+}
+
+// PaymentProvider charges the order total. Declines surface as
+// ErrPaymentDeclined; a repeat call for the same order must be idempotent.
+type PaymentProvider interface {
+	Authorize(ctx context.Context, orderID string, total order.Money) (txID string, err error)
+}
+
+// OrderRepository persists orders and the idempotency mapping.
+type OrderRepository interface {
+	// Create inserts the PENDING order; a conflicting idempotency key
+	// yields ErrDuplicateIdempotencyKey.
+	Create(ctx context.Context, o order.Order, idempotencyKey string) error
+	FindByIdempotencyKey(ctx context.Context, key string) (order.Order, bool, error)
+	Get(ctx context.Context, id string) (order.Order, error)
+	// SaveStatus persists a saga transition (status, reason, payment tx).
+	SaveStatus(ctx context.Context, o order.Order) error
+}
+
+// OutboxEvent is one transactional message awaiting publication (stage 3).
+type OutboxEvent struct {
+	AggregateID string
+	EventType   string
+	Payload     []byte
+}
+
+// Event types written to the outbox.
+const (
+	EventOrderCreated   = "order.created"
+	EventOrderPaid      = "order.paid"
+	EventOrderCancelled = "order.cancelled"
+)
+
+// OutboxRepository stores events transactionally alongside order changes.
+type OutboxRepository interface {
+	Insert(ctx context.Context, event OutboxEvent) error
+}
