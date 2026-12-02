@@ -1,0 +1,27 @@
+// Hypermarket analytics contract, major version 1.
+//
+// Analytics consumes hm.orders.events into daily aggregates and exposes
+// lifetime totals. Live dashboards read Prometheus; this RPC serves the
+// admin's numeric feeds.
+syntax = "proto3";
+
+package hm.analytics.v1;
+
+message StatusCount {
+  string status = 1;
+  int64 orders = 2;
+  int64 revenue_minor = 3;
+}
+
+message GetStatsRequest {}
+
+message GetStatsResponse {
+  int64 orders_total = 1;
+  int64 revenue_minor_total = 2;
+  repeated StatusCount by_status = 3;
+  string updated_at = 4; // RFC 3339
+}
+
+service AnalyticsService {
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
+}
