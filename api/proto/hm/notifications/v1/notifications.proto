@@ -1,0 +1,36 @@
+// Hypermarket notifications contract, major version 1.
+//
+// Notifications are produced by consuming hm.orders.events; the service
+// exposes the accumulated feed for admin/storefront views.
+syntax = "proto3";
+
+package hm.notifications.v1;
+
+message Notification {
+  string id = 1;
+  string order_id = 2;
+  // Which event produced it: order.created / order.paid / order.cancelled.
+  string event_type = 3;
+  // Human-readable text (RU in the demo storefront).
+  string text = 4;
+  string created_at = 5; // RFC 3339
+}
+
+message ListNotificationsRequest {
+  // Optional filter by order.
+  string order_id = 1;
+  // Page size; clamped server-side (default 20, max 100).
+  int32 page_size = 2;
+  // Opaque keyset cursor from a previous response's next_page_token.
+  string page_token = 3;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+service NotificationsService {
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+}

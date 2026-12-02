@@ -17,6 +17,7 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 
 	checkoutv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1"
+	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	pg "github.com/someguy3021/hypermarket-platform/pkg/postgres"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
@@ -24,6 +25,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/primary/grpcapi"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/inventorygrpc"
+	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/outboxrelay"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/paymentmock"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/postgres"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/config"
@@ -116,6 +118,21 @@ func run() error {
 		outboxRepo,
 		log,
 	)
+
+	// Outbox relay: publishes order events to Kafka when brokers are
+	// configured; otherwise events accumulate in the outbox table.
+	if brokers := cfg.KafkaBrokerList(); len(brokers) > 0 {
+		publisher, err := kafka.NewPublisher(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
+		if err != nil {
+			return err
+		}
+		defer publisher.Close()
+		relay := outboxrelay.New(outboxRepo, publisher, cfg.OrdersTopic, cfg.RelayInterval, cfg.RelayBatch, log)
+		go relay.Run(ctx)
+	} else {
+		log.Info("kafka brokers not configured, outbox relay disabled")
+	}
+
 	api := grpcapi.NewServer(svc, log)
 
 	return server.Run(ctx, server.Spec{
