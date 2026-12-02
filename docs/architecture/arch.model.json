@@ -100,7 +100,133 @@
     ]
   },
   "packages": {
-    "github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain": "domain",
-    "github.com/someguy3021/hypermarket-platform/pkg/server": "pkg-server"
+    "adapter-primary": [
+      "context",
+      "crypto",
+      "encoding",
+      "errors",
+      "fmt",
+      "github.com",
+      "google.golang.org",
+      "io",
+      "log",
+      "net",
+      "path",
+      "strconv",
+      "strings",
+      "testing",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/services/*/internal/adapter/primary/**"
+    ],
+    "adapter-secondary": [
+      "context",
+      "crypto",
+      "database",
+      "embed",
+      "encoding",
+      "errors",
+      "fmt",
+      "github.com",
+      "go.opentelemetry.io",
+      "golang.org",
+      "google.golang.org",
+      "image",
+      "log",
+      "math",
+      "os",
+      "path",
+      "strconv",
+      "strings",
+      "sync",
+      "testing",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/services/*/internal/adapter/secondary/**"
+    ],
+    "app-config": [
+      "github.com",
+      "strings",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/services/*/internal/config/**"
+    ],
+    "composition-root": [
+      "context",
+      "github.com",
+      "go.opentelemetry.io",
+      "google.golang.org",
+      "log",
+      "os",
+      "syscall",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/services/*/cmd/**"
+    ],
+    "domain": [
+      "errors",
+      "fmt",
+      "github.com",
+      "sort",
+      "strings",
+      "testing",
+      "time",
+      "unicode",
+      "github.com/someguy3021/hypermarket-platform/services/*/internal/domain/**"
+    ],
+    "pkg-config": [
+      "github.com",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/pkg/config/**"
+    ],
+    "pkg-kafka": [
+      "context",
+      "fmt",
+      "github.com",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/pkg/kafka/**"
+    ],
+    "pkg-obs": [
+      "context",
+      "go.opentelemetry.io",
+      "log",
+      "os",
+      "strings",
+      "github.com/someguy3021/hypermarket-platform/pkg/obs/**"
+    ],
+    "pkg-postgres": [
+      "context",
+      "errors",
+      "fmt",
+      "github.com",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/pkg/postgres/**"
+    ],
+    "pkg-server": [
+      "context",
+      "errors",
+      "fmt",
+      "github.com",
+      "go.opentelemetry.io",
+      "google.golang.org",
+      "log",
+      "net",
+      "runtime",
+      "sync",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/pkg/server/**"
+    ],
+    "usecase": [
+      "context",
+      "crypto",
+      "encoding",
+      "errors",
+      "fmt",
+      "github.com",
+      "go.opentelemetry.io",
+      "io",
+      "log",
+      "sort",
+      "sync",
+      "testing",
+      "time",
+      "github.com/someguy3021/hypermarket-platform/services/*/internal/usecase/**"
+    ]
   }
 }
