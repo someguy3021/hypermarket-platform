@@ -21,15 +21,15 @@ tidy:
 
 ## build — compile all Go modules (workspace has no root module, so ./... is per module)
 build:
-	for m in api pkg services/catalog services/gateway services/inventory services/checkout; do (cd $$m && go build ./...); done
+	for m in api pkg services/catalog services/gateway services/inventory services/checkout services/notifications services/cart; do (cd $$m && go build ./...); done
 
 ## vet — static analysis across the workspace
 vet:
-	for m in api pkg services/catalog services/gateway services/inventory services/checkout; do (cd $$m && go vet ./...); done
+	for m in api pkg services/catalog services/gateway services/inventory services/checkout services/notifications services/cart; do (cd $$m && go vet ./...); done
 
 ## test — unit tests across the workspace
 test:
-	for m in api pkg services/catalog services/gateway services/inventory services/checkout; do (cd $$m && go test ./...); done
+	for m in api pkg services/catalog services/gateway services/inventory services/checkout services/notifications services/cart; do (cd $$m && go test ./...); done
 
 ## compose-up — build and run the local stack (Docker in WSL2)
 compose-up:
