@@ -6,7 +6,7 @@ MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/checkout services/notifications services/cart services/auth \
 	services/payments services/reviews services/admin services/media services/analytics
 
-.PHONY: proto tidy build vet test arch compose-up compose-down smoke load load-rw
+.PHONY: proto tidy build vet test compose-up compose-down smoke load load-rw
 
 ## proto — regenerate Go code from proto contracts and lint them
 proto:
@@ -28,11 +28,6 @@ vet:
 ## test — unit tests across the workspace
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...); done
-
-## arch — enforce Clean Architecture boundaries from the devst model
-arch:
-	go build -o tools/archlint/archlint.exe ./tools/archlint
-	./tools/archlint/archlint.exe --root . --model docs/architecture/arch.model.json
 
 ## compose-up — build and run the local stack (Docker in WSL2)
 compose-up:

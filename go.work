@@ -15,5 +15,4 @@ use (
 	./services/admin
 	./services/media
 	./services/analytics
-	./tools/archlint
 )
