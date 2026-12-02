@@ -1,0 +1,57 @@
+// Hypermarket auth contract, major version 1.
+//
+// Access tokens are JWT (HS256) carried by the gateway; refresh tokens are
+// opaque and rotated on every Refresh. Replaying a rotated refresh token
+// revokes the whole session (reuse detection).
+syntax = "proto3";
+
+package hm.auth.v1;
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message RegisterResponse {
+  string user_id = 1;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string user_id = 1;
+  // buyer | seller | admin
+  string role = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+}
+
+message RefreshRequest {
+  string refresh_token = 1;
+}
+
+message RefreshResponse {
+  string access_token = 1;
+  // New refresh token; the presented one is revoked.
+  string refresh_token = 2;
+}
+
+message MeRequest {
+  string access_token = 1;
+}
+
+message MeResponse {
+  string user_id = 1;
+  string username = 2;
+  string role = 3;
+}
+
+service AuthService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  rpc Me(MeRequest) returns (MeResponse);
+}
