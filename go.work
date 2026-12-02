@@ -13,4 +13,5 @@ use (
 	./services/payments
 	./services/reviews
 	./services/admin
+	./services/media
 )
