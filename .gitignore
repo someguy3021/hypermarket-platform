@@ -42,3 +42,6 @@ deploy/local-up.sh
 
 # devst local cache & build artifacts
 .devst/
+# реестр задач (фича 04/ADR-017): WAL-журналы вне гита
+*.db-wal
+*.db-shm

@@ -23,6 +23,10 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   Arch (роли, default-deny матрица рёбер)
 - [architecture/02-arch-roles.md](./architecture/02-arch-roles.md) — генерируемая
   проекция модели (не править руками)
+- [architecture/deploy.model.json](./architecture/deploy.model.json) — топология
+  деплоя: сервисы, порты, зависимости, ресурсы
+- [architecture/03-deploy-topology.md](./architecture/03-deploy-topology.md) —
+  генерируемая проекция топологии (не править руками)
 - [open-questions.md](./open-questions.md) — открытые вопросы и долги
 
 ### `log/` — рабочий журнал по сессиям

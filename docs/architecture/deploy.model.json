@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 1,
+  "services": [
+    {
+      "id": "postgres",
+      "image": "postgres:17-alpine",
+      "ports": [
+        {
+          "container": 5432,
+          "host": 5432
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "exec pg_isready -U hm -d catalog"
+    },
+    {
+      "id": "kafka",
+      "image": "apache/kafka:3.9.0",
+      "ports": [
+        {
+          "container": 9092,
+          "host": 9092
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "tcp :9092"
+    },
+    {
+      "id": "jaeger",
+      "image": "jaegertracing/all-in-one:1.62.0",
+      "ports": [
+        {
+          "container": 4317,
+          "host": 4317
+        },
+        {
+          "container": 16686,
+          "host": 16686
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "tcp :4317"
+    },
+    {
+      "id": "prometheus",
+      "image": "prom/prometheus:v2.54.1",
+      "ports": [
+        {
+          "container": 9090,
+          "host": 9090
+        }
+      ],
+      "dependsOn": [],
+      "restart": "unless-stopped",
+      "healthcheck": "http GET /-/ready :9090"
+    },
+    {
+      "id": "grafana",
+      "image": "grafana/grafana:11.2.0",
+      "ports": [
+        {
+          "host": 3001,
+          "container": 3000
+        }
+      ],
+      "dependsOn": [
+        "prometheus"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "http GET /api/health :3000"
+    },
+    {
+      "id": "catalog",
+      "image": "hm-catalog:dev",
+      "ports": [
+        {
+          "container": 50051,
+          "host": 50051
+        },
+        {
+          "container": 8081,
+          "host": 8081
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "jaeger"
+      ],
+      "resources": [
+        "db-catalog"
+      ],
+      "healthcheck": "http GET /readyz :8081",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "inventory",
+      "image": "hm-inventory:dev",
+      "ports": [
+        {
+          "container": 50052,
+          "host": 50052
+        },
+        {
+          "container": 8082,
+          "host": 8082
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "jaeger"
+      ],
+      "resources": [
+        "db-inventory"
+      ],
+      "healthcheck": "http GET /readyz :8082",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "checkout",
+      "image": "hm-checkout:dev",
+      "ports": [
+        {
+          "container": 50053,
+          "host": 50053
+        },
+        {
+          "container": 8083,
+          "host": 8083
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "catalog",
+        "inventory",
+        "payments",
+        "kafka",
+        "jaeger"
+      ],
+      "resources": [
+        "db-orders"
+      ],
+      "healthcheck": "http GET /readyz :8083",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "payments",
+      "image": "hm-payments:dev",
+      "ports": [
+        {
+          "container": 50057,
+          "host": 50057
+        },
+        {
+          "container": 8087,
+          "host": 8087
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "jaeger"
+      ],
+      "resources": [
+        "db-payments"
+      ],
+      "healthcheck": "http GET /readyz :8087",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "reviews",
+      "image": "hm-reviews:dev",
+      "ports": [
+        {
+          "container": 50058,
+          "host": 50058
+        },
+        {
+          "container": 8088,
+          "host": 8088
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "jaeger"
+      ],
+      "resources": [
+        "db-reviews"
+      ],
+      "healthcheck": "http GET /readyz :8088",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "cart",
+      "image": "hm-cart:dev",
+      "ports": [
+        {
+          "container": 50055,
+          "host": 50055
+        },
+        {
+          "container": 8085,
+          "host": 8085
+        }
+      ],
+      "dependsOn": [
+        "redis",
+        "jaeger"
+      ],
+      "resources": [
+        "redis-cart"
+      ],
+      "healthcheck": "http GET /readyz :8085",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "notifications",
+      "image": "hm-notifications:dev",
+      "ports": [
+        {
+          "container": 50054,
+          "host": 50054
+        },
+        {
+          "container": 8084,
+          "host": 8084
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "kafka",
+        "jaeger"
+      ],
+      "resources": [
+        "db-notifications"
+      ],
+      "healthcheck": "http GET /readyz :8084",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "analytics",
+      "image": "hm-analytics:dev",
+      "ports": [
+        {
+          "container": 50060,
+          "host": 50060
+        },
+        {
+          "container": 8092,
+          "host": 8092
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "kafka",
+        "jaeger"
+      ],
+      "resources": [
+        "db-analytics"
+      ],
+      "healthcheck": "http GET /readyz :8092",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "auth",
+      "image": "hm-auth:dev",
+      "ports": [
+        {
+          "container": 50056,
+          "host": 50056
+        },
+        {
+          "container": 8086,
+          "host": 8086
+        }
+      ],
+      "dependsOn": [
+        "postgres",
+        "jaeger"
+      ],
+      "resources": [
+        "db-auth"
+      ],
+      "healthcheck": "http GET /readyz :8086",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "admin",
+      "image": "hm-admin:dev",
+      "ports": [
+        {
+          "container": 50059,
+          "host": 50059
+        },
+        {
+          "container": 8089,
+          "host": 8089
+        }
+      ],
+      "dependsOn": [
+        "checkout",
+        "inventory",
+        "notifications",
+        "jaeger"
+      ],
+      "healthcheck": "http GET /readyz :8089",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "gateway",
+      "image": "hm-gateway:dev",
+      "ports": [
+        {
+          "container": 8080,
+          "host": 8080
+        }
+      ],
+      "dependsOn": [
+        "catalog",
+        "checkout",
+        "cart",
+        "auth",
+        "admin",
+        "jaeger"
+      ],
+      "healthcheck": "http GET /healthz :8080",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "storefront",
+      "image": "hm-storefront:dev",
+      "ports": [
+        {
+          "host": 3000,
+          "container": 3000
+        }
+      ],
+      "dependsOn": [
+        "gateway"
+      ],
+      "healthcheck": "http GET / :3000",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "redis",
+      "image": "redis:7-alpine",
+      "ports": [
+        {
+          "host": 6379,
+          "container": 6379
+        }
+      ],
+      "restart": "unless-stopped"
+    }
+  ],
+  "routes": [
+    {
+      "entry": "localhost",
+      "path": "/api",
+      "service": "gateway",
+      "port": 8080
+    },
+    {
+      "entry": "localhost",
+      "path": "/",
+      "service": "storefront",
+      "port": 3000
+    }
+  ],
+  "resources": [
+    {
+      "id": "db-catalog",
+      "kind": "db"
+    },
+    {
+      "id": "db-orders",
+      "kind": "db"
+    },
+    {
+      "id": "db-inventory",
+      "kind": "db"
+    },
+    {
+      "id": "db-payments",
+      "kind": "db"
+    },
+    {
+      "id": "db-reviews",
+      "kind": "db"
+    },
+    {
+      "id": "db-notifications",
+      "kind": "db"
+    },
+    {
+      "id": "db-auth",
+      "kind": "db"
+    },
+    {
+      "id": "db-analytics",
+      "kind": "db"
+    },
+    {
+      "id": "redis-cart",
+      "kind": "cache"
+    },
+    {
+      "id": "kafka-events",
+      "kind": "queue"
+    }
+  ]
+}
