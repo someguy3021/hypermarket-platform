@@ -1,6 +1,6 @@
 # Hypermarket Platform — Документация
 
-> **Статус:** живая карта · **Обновлено:** 2026-12-02 · **Тир:** T1 (dev-standard v1.22)
+> **Статус:** живая карта · **Обновлено:** 2026-12-11 · **Тир:** T1 (dev-standard v1.22)
 > **Суть:** карта документации. L0-файл: агент читает всегда, первым после AGENTS.md.
 > **Связанное:** [../AGENTS.md](../AGENTS.md)
 
@@ -13,7 +13,7 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 ## Сейчас
 
 - Фаза: — (нет roadmap/*.md)
-- Последняя сессия: 01 (2026-12-02) — каркас платформы дописан до всех 12 сервисов; devst-граф по…
+- Последняя сессия: 02 (2026-12-11) — зафиксировано решение ADR — движки инфраструктуры (event-bu…
 - Горячее: [open-questions.md](./open-questions.md)
 
 ## Карта документации
@@ -27,12 +27,15 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   деплоя: сервисы, порты, зависимости, ресурсы
 - [architecture/03-deploy-topology.md](./architecture/03-deploy-topology.md) —
   генерируемая проекция топологии (не править руками)
+- [architecture/04-deploy-profiles.md](./architecture/04-deploy-profiles.md) —
+  деплой-профили full/lite/nano/edge: сменные движки по ролям, швы Clean Arch,
+  RAM-бюджет (ADR от 2026-12-11)
 - [open-questions.md](./open-questions.md) — открытые вопросы и долги
 
 ### `log/` — рабочий журнал по сессиям
 
-- Последние: [2026-12-02-session-01-devst-update-edge-lint-boundaries.md](./log/2026-12-02-session-01-devst-update-edge-lint-boundaries.md).
-  Всего: 1 (старые — сортировкой имён файлов).
+- Последние: [2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md](./log/2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md) · [2026-12-02-session-01-devst-update-edge-lint-boundaries.md](./log/2026-12-02-session-01-devst-update-edge-lint-boundaries.md).
+  Всего: 2 (старые — сортировкой имён файлов).
 
 ## Как искать
 
