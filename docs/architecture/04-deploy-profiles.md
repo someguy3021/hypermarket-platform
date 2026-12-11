@@ -158,25 +158,155 @@ edge-профиле не ужинаем, замер обязателен (см. 
 | Valkey | BSD-3 | форк Redis под Linux Foundation (драма лицензий Redis 2024) |
 | Jaeger / Prometheus | Apache-2.0 | — |
 
-## 7. Этапы внедрения и критерии приёмки
+## 7. Общая механика переключения (единая для всех профилей)
 
-Каждый этап закрывается по DoD: `make build`, `make vet`, `make test`, `make arch`
-(нулевые нарушения), `devst check`, `devst deploy check` — зелёные; запись в log/.
+Проблемы, которые надо решить ОДИН раз, чтобы профили не воевали друг с другом:
 
-- **D1 — lite (ноль кода):** compose-профили `broker-redpanda` + `obs-lite`
-  (redpanda, tempo, victoriametrics, valkey); env-свитчи без изменения Go-кода;
-  `make smoke` зелёный на full И lite; дашборды Grafana читают VM; трейсы видны
-  через Tempo-datasource; deploy.model.json + канон обновлены под профили.
-- **D2 — nano (адаптер NATS):** швы из §4.2, `pkg/nats` + адаптеры, `BROKER_TYPE`;
-  compose `broker-nats` + `obs-lite`; smoke зелёный на nano; outbox-события дойдут
-  до notifications и analytics; юнит-тесты адаптера (дедуп, graceful shutdown).
-- **D3 — edge (эксперимент Nisshi):** compose `broker-nisshi`; замеры k6
-  (`make load SCENARIO=checkout.js`) + `docker stats`; go/no-go владельца по результату:
-  оставляем профиль, или сносим с записью в decisions.md.
-- **D4 — тюнинг (опционально):** storefront standalone; `shared_buffers` через env
-  для lite/nano/edge; ужатие лимитов Go-сервисов по фактическим замерам.
+1. **Выбор профиля — env-файлы + `COMPOSE_PROFILES`** (официальный механизм compose).
+   Файлы: `.env` (full), `.env.lite`, `.env.nano`, `.env.edge`; внутри каждого —
+   `COMPOSE_PROFILES=…`, `BROKER_TYPE`, адреса движков. Makefile: цель принимает
+   `ENV?=…env` и прокидывает в `--env-file`. `.env.example` получает дефолт
+   `COMPOSE_PROFILES=broker-kafka,obs-full` → поведение `docker compose up`
+   для существующих пользователей не меняется.
+2. **Сетевые псевдонимы вместо имён сервисов.** Kafka-api движки (kafka,
+   redpanda, nisshi) — все с алиасом `eventbus` и слушателем :9092 →
+   `KAFKA_BROKERS=eventbus:9092` — константа для full/lite/edge. Valkey — алиас
+   `redis` → `REDIS_ADDR=redis:6379` не меняется. NATS — свой алиас `nats`.
+3. **depends_on-политика.** Compose может авто-активировать профиль сервиса,
+   на которого ссылается `depends_on` активного сервиса — это включило бы kafka
+   в lite-стеке. Поэтому: убрать `depends_on: kafka` у checkout/notifications/
+   analytics; убрать `depends_on: prometheus` у grafana (датасорсы с красным
+   состоянием tolerated — Grafana стартует без живого бэкенда). Порядок старта
+   относительно брокера — через `restart: unless-stopped` на сервисах приложения
+   (deploy.model.json это уже декларирует; compose-файл сегодня не определяет
+   restart — подтянуть на D1: fast-fail `pkg/kafka` при недоступном брокере +
+   рестарт = корректный boot-порядок без depends_on).
+4. **Smoke развязывается от движка.** Сегодня `deploy/smoke.sh:76` делает
+   `docker exec hypermarket-kafka-1 kafka-console-consumer.sh` — прибит к имени
+   контейнера и Kafka-CLI. Замена: events-проверка через одноразовый контейнер
+   `apache/kafka` против `eventbus:9092` (работает для kafka, redpanda И nisshi —
+   все говорят Kafka API); для nano — отдельная ветка через `natsio/nats-box`
+   (`nats sub`/JetStream). Имя движка берётся из env (`BROKER_TYPE`).
+5. **deploy.model.json — надмножество.** Модель описывает ВСЕ движки (добавляются
+   redpanda/tempo/victoriametrics/valkey/nats/nisshi как сервисы); профиль — свойство
+   compose-запуска, не модели. После каждого этапа: `devst deploy canon` + check.
+   `route:orphan`-предупреждения у инфры — тот же легальный паттерн, что у текущих
+   postgres/jaeger (disabledRules-гигиена — отдельным мелким шагом, не блокирует).
+6. **k6 remote-write.** Сегодня receiver включён у Prometheus, но k6 remote-write
+   не подключён (в сценариях/Makefile нет `K6_PROMETHEUS_REMOTE_WRITE_URL`).
+   На D1 прокинуть переменную через `make load` (default — активный движок метрик);
+   VictoriaMetrics принимает Prometheus remote-write нативно (`:8428/api/v1/write`).
+7. **Grafana provisioning.** Метрики: один датасорс «Prometheus» с env-интерполяцией
+   URL (`url: $METRICS_DS_URL` → prometheus:9090 / victoriametrics:8428) — дашборды
+   не меняются. Трейсы: два файла Jaeger/Tempo с разными uid — активен тот, чей
+   движок поднялся; красный датасорс в UI нештатного профиля — норма.
 
-## 8. Прецедент для резюме (формулировка)
+## 8. Детальный план по профилям
+
+Каждый профиль закрывается своим DoD (чеклист внизу раздела). Начальные лимиты
+новых сервисов — щедрые; ужатие по фактическим `docker stats` — этап D4.
+
+### 8.1 `full` — база регрессии (этап D0, часть делается на D1)
+
+- Ничего не меняется в составе: kafka + jaeger + prometheus + redis.
+- Попутно на D1: kafka/jaeger/prometheus/redis получают `profiles: [broker-kafka]`
+  / `[obs-full]`, сервисы приложения — `restart: unless-stopped` (выравнивание
+  с deploy.model.json), smoke-развязка (§7.4).
+- Роль: baseline для сравнения RAM/p95 во всех замерах и «канонический» профиль
+  для собеса (полный стек как в проде).
+
+### 8.2 `lite` — этап D1 (ноль кода на Go)
+
+**Новые сервисы compose:**
+
+| Сервис | Образ | Профиль | Лимит | Healthcheck | Порты host | Псевдоним |
+|---|---|---|---|---|---|---|
+| redpanda | redpanda/redpanda (тег фиксируем при реализации) | broker-redpanda | 384M | `rpk cluster health` | 9092 (тулинг) | `eventbus` |
+| tempo | grafana/tempo (2.x) | obs-lite | 256M | http `/ready` :3200 | — | — |
+| victoriametrics | victoriametrics/victoriametrics (1.x) | obs-lite | 256M | http `/health` :8428 | 8428 (k6 rw) | — |
+| valkey | valkey/valkey:8-alpine | (всегда? нет: заменяет redis → профиль obs-lite) | 192M | `valkey-cli ping` | — | `redis` |
+
+> Внимание: valkey заменяет redis (cart — единственный потребитель), поэтому
+> находится в одном профиле-наборе с obs-lite: `.env.lite` =
+> `COMPOSE_PROFILES=broker-redpanda,obs-lite`. Строгая взаимная исключённость
+> пар redis/valkey и jaeger/prometheus/kafka/redpanda — проверяется ручным
+> compose-up обоих env-файлов на D1.
+
+**Конфиги:** `deploy/tempo/tempo.yaml` (OTLP grpc :4317 + http :4318, local disk
+storage, retention 24h); VM флагами command (`-retentionPeriod` — у VM он в месяцах,
+минимум 1 — диск маленький, честно фиксируем); env: `OTEL_EXPORTER_OTLP_ENDPOINT=
+http://tempo:4317` (в full трейсинг сегодня опционален и выключен дефолтом — в lite
+включаем осознанно), `METRICS_DS_URL=http://victoriametrics:8428`.
+
+**Файлы D1:** deploy/docker-compose.yml · .env.example / .env.lite · Makefile
+(`ENV?=`, `K6_PROMETHEUS_REMOTE_WRITE_URL` passthrough) · deploy/smoke.sh (§7.4)
+· deploy/tempo/tempo.yaml · provisioning-файлы · deploy.model.json (+4 сервиса) →
+`devst deploy canon` · фактические замеры → таблица §2.
+
+**DoD D1:** build/vet/test/arch/check/deploy-check зелёные · smoke зелёный на full
+и lite · Grafana: дашборд читает VM, трейсы видны через Tempo-datasource · k6
+checkout.js шлёт remote-write в VM · `docker stats`-цифры lite в §2 · log-запись.
+
+### 8.3 `nano` — этап D2 (адаптер NATS, единственный кодовый этап)
+
+**Код (швы из §4.2):**
+
+| Шаг | Файлы | Что |
+|---|---|---|
+| 1 | pkg/eventbus (или в pkg/kafka рядом) | интерфейсы `Publisher` / `ConsumerGroup` без типов движков |
+| 2 | pkg/kafka | существующий Publisher/loop implements интерфейсов — поведение не меняется |
+| 3 | pkg/nats | JetStream: publisher (Publish→JetStream publish, sync-ack) + consumer (durable, AckExplicit, AckWait, ручной ack после handler-ок) |
+| 4 | services/checkout/…/outboxrelay, services/{notifications,analytics}/…/kafkaconsumer | поле → интерфейс; в cmd — выбор по `BROKER_TYPE` (`kafka` default / `nats`) |
+| 5 | тесты | юнит-адаптеров (ack/нак/дедуп) + контрактный тест «publish N → consume N, дубль события дедупится» |
+
+**Семантика (из §4.3):** дедуп `(order_id, event_type)` уже в контракте — не меняется.
+Per-aggregate порядок: стартуем с одним subject `hm.orders.events` (порядок по key
+ослаблен — осознанный trade-off); стратегия «subject per key» оценивается по итогам
+smoke/замеров и фиксируется в log/ при закрытии D2.
+
+**Compose:** nats:2.10-alpine `-js`, лимит 64M, healthcheck tcp :4222, порт host
+4222, псевдоним `nats`; env `.env.nano` = `COMPOSE_PROFILES=broker-nats,obs-lite`,
+`BROKER_TYPE=nats`, `NATS_URL=nats://nats:4222` (пустой NATS_URL → релей/консьюмеры
+отключены — зеркалирует текущую graceful-деградацию по пустому KAFKA_BROKERS).
+Stream ORDERS: retention Limits, окно дедупа JetStream — при реализации.
+
+**DoD D2:** DoD-набор D1 для nano env · smoke зелёный на full/lite/nano ·
+outbox-события дошли до notifications и analytics (проверка smoke) · юнит+
+контрактные тесты зелёные · `devst arch check` 0 (pkg/nats разрешён матрицей) ·
+log-запись с фиксацией стратегии порядка.
+
+### 8.4 `edge` — этап D3 (эксперимент Nisshi, go/no-go владельца)
+
+**Compose:** nisshi-образ (тег фиксируем при реализации; слушатель Kafka API :9092 —
+сверить при подключении), лимит 256M, healthcheck tcp :9092, псевдоним `eventbus`.
+Состояние — в новом db `events` на общем Postgres: `deploy/postgres/init-many-dbs.sh`
++ строка в документе. env `.env.edge` = `COMPOSE_PROFILES=broker-nisshi,obs-lite`.
+
+**Протокол замеров (решает go/no-go):** `docker stats --no-stream` до/под нагрузкой ·
+k6 checkout.js + spike на full и edge · сравнение p95/gRPC-ошибок · рост диска PG за
+прогон. Пороги: p95 edge ≤ +20% от baseline full; без OOM-рестартов; рост PG-диска
+в пределах объёма событий (числа фиксируются в §2). Не проходит порог → профиль
+сносится, запись в decisions.md («эксперимент закрыт: причины»).
+
+**DoD D3:** smoke на edge (events-check §7.4 работает против nisshi как kafka-api) ·
+замеры по протоколу в §2 · вердикт владельца зафиксирован (оставляем/сносим) ·
+log-запись.
+
+### 8.5 `D4` — тюнинг (все профили)
+
+- storefront: `output: "standalone"` (Dockerfile + next.config) — минус RSS/образ.
+- Postgres: `shared_buffers` через env (128M для lite/nano/edge; 256M full).
+- Ужатие лимитов Go-сервисов и новых движков по накопленным `docker stats`.
+- (Опционально) disabledRules-гигиена deploy check (`route:orphan` у инфры).
+
+### Общий DoD-чеклист любого профиля
+
+`make build` · `make vet` · `make test` · `make arch` (0 нарушений) ·
+`devst check` · `devst deploy check` · `make smoke` зелёный на проверяемом профиле
+И на full · k6 checkout.js с remote-write в активный движок метрик · замеры в §2 ·
+log-запись сессии.
+
+## 9. Прецедент для резюме (формулировка)
 
 «В проде подразумевается Apache Kafka; в деплое — 4 профиля: full (Kafka/Jaeger/
 Prometheus), lite (Redpanda/Tempo/VictoriaMetrics — в 1.6 раза меньше RAM), nano (NATS

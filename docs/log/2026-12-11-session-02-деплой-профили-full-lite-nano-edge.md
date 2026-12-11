@@ -25,6 +25,17 @@
   pkg-обвязка → secondary-адаптеры → cmd по BROKER_TYPE), семантика гарантий
   (per-aggregate порядок в nano ослабевает — дедуп-контракт уже есть), лицензии
   движков, этапы D1–D4 с критериями приёмки (smoke на КАЖДОМ профиле).
+- Дополнение (тот же день): детальный план по КАЖДОМУ профилю — §7 общая механика
+  (COMPOSE_PROFILES в env-файлах, сетевые псевдонимы eventbus/redis, политика
+  depends_on — compose авто-активирует профиль зависимости, развязка smoke от
+  движка — сегодня smoke.sh:76 прибит к hypermarket-kafka-1, deploy.model.json как
+  надмножество, k6 remote-write passthrough — сегодня не подключён вовсе,
+  Grafana-provisioning с env-интерполяцией URL метрик); §8 планы 8.1–8.5: состав
+  compose-диффа, образы/лимиты/healthcheck/порты по каждому новому сервису,
+  конфиги (tempo.yaml, retention VM — в месяцах), стратегия NATS (stream ORDERS,
+  durable, старт с одним subject), протокол замеров edge с порогами go/no-go,
+  общий DoD-чеклист. Найдено при аудите: в compose нет restart-политик, хотя
+  deploy.model.json их декларирует — подтягивается на D1.
 - Открытые вопросы #6–#9: go/no-go Nisshi, даты ключа Redpanda BSL, замеры RAM,
   агрегация логов (вне скоупа профилей).
 - Долг по log/: коммиты 271c9d7..ba3898d (2026-12-02/03: deploy model 18 сервисов,
