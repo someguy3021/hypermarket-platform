@@ -33,17 +33,22 @@ test:
 arch:
 	D:/()Store/_tools/devst/devst.exe arch check
 
-## compose-up — build and run the local stack (Docker in WSL2)
+## compose-up — build and run the local stack (Docker in WSL2).
+## ENV selects the deploy profile env-file (04-deploy-profiles.md):
+##   make compose-up ENV=.env.lite   (Redpanda/Tempo/VM)
+##   make compose-up ENV=.env.nano   (NATS JetStream)
+##   make compose-up ENV=.env.edge   (Nisshi experiment)
+ENV ?= .env
 compose-up:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file .env up -d --build"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file $(ENV) up -d --build"
 
-## compose-down — stop the local stack and wipe volumes
+## compose-down — stop the local stack and wipe volumes (same ENV as up)
 compose-down:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file .env down -v"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file $(ENV) down -v"
 
-## smoke — end-to-end checks against the running stack
+## smoke — end-to-end checks against the running stack (reads the same ENV)
 smoke:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && bash deploy/smoke.sh"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && SMOKE_ENV=$(ENV) bash deploy/smoke.sh"
 
 ## load — run a k6 scenario via docker (no host k6 install needed).
 ## usage: make load SCENARIO=checkout.js
@@ -52,6 +57,8 @@ BASE_URL ?= http://localhost:8090
 load:
 	wsl.exe -d Ubuntu-24.04 -- bash -lc "docker run --rm --add-host=host.docker.internal:host-gateway -e BASE_URL=$(BASE_URL) -v '/mnt/d/()Store/dev/0_Personal/hypermarket-platform/load':/scenarios grafana/k6:0.54.0 run /scenarios/$(SCENARIO)"
 
-## load-rw — k6 with results pushed into Prometheus (Grafana sees them live)
+## load-rw — k6 with results pushed to the ACTIVE metrics engine
+## (K6_RW_URL comes from the profile env-file: prometheus:9090 in full,
+## victoriametrics:8428 in lite/nano/edge — Grafana sees them live)
 load-rw:
-	wsl.exe -d Ubuntu-24.04 -- bash -lc "docker run --rm --network hypermarket_default -e BASE_URL=http://gateway:8080 -e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -v '/mnt/d/()Store/dev/0_Personal/hypermarket-platform/load':/scenarios grafana/k6:0.54.0 run --out experimental-prometheus-rw /scenarios/$(SCENARIO)"
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker run --rm --network hypermarket_default -e BASE_URL=http://gateway:8080 -e K6_PROMETHEUS_RW_SERVER_URL=$$(grep -E '^K6_RW_URL=' $(ENV) | cut -d= -f2- | tr -d '\"') -v '/mnt/d/()Store/dev/0_Personal/hypermarket-platform/load':/scenarios grafana/k6:0.54.0 run --out experimental-prometheus-rw /scenarios/$(SCENARIO)"

@@ -1,5 +1,15 @@
-# Local stack for the skeleton stage (stage 1). Kubernetes (k3d + kustomize
-# profiles) arrives in stage 4 and reuses the same images.
+# Local stack for the platform. Four deploy profiles select the infra
+# engines per role (see docs/architecture/04-deploy-profiles.md):
+#
+#   full  — kafka + jaeger + prometheus + redis    (COMPOSE_PROFILES=broker-kafka,obs-full)
+#   lite  — redpanda + tempo + victoriametrics + valkey (broker-redpanda,obs-lite)
+#   nano  — nats-jetstream + lite obs               (broker-nats,obs-lite)
+#   edge  — nisshi (Kafka API over Postgres) + lite obs (broker-nisshi,obs-lite)
+#
+# The 12 services, gateway, storefront and Postgres run in EVERY profile;
+# only engines swap. Kafka-API engines (kafka/redpanda/nisshi) share the
+# network alias `eventbus:9092`, so KAFKA_BROKERS is a constant for all of
+# them. Kubernetes (k3d + kustomize) reuses the same images.
 #
 # Run: cp .env.example .env && docker compose -f deploy/docker-compose.yml --env-file .env up --build
 
@@ -8,46 +18,87 @@ name: hypermarket
 services:
   postgres:
     image: postgres:17-alpine
-    # Resource budget follows the blueprint §4 table (8 GB target machine).
-    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=200"]
+    # Resource budget follows the blueprint §4 table (8 GB target machine);
+    # shared_buffers is profile-tunable (.env.lite/.env.nano/.env.edge use 128MB).
+    command: ["postgres", "-c", "shared_buffers=${PG_SHARED_BUFFERS:-256MB}", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hm-dev-password}
       POSTGRES_DB: catalog
+      # Explicit interpolation: env-file variables do NOT auto-enter the
+      # container; without this line the init script saw an empty list and
+      # created only the default `catalog` database (found on the full run).
+      POSTGRES_SERVICES: ${POSTGRES_SERVICES:-catalog orders inventory notifications auth payments reviews admin analytics events}
       # Without this the generated pg_hba.conf has no entry for non-local
       # addresses and other containers cannot connect.
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init-many-dbs.sh:/docker-entrypoint-initdb.d/init-many-dbs.sh:ro
-    ports:
-      - "5432:5432" # handy for local psql; remove in stricter environments
+    # No host publication: this docker host is shared with neighbouring
+    # stacks that own 5432; local psql goes through `docker exec` (the port
+    # was removed on the full-profile run, 2026-12-11).
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d catalog"]
-      # First init can take minutes on a busy disk (initdb fsync); give it
-      # grace before failures count.
-      start_period: 120s
+      # TCP-only (-h 127.0.0.1): over the unix socket pg_isready answers
+      # during initdb's TEMPORARY server too, flipping the check healthy
+      # before the real server listens on TCP — migrate jobs then race it
+      # and die with connection-refused (observed on the full run,
+      # 2026-12-11). First init can take minutes on a slow disk (initdb
+      # fsync measured 60s+ on the WSL2 volume); grace before failures.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d catalog"]
+      start_period: 300s
       interval: 5s
       timeout: 3s
-      retries: 20
+      retries: 30
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 1g
 
+  # ---- tracing role: jaeger (obs-full) | tempo (obs-lite) ------------------
+  # Both accept OTLP; services point at the active one via
+  # OTEL_EXPORTER_OTLP_ENDPOINT (env file per profile).
+
   jaeger:
     image: jaegertracing/all-in-one:1.62.0
+    profiles: ["obs-full"]
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
     ports:
       - "16686:16686" # trace UI
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 512m
 
+  tempo:
+    image: grafana/tempo:2.6.1
+    profiles: ["obs-lite"]
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempodata:/var/tempo
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:3200/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---- metrics role: prometheus (obs-full) | victoriametrics (obs-lite) ----
+  # Same /metrics scrape targets and PromQL; both accept the k6
+  # experimental-prometheus-rw remote write (see `make load-rw`).
+
   prometheus:
     image: prom/prometheus:v2.54.1
+    profiles: ["obs-full"]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=2d # blueprint §4 budget
@@ -57,10 +108,34 @@ services:
       - ./prometheus/targets:/etc/prometheus/targets:ro
     ports:
       - "9091:9090"
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 512m
+
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.158.0
+    profiles: ["obs-lite"]
+    # Prometheus-compatible single node: native remote-write intake,
+    # PromQL for the same dashboards. retentionPeriod is in MONTHS (minimum 1).
+    command: ["-storageDataPath=/vmdata", "-retentionPeriod=2"]
+    volumes:
+      - vmdata:/vmdata
+    ports:
+      - "8428:8428" # UI + k6 remote write target from load-rw
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8428/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ---- dashboards: always on, datasource URL comes from the env file -------
 
   grafana:
     image: grafana/grafana:11.2.0
@@ -68,19 +143,24 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      # The metrics datasource URL follows the active engine
+      # (prometheus:9090 in obs-full, victoriametrics:8428 in obs-lite).
+      METRICS_DS_URL: ${METRICS_DS_URL:-http://prometheus:9090}
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "3001:3000"
-    depends_on:
-      - prometheus
+    # No depends_on: the inactive engine's datasource shows red in the UI,
+    # which is expected for the current profile (see 04-deploy-profiles.md §7).
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 256m
 
   # Migration lifecycle step: one-shot job before the service starts.
+
   catalog-migrate:
     image: hm-catalog:dev
     build:
@@ -111,6 +191,7 @@ services:
     depends_on:
       catalog-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -126,12 +207,16 @@ services:
       LOG_LEVEL: info
       CATALOG_GRPC_ADDR: catalog:50051
       CHECKOUT_GRPC_ADDR: checkout:50053
+      CART_GRPC_ADDR: cart:50055
+      AUTH_GRPC_ADDR: auth:50056
+      ADMIN_GRPC_ADDR: admin:50059
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "8090:8080" # public REST API (host 8080 is taken by a neighbouring kind cluster on the shared docker host)
     depends_on:
       - catalog
       - checkout
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -148,6 +233,7 @@ services:
       - "3000:3000"
     depends_on:
       - gateway
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -185,6 +271,7 @@ services:
     depends_on:
       inventory-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -216,7 +303,17 @@ services:
       CATALOG_GRPC_ADDR: catalog:50051
       INVENTORY_GRPC_ADDR: inventory:50052
       PAYMENTS_GRPC_ADDR: payments:50057
-      KAFKA_BROKERS: kafka:9092
+      # Without this the config default (localhost:50059) points at the
+      # container's own loopback and every promotion lookup fails with
+      # connection refused — the saga 502s on create-order.
+      ADMIN_GRPC_ADDR: admin:50059
+      # Broker role wiring (04-deploy-profiles.md §4): kafka-api engines
+      # share the `eventbus` alias; NATS is selected by BROKER_TYPE=nats with
+      # NATS_URL set and KAFKA_BROKERS empty (no-colon ${VAR-default} keeps
+      # an explicitly empty value empty). Empty both -> relay disabled.
+      BROKER_TYPE: ${BROKER_TYPE:-kafka}
+      KAFKA_BROKERS: ${KAFKA_BROKERS-eventbus:9092}
+      NATS_URL: ${NATS_URL-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
@@ -230,8 +327,10 @@ services:
         condition: service_started
       payments:
         condition: service_started
-      kafka:
-        condition: service_started
+      # No depends_on for the broker: profiles are mutually exclusive and
+      # compose would auto-activate the inactive engine's profile. Boot order
+      # is handled by the broker ping + restart policy instead.
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -272,16 +371,45 @@ services:
     depends_on:
       payments-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 256m
 
-  # ---- stage 6: cart (Redis-backed session carts) --------------------------
+  # ---- stage 6: cart (cache role: redis in obs-full, valkey in obs-lite) ---
 
   redis:
     image: redis:7-alpine
+    profiles: ["obs-full"]
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    profiles: ["obs-lite"]
+    command: ["valkey-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    # Same RESP protocol and the `redis` network alias: cart's REDIS_ADDR is
+    # a constant across profiles.
+    networks:
+      default:
+        aliases:
+          - redis
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -300,17 +428,21 @@ services:
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
       - "50055:50055" # hm.cart.v1
-    depends_on:
-      - redis
+    # No depends_on for the cache: redis/valkey are mutually exclusive and
+    # the alias `redis` resolves the active engine once it is up.
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 128m
 
-  # ---- stage 3: events (Kafka KRaft, single broker — see blueprint §4) ----
+  # ---- stage 3: events — the four engines of the broker role ---------------
+  # Kafka-API engines share the network alias `eventbus:9092`, so consumer
+  # and publisher wiring is identical for kafka / redpanda / nisshi.
 
   kafka:
     image: apache/kafka:3.9.0
+    profiles: ["broker-kafka"]
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -324,12 +456,102 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       CLUSTER_ID: hm-demo-cluster-1
+    networks:
+      default:
+        aliases:
+          - eventbus
     ports:
       - "9092:9092" # host access for kafka tooling / future k6
+    restart: unless-stopped
     deploy:
       resources:
         limits:
           memory: 768m
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    profiles: ["broker-redpanda"]
+    # 100% Kafka API (franz-go clients work unchanged), C++ single binary,
+    # no JVM: the lite profile's event-bus engine.
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=300M
+      - --reserve-memory=0M
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    networks:
+      default:
+        aliases:
+          - eventbus
+    ports:
+      - "9092:9092" # host access for tooling (metadata advertises redpanda:9092)
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health -X brokers=127.0.0.1:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+
+  nats:
+    image: nats:2.10-alpine
+    profiles: ["broker-nats"]
+    # The nano profile's event-bus engine: single Go binary, JetStream for
+    # persistence (stream ORDERS, durable consumers), ~tens of MB of RAM.
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    networks:
+      default:
+        aliases:
+          - nats
+    ports:
+      - "4222:4222" # client port for nats CLI tooling
+    volumes:
+      - natsdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8222/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+
+  nisshi:
+    image: ghcr.io/nisshi-io/nisshi:latest
+    profiles: ["broker-nisshi"]
+    # The edge profile's EXPERIMENTAL engine (ADR 2026-12-11): a Kafka-API
+    # compatible broker whose state lives in the shared Postgres (db
+    # `events`), so the event layer adds no new stateful component. Only
+    # :latest is published — pin to a release tag when one appears.
+    environment:
+      STORAGE_ENGINE: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/events
+    networks:
+      default:
+        aliases:
+          - eventbus
+    ports:
+      - "9092:9092"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # No healthcheck: the image is from-scratch (no shell), so an in-container
+    # probe is impossible; liveness is proven by the smoke check talking to
+    # eventbus:9092 through a one-off apache/kafka container.
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256m
 
   notifications-migrate:
     image: hm-notifications:dev
@@ -354,7 +576,9 @@ services:
       SERVICE_NAME: hm-notifications
       LOG_LEVEL: info
       PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/notifications?sslmode=disable
-      KAFKA_BROKERS: kafka:9092
+      BROKER_TYPE: ${BROKER_TYPE:-kafka}
+      KAFKA_BROKERS: ${KAFKA_BROKERS-eventbus:9092}
+      NATS_URL: ${NATS_URL-}
       ORDERS_KAFKA_TOPIC: hm.orders.events
       ORDERS_KAFKA_DLQ: hm.orders.events.dlq
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
@@ -364,8 +588,7 @@ services:
     depends_on:
       notifications-migrate:
         condition: service_completed_successfully
-      kafka:
-        condition: service_started
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -404,6 +627,7 @@ services:
     depends_on:
       auth-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -439,6 +663,7 @@ services:
     depends_on:
       reviews-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -469,6 +694,7 @@ services:
         condition: service_started
       notifications:
         condition: service_started
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -501,6 +727,7 @@ services:
       - "8091:8091"
     volumes:
       - mediadata:/data
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -529,7 +756,9 @@ services:
       SERVICE_NAME: hm-analytics
       LOG_LEVEL: info
       PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/analytics?sslmode=disable
-      KAFKA_BROKERS: kafka:9092
+      BROKER_TYPE: ${BROKER_TYPE:-kafka}
+      KAFKA_BROKERS: ${KAFKA_BROKERS-eventbus:9092}
+      NATS_URL: ${NATS_URL-}
       ORDERS_KAFKA_TOPIC: hm.orders.events
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
@@ -538,8 +767,7 @@ services:
     depends_on:
       analytics-migrate:
         condition: service_completed_successfully
-      kafka:
-        condition: service_started
+    restart: unless-stopped
     deploy:
       resources:
         limits:
@@ -548,3 +776,6 @@ services:
 volumes:
   pgdata:
   mediadata:
+  tempodata:
+  vmdata:
+  natsdata:

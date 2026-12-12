@@ -8,7 +8,7 @@ CREATE TABLE notifications (
 );
 
 -- At-least-once outbox delivery deduplication: one feed entry per
-// (order, event type).
+-- (order, event type).
 ALTER TABLE notifications ADD CONSTRAINT notifications_order_event_key UNIQUE (order_id, event_type);
 
 -- Keyset pagination walks (created_at, id) from the tail.

@@ -16,7 +16,11 @@ type Config struct {
 	PGDSN      string `env:"PG_DSN" envDefault:"postgres://hm:hm-dev-password@localhost:5432/analytics?sslmode=disable"`
 	PGMaxConns int32  `env:"PG_MAX_CONNS" envDefault:"8"`
 
+	// Event bus: BROKER_TYPE picks the engine (kafka | nats). An empty
+	// KAFKA_BROKERS (kafka) or NATS_URL (nats) disables the consumer.
+	BrokerType    string `env:"BROKER_TYPE" envDefault:"kafka"`
 	KafkaBrokers  string `env:"KAFKA_BROKERS" envDefault:"localhost:9092"`
+	NATSURL       string `env:"NATS_URL" envDefault:""`
 	OrdersTopic   string `env:"ORDERS_KAFKA_TOPIC" envDefault:"hm.orders.events"`
 	ConsumerGroup string `env:"ANALYTICS_CONSUMER_GROUP" envDefault:"hm-analytics"`
 }

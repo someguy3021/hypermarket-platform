@@ -32,4 +32,7 @@ type Page struct {
 type Repository interface {
 	List(ctx context.Context, q ListQuery) (Page, error)
 	Get(ctx context.Context, id string) (product.Product, error)
+	// GetBySkus returns only the products whose SKU is in the list;
+	// missing SKUs are simply absent from the result.
+	GetBySkus(ctx context.Context, skus []string) ([]product.Product, error)
 }

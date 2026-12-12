@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-# Smoke checks for the stage-1 stack. Run while the compose stack is up:
-#   bash deploy/smoke.sh
+# Smoke checks for the platform. Run while the compose stack is up:
+#   SMOKE_ENV=.env.lite bash deploy/smoke.sh   (default: SMOKE_ENV=.env)
+# The engine-specific event check picks the broker role from the env file
+# (docs/architecture/04-deploy-profiles.md §7.4): Kafka-API engines
+# (kafka/redpanda/nisshi) share the `eventbus` alias and are checked through
+# a one-off apache/kafka consumer; NATS is checked through nats-box.
 set -euo pipefail
 cd "$(dirname "$0")/.." # repo root
 
-COMPOSE="docker compose -f deploy/docker-compose.yml --env-file .env"
+SMOKE_ENV="${SMOKE_ENV:-.env}"
+env_value() { grep -E "^$1=" "$SMOKE_ENV" | tail -1 | cut -d= -f2- | tr -d '"' || true; }
+
+COMPOSE="docker compose -f deploy/docker-compose.yml --env-file $SMOKE_ENV"
+BROKER_TYPE="$(env_value BROKER_TYPE)"; BROKER_TYPE="${BROKER_TYPE:-kafka}"
 
 echo "== services =="
 $COMPOSE ps --format 'table {{.Service}}\t{{.Status}}'
@@ -22,9 +30,16 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   "http://localhost:8090/api/v1/products/00000000-0000-0000-0000-000000000000"
 
 echo "== checkout: create order (saga through catalog+inventory+payment) =="
-ORDER=$(curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id":"smoke","idempotency_key":"smoke-key-1","items":[{"sku":"HM-BK-001","quantity":1}]}')
+# The idempotency key makes retries safe; checkout's gRPC server comes up a
+# few seconds after its container (broker ping runs first), so poll briefly.
+ORDER=""
+for i in $(seq 1 120); do
+  ORDER=$(curl -fsS -X POST "http://localhost:8090/api/v1/orders" \
+    -H 'Content-Type: application/json' \
+    -d '{"user_id":"smoke","idempotency_key":"smoke-key-1","items":[{"sku":"HM-BK-001","quantity":1}]}' 2>/dev/null) && break
+  sleep 5
+done
+[ -n "$ORDER" ] || { echo "order creation failed after retries"; exit 1; }
 echo "$ORDER" | head -c 300; echo
 ORDER_ID=$(echo "$ORDER" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
 STATUS=$(echo "$ORDER" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p')
@@ -69,15 +84,30 @@ curl -fsS "http://localhost:8090/api/v1/products?limit=1" | grep -o '"degraded":
 echo "== storefront SSR =="
 curl -fsS http://localhost:3000 | grep -o '<title>[^<]*</title>'
 
-echo "== events: order.created/order.paid reached Kafka =="
-# The notifications consumer needs a moment; both the topic and the DLQ are
-# checked from inside the broker container.
-sleep 3
-KAFKA_OUT=$(docker exec hypermarket-kafka-1 /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 --topic hm.orders.events --from-beginning --timeout-ms 5000 2>/dev/null | head -2)
-echo "$KAFKA_OUT" | grep -q '"order_id"' && echo "kafka events OK" || { echo "kafka events MISSING"; exit 1; }
-docker exec hypermarket-kafka-1 /opt/kafka/bin/kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 --topic hm.orders.events.dlq --from-beginning --timeout-ms 3000 2>/dev/null | head -1
-echo "(empty DLQ above = no poison records)"
+echo "== events: order.created/order.paid reached the broker =="
+# The notifications consumer needs a moment; the check is engine-agnostic:
+# every Kafka-API engine answers on `eventbus:9092` (see §7.4), NATS keeps
+# the events in the ORDERS stream. The one-off consumer's JVM spin-up takes
+# seconds on a loaded host — give it 15 s of read timeout.
+sleep 10
+if [ "$BROKER_TYPE" = "nats" ]; then
+  NATS_INFO=$(docker run --rm --network hypermarket_default natsio/nats-box \
+    nats --server=nats:4222 stream info ORDERS 2>/dev/null || true)
+  echo "$NATS_INFO" | grep -E '^\s+Messages:' || true
+  echo "$NATS_INFO" | grep -E '^\s+Messages:\s*[1-9]' >/dev/null \
+    && echo "nats events OK" || { echo "nats events MISSING"; exit 1; }
+  # DLQ lives in the same stream (subject hm.orders.events.dlq, retention
+  # LIMITS), so there is no separate stream to inspect.
+  echo "(DLQ subject is part of the ORDERS stream; poison records would show in its messages)"
+else
+  KAFKA_OUT=$(docker run --rm --network hypermarket_default \
+    --entrypoint /opt/kafka/bin/kafka-console-consumer.sh apache/kafka:3.9.0 \
+    --bootstrap-server eventbus:9092 --topic hm.orders.events --from-beginning --timeout-ms 15000 2>/dev/null | head -2)
+  echo "$KAFKA_OUT" | grep -q '"order_id"' && echo "kafka-api events OK" || { echo "kafka-api events MISSING"; exit 1; }
+  docker run --rm --network hypermarket_default \
+    --entrypoint /opt/kafka/bin/kafka-console-consumer.sh apache/kafka:3.9.0 \
+    --bootstrap-server eventbus:9092 --topic hm.orders.events.dlq --from-beginning --timeout-ms 5000 2>/dev/null | head -1
+  echo "(empty DLQ above = no poison records)"
+fi
 
 echo "ALL SMOKE CHECKS PASSED"

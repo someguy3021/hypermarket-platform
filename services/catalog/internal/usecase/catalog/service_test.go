@@ -14,6 +14,7 @@ type fakeRepo struct {
 	listErr     error
 	getProduct  product.Product
 	getErr      error
+	bySkus      []product.Product
 }
 
 func (f *fakeRepo) List(_ context.Context, q ListQuery) (Page, error) {
@@ -26,6 +27,13 @@ func (f *fakeRepo) List(_ context.Context, q ListQuery) (Page, error) {
 
 func (f *fakeRepo) Get(_ context.Context, _ string) (product.Product, error) {
 	return f.getProduct, f.getErr
+}
+
+func (f *fakeRepo) GetBySkus(_ context.Context, skus []string) ([]product.Product, error) {
+	if len(skus) == 0 {
+		return nil, ErrInvalidQuery
+	}
+	return f.bySkus, nil
 }
 
 func TestListClampsLimit(t *testing.T) {
@@ -83,5 +91,24 @@ func TestGetMapsNotFound(t *testing.T) {
 	svc := NewService(repo)
 	if _, err := svc.Get(context.Background(), "x"); !errors.Is(err, product.ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
+	}
+}
+
+func TestGetBySkusValidatesAndDelegates(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+
+	if _, err := svc.GetBySkus(context.Background(), nil); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty skus: want ErrInvalidQuery, got %v", err)
+	}
+	repo.bySkus = []product.Product{{SKU: "HM-BK-001"}}
+	got, err := svc.GetBySkus(context.Background(), []string{"HM-BK-001"})
+	if err != nil {
+		t.Fatalf("GetBySkus: %v", err)
+	}
+	if len(got) != 1 || got[0].SKU != "HM-BK-001" {
+		t.Fatalf("unexpected result: %+v", got)
 	}
 }

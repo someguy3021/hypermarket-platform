@@ -17,7 +17,9 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 
 	checkoutv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/nats"
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	pg "github.com/someguy3021/hypermarket-platform/pkg/postgres"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
@@ -32,6 +34,26 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/usecase/checkout"
 )
+
+// eventBusPublisher builds the active engine's publisher behind the
+// engine-neutral contract; nil, nil means "broker not configured" (the
+// relay stays off and events wait in the outbox table).
+func eventBusPublisher(ctx context.Context, cfg config.Config, log *slog.Logger) (eventbus.Publisher, error) {
+	switch cfg.BrokerType {
+	case "nats":
+		if cfg.NATSURL == "" {
+			log.Info("BROKER_TYPE=nats without NATS_URL, outbox relay disabled")
+			return nil, nil
+		}
+		return nats.NewPublisher(ctx, nats.Config{URL: cfg.NATSURL, ClientID: cfg.ServiceName})
+	default: // kafka (also serves the Kafka-API engines redpanda/nisshi)
+		brokers := cfg.KafkaBrokerList()
+		if len(brokers) == 0 {
+			return nil, nil
+		}
+		return kafka.NewPublisher(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
+	}
+}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
@@ -133,18 +155,20 @@ func run() error {
 		log,
 	)
 
-	// Outbox relay: publishes order events to Kafka when brokers are
-	// configured; otherwise events accumulate in the outbox table.
-	if brokers := cfg.KafkaBrokerList(); len(brokers) > 0 {
-		publisher, err := kafka.NewPublisher(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
-		if err != nil {
-			return err
-		}
+	// Outbox relay: publishes order events through the broker role's active
+	// engine (BROKER_TYPE, ADR 2026-12-11). Kafka-API engines (kafka,
+	// redpanda, nisshi) all speak the Kafka protocol; NATS is the nano
+	// profile. Unconfigured broker -> events accumulate in the outbox table.
+	publisher, err := eventBusPublisher(ctx, cfg, log)
+	if err != nil {
+		return err
+	}
+	if publisher != nil {
 		defer publisher.Close()
 		relay := outboxrelay.New(outboxRepo, publisher, cfg.OrdersTopic, cfg.RelayInterval, cfg.RelayBatch, log)
 		go relay.Run(ctx)
 	} else {
-		log.Info("kafka brokers not configured, outbox relay disabled")
+		log.Info("broker not configured, outbox relay disabled")
 	}
 
 	api := grpcapi.NewServer(svc, log)

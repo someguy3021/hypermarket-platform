@@ -1,6 +1,8 @@
 // Command notifications is the composition root of the notifications
-// service: consumes order events from Kafka into a human-readable feed with
-// dedupe, retries and a DLQ, and serves the feed over hm.notifications.v1.
+// service: consumes order events from the event bus into a human-readable
+// feed with dedupe, retries and a DLQ, and serves the feed over
+// hm.notifications.v1. The broker engine (Kafka-API / NATS JetStream) is
+// picked by BROKER_TYPE — the deploy profiles' event-bus role.
 package main
 
 import (
@@ -14,7 +16,9 @@ import (
 	"google.golang.org/grpc"
 
 	notificationsv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/notifications/v1"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/nats"
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	pg "github.com/someguy3021/hypermarket-platform/pkg/postgres"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
@@ -25,6 +29,34 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/notifications/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/notifications/internal/usecase/feed"
 )
+
+// eventBus builds the active engine's publisher and consumer behind the
+// engine-neutral contracts; nil, nil, nil means "broker not configured"
+// (the consumer stays off, the service still serves its feed).
+func eventBus(cfg config.Config) (eventbus.Publisher, eventbus.Consumer, error) {
+	switch cfg.BrokerType {
+	case "nats":
+		if cfg.NATSURL == "" {
+			return nil, nil, nil
+		}
+		natsCfg := nats.Config{URL: cfg.NATSURL, ClientID: cfg.ServiceName}
+		pub, err := nats.NewPublisher(context.Background(), natsCfg)
+		if err != nil {
+			return nil, nil, err
+		}
+		return pub, nats.NewConsumerGroup(natsCfg, 3), nil
+	default: // kafka (also serves the Kafka-API engines redpanda/nisshi)
+		brokers := cfg.KafkaBrokerList()
+		if len(brokers) == 0 {
+			return nil, nil, nil
+		}
+		pub, err := kafka.NewPublisher(context.Background(), kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
+		if err != nil {
+			return nil, nil, err
+		}
+		return pub, kafka.NewConsumerGroup(kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName + "-consumer"}, 3), nil
+	}
+}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
@@ -85,19 +117,23 @@ func run() error {
 	}
 	defer pool.Close()
 
-	brokers := cfg.KafkaBrokerList()
-	publisher, err := kafka.NewPublisher(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
+	publisher, consumerGroup, err := eventBus(cfg)
 	if err != nil {
 		return err
 	}
-	defer publisher.Close()
+	if publisher != nil {
+		defer publisher.Close()
+	}
 
 	feedRepo := postgres.NewFeedRepository(pool)
 	feedSvc := feed.NewService(feedRepo)
 	consumer := kafkaconsumer.New(feedSvc, publisher, cfg.OrdersDLQ, log)
-	if err := consumer.Start(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName + "-consumer"},
-		cfg.ConsumerGroup, cfg.OrdersTopic); err != nil {
-		return err
+	if consumerGroup != nil {
+		if err := consumer.Consume(ctx, consumerGroup, cfg.ConsumerGroup, cfg.OrdersTopic); err != nil {
+			return err
+		}
+	} else {
+		log.Info("broker not configured, order-events consumer disabled")
 	}
 
 	api := grpcapi.NewServer(feedSvc, log)

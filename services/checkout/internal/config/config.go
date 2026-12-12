@@ -23,9 +23,13 @@ type Config struct {
 	PGDSN      string `env:"PG_DSN" envDefault:"postgres://hm:hm-dev-password@localhost:5432/orders?sslmode=disable"`
 	PGMaxConns int32  `env:"PG_MAX_CONNS" envDefault:"8"`
 
-	// Outbox relay: empty KAFKA_BROKERS disables publishing (events stay in
-	// the outbox table until Kafka is available).
+	// Outbox relay: BROKER_TYPE picks the event-bus engine (kafka | nats;
+	// kafka also serves the Kafka-API engines redpanda/nisshi). Empty
+	// KAFKA_BROKERS (kafka) or empty NATS_URL (nats) disables publishing
+	// (events stay in the outbox table until the broker is available).
+	BrokerType    string        `env:"BROKER_TYPE" envDefault:"kafka"`
 	KafkaBrokers  string        `env:"KAFKA_BROKERS" envDefault:""`
+	NATSURL       string        `env:"NATS_URL" envDefault:""`
 	OrdersTopic   string        `env:"ORDERS_KAFKA_TOPIC" envDefault:"hm.orders.events"`
 	RelayInterval time.Duration `env:"OUTBOX_RELAY_INTERVAL" envDefault:"500ms"`
 	RelayBatch    int           `env:"OUTBOX_RELAY_BATCH" envDefault:"100"`

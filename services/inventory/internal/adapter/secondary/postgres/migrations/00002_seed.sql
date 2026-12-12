@@ -1,7 +1,11 @@
 -- +goose Up
 -- Demo stock levels matching the catalog seed SKUs.
 -- HM-SP-004 carries a single unit on purpose: the oversell race demo.
-INSERT INTO stock (sku, available) VALUES
+-- reserved starts at 0: stock.reserved is NOT NULL without a default, so
+-- the column must be set explicitly on a fresh database (fixed after the
+-- full-profile live run tripped it, 2026-12-11).
+INSERT INTO stock (sku, available, reserved)
+SELECT sku, available, 0 FROM (VALUES
   ('HM-SP-001', 150), ('HM-SP-002', 200), ('HM-SP-003', 40),
   ('HM-SP-004', 1),   ('HM-SP-005', 120), ('HM-SP-006', 90),
   ('HM-NB-001', 35),  ('HM-NB-002', 60),  ('HM-NB-003', 80),
@@ -18,6 +22,7 @@ INSERT INTO stock (sku, available) VALUES
   ('HM-SP-104', 300),
   ('HM-BK-001', 400), ('HM-BK-002', 260), ('HM-BK-003', 210),
   ('HM-BK-004', 330)
+) AS v(sku, available)
 ON CONFLICT (sku) DO NOTHING;
 
 -- +goose Down

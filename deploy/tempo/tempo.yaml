@@ -1,0 +1,22 @@
+# Grafana Tempo — lite-profile tracing engine (obs-lite). Single binary,
+# local disk storage: traces arrive over OTLP (:4317 grpc / :4318 http),
+# the UI is Grafana's Tempo datasource. See docs/architecture/04-deploy-profiles.md.
+server:
+  http_listen_port: 3200
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal

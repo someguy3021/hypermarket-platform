@@ -48,3 +48,17 @@ func (s *Server) GetProduct(ctx context.Context, req *catalogv1.GetProductReques
 	}
 	return &catalogv1.GetProductResponse{Product: toProtoProduct(p)}, nil
 }
+
+// GetProductsBySkus is the checkout saga's batch price lookup: only the
+// SKUs that exist come back (the caller treats missing ones as invalid).
+func (s *Server) GetProductsBySkus(ctx context.Context, req *catalogv1.GetProductsBySkusRequest) (*catalogv1.GetProductsBySkusResponse, error) {
+	items, err := s.svc.GetBySkus(ctx, req.GetSkus())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	products := make([]*catalogv1.Product, 0, len(items))
+	for _, p := range items {
+		products = append(products, toProtoProduct(p))
+	}
+	return &catalogv1.GetProductsBySkusResponse{Products: products}, nil
+}

@@ -15,6 +15,9 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.lite
+!.env.nano
+!.env.edge
 
 # Local infra state
 .k3d/

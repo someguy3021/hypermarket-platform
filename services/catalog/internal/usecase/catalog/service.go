@@ -47,3 +47,16 @@ func (s *Service) Get(ctx context.Context, id string) (product.Product, error) {
 	}
 	return s.repo.Get(ctx, id)
 }
+
+// GetBySkus returns price snapshots for the requested SKUs — the checkout
+// saga's batch lookup. Missing SKUs are absent from the result (the caller
+// treats them as invalid items); an empty query is invalid.
+func (s *Service) GetBySkus(ctx context.Context, skus []string) ([]product.Product, error) {
+	ctx, done := obs.Span(ctx, "catalog.GetBySkus")
+	defer done()
+
+	if len(skus) == 0 {
+		return nil, fmt.Errorf("%w: skus is required", ErrInvalidQuery)
+	}
+	return s.repo.GetBySkus(ctx, skus)
+}

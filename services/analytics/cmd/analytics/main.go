@@ -1,5 +1,7 @@
 // Command analytics is the composition root of the analytics service:
-// consumes order events into daily aggregates and serves lifetime stats.
+// consumes order events from the event bus (broker engine picked by
+// BROKER_TYPE: Kafka-API engines or NATS JetStream) into daily aggregates
+// and serves lifetime stats.
 package main
 
 import (
@@ -13,7 +15,9 @@ import (
 	"google.golang.org/grpc"
 
 	analyticsv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/analytics/v1"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/nats"
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	pg "github.com/someguy3021/hypermarket-platform/pkg/postgres"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
@@ -24,6 +28,25 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/analytics/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/analytics/internal/usecase/analytics"
 )
+
+// eventBusConsumer builds the active engine's consumer behind the
+// engine-neutral contract; nil means "broker not configured" (the consumer
+// stays off, the service still serves its stats).
+func eventBusConsumer(cfg config.Config) (eventbus.Consumer, error) {
+	switch cfg.BrokerType {
+	case "nats":
+		if cfg.NATSURL == "" {
+			return nil, nil
+		}
+		return nats.NewConsumerGroup(nats.Config{URL: cfg.NATSURL, ClientID: cfg.ServiceName + "-consumer"}, 3), nil
+	default: // kafka (also serves the Kafka-API engines redpanda/nisshi)
+		brokers := cfg.KafkaBrokerList()
+		if len(brokers) == 0 {
+			return nil, nil
+		}
+		return kafka.NewConsumerGroup(kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName + "-consumer"}, 3), nil
+	}
+}
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
@@ -84,19 +107,20 @@ func run() error {
 	}
 	defer pool.Close()
 
-	brokers := cfg.KafkaBrokerList()
-	publisher, err := kafka.NewPublisher(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName})
+	consumerGroup, err := eventBusConsumer(cfg)
 	if err != nil {
 		return err
 	}
-	defer publisher.Close()
 
 	repo := postgres.NewRepository(pool)
 	svc := analytics.NewService(repo)
 	consumer := kafkaconsumer.New(svc, log)
-	if err := consumer.Start(ctx, kafka.Config{Brokers: brokers, ClientID: cfg.ServiceName + "-consumer"},
-		cfg.ConsumerGroup, cfg.OrdersTopic); err != nil {
-		return err
+	if consumerGroup != nil {
+		if err := consumer.Consume(ctx, consumerGroup, cfg.ConsumerGroup, cfg.OrdersTopic); err != nil {
+			return err
+		}
+	} else {
+		log.Info("broker not configured, order-events consumer disabled")
 	}
 
 	api := grpcapi.NewServer(svc, log)

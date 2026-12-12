@@ -1,7 +1,10 @@
 // Package kafka is the shared Kafka plumbing for services that publish or
-// consume events (franz-go under the hood). Services own their topics and
-// serialization; this package owns clients, compression and the consume
-// loop with manual commits.
+// consume events (franz-go under the hood). It speaks the Kafka protocol, so
+// it serves every Kafka-API engine in the deploy profiles: Apache Kafka
+// (full), Redpanda (lite) and Nisshi (edge). Services own their topics and
+// serialization; this package owns clients, compression and the consume loop
+// with manual commits. It implements the engine-neutral pkg/eventbus
+// contracts; NATS (pkg/nats) is the alternative engine behind the same seam.
 package kafka
 
 import (
@@ -10,6 +13,8 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 )
 
 // Config is the common client configuration (env-driven by services).
@@ -18,12 +23,13 @@ type Config struct {
 	ClientID string
 }
 
-// Publisher wraps a franz-go producer with synchronous produces.
+// Publisher wraps a franz-go producer with synchronous produces. It
+// satisfies eventbus.Publisher.
 type Publisher struct {
 	client *kgo.Client
 }
 
-// NewPublisher connects a producer. It pings the brokers, so a down Kafka
+// NewPublisher connects a producer. It pings the brokers, so a down broker
 // fails the boot fast instead of silently dropping events.
 func NewPublisher(ctx context.Context, cfg Config) (*Publisher, error) {
 	if len(cfg.Brokers) == 0 {
@@ -54,54 +60,82 @@ func (p *Publisher) Publish(ctx context.Context, topic string, key []byte, value
 		Value: value,
 	}
 	if eventType != "" {
-		rec.Headers = append(rec.Headers, kgo.RecordHeader{Key: "event_type", Value: []byte(eventType)})
+		rec.Headers = append(rec.Headers, kgo.RecordHeader{Key: eventbus.HeaderEventType, Value: []byte(eventType)})
 	}
 	return p.client.ProduceSync(ctx, rec).FirstErr()
 }
 
 // Close flushes pending records and releases connections.
-func (p *Publisher) Close() {
+func (p *Publisher) Close() error {
 	p.client.Close()
+	return nil
 }
 
-// Handler processes one consumed record. Returning an error makes the
-// consumer loop hand the record to the caller's dead-letter path.
-type Handler func(ctx context.Context, rec *kgo.Record) error
-
-// Consumer reads a topic in a consumer group with manual commits: a record
-// is committed only after the handler (or the dead-letter path) accepted it.
-type Consumer struct {
-	client *kgo.Client
+// ConsumerGroup adapts the franz-go consumer group to the engine-neutral
+// eventbus.Consumer contract (what the service adapters hold).
+type ConsumerGroup struct {
+	cfg         Config
+	maxAttempts int
 }
 
-// NewConsumer joins a consumer group and starts polling in a background
-// goroutine. On handler failure after maxAttempts, deadLetter (when set)
-// receives the record and the offset is committed anyway, so one poison
-// message never blocks the partition.
-func NewConsumer(ctx context.Context, cfg Config, group, topic string, maxAttempts int, deadLetter func(ctx context.Context, rec *kgo.Record, cause error), handle Handler) (*Consumer, error) {
-	if len(cfg.Brokers) == 0 {
-		return nil, fmt.Errorf("kafka: no brokers configured")
-	}
+// NewConsumerGroup captures the client config and retry budget; the actual
+// join happens in Subscribe.
+func NewConsumerGroup(cfg Config, maxAttempts int) *ConsumerGroup {
 	if maxAttempts < 1 {
 		maxAttempts = 1
 	}
+	return &ConsumerGroup{cfg: cfg, maxAttempts: maxAttempts}
+}
+
+// Subscribe joins the consumer group and starts the poll loop; it returns
+// after the group is set up (the loop runs until ctx is cancelled). On
+// handler failure after maxAttempts, deadLetter (when set) receives the
+// record and the offset is committed anyway, so one poison message never
+// blocks the partition.
+func (g *ConsumerGroup) Subscribe(ctx context.Context, topic string, group string, handler eventbus.Handler, deadLetter eventbus.DeadLetterFunc) error {
+	if len(g.cfg.Brokers) == 0 {
+		return fmt.Errorf("kafka: no brokers configured")
+	}
 	client, err := kgo.NewClient(
-		kgo.SeedBrokers(cfg.Brokers...),
-		kgo.ClientID(cfg.ClientID),
+		kgo.SeedBrokers(g.cfg.Brokers...),
+		kgo.ClientID(g.cfg.ClientID),
 		kgo.ConsumerGroup(group),
 		kgo.ConsumeTopics(topic),
 		kgo.DisableAutoCommit(),
 		kgo.Balancers(kgo.CooperativeStickyBalancer()),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("kafka: create consumer: %w", err)
+		return fmt.Errorf("kafka: create consumer: %w", err)
 	}
-	c := &Consumer{client: client}
-	go c.loop(ctx, maxAttempts, deadLetter, handle)
-	return c, nil
+	c := &consumer{client: client}
+	go c.loop(ctx, topic, g.maxAttempts, deadLetter, handler)
+	return nil
 }
 
-func (c *Consumer) loop(ctx context.Context, maxAttempts int, deadLetter func(context.Context, *kgo.Record, error), handle Handler) {
+// Close leaves the consumer group cleanly.
+func (g *ConsumerGroup) Close() {}
+
+// consumer is the record-level poll loop; messages cross to the caller as
+// engine-neutral eventbus.Message values.
+type consumer struct {
+	client *kgo.Client
+}
+
+func toMessage(rec *kgo.Record) eventbus.Message {
+	headers := make(map[string]string, len(rec.Headers))
+	for _, h := range rec.Headers {
+		headers[h.Key] = string(h.Value)
+	}
+	return eventbus.Message{
+		Topic:     rec.Topic,
+		Key:       rec.Key,
+		Value:     rec.Value,
+		Headers:   headers,
+		Timestamp: rec.Timestamp,
+	}
+}
+
+func (c *consumer) loop(ctx context.Context, topic string, maxAttempts int, deadLetter eventbus.DeadLetterFunc, handle eventbus.Handler) {
 	for {
 		fetches := c.client.PollRecords(ctx, 64)
 		if fetches.IsClientClosed() || ctx.Err() != nil {
@@ -112,9 +146,10 @@ func (c *Consumer) loop(ctx context.Context, maxAttempts int, deadLetter func(co
 			_ = err
 		})
 		fetches.EachRecord(func(rec *kgo.Record) {
+			msg := toMessage(rec)
 			var lastErr error
 			for attempt := 0; attempt < maxAttempts; attempt++ {
-				if err := handle(ctx, rec); err == nil {
+				if err := handle(ctx, msg); err == nil {
 					lastErr = nil
 					break
 				} else {
@@ -126,10 +161,8 @@ func (c *Consumer) loop(ctx context.Context, maxAttempts int, deadLetter func(co
 					}
 				}
 			}
-			if lastErr != nil {
-				if deadLetter != nil {
-					deadLetter(ctx, rec, lastErr)
-				}
+			if lastErr != nil && deadLetter != nil {
+				deadLetter(ctx, msg, lastErr)
 			}
 			c.client.CommitRecords(ctx, rec)
 		})
@@ -142,9 +175,4 @@ func backoff(attempt int) time.Duration {
 		d = time.Second
 	}
 	return d
-}
-
-// Close leaves the consumer group cleanly.
-func (c *Consumer) Close() {
-	c.client.Close()
 }

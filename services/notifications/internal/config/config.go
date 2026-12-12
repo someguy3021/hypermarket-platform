@@ -16,9 +16,13 @@ type Config struct {
 	PGDSN      string `env:"PG_DSN" envDefault:"postgres://hm:hm-dev-password@localhost:5432/notifications?sslmode=disable"`
 	PGMaxConns int32  `env:"PG_MAX_CONNS" envDefault:"8"`
 
-	KafkaBrokers string `env:"KAFKA_BROKERS" envDefault:"localhost:9092"`
-	OrdersTopic  string `env:"ORDERS_KAFKA_TOPIC" envDefault:"hm.orders.events"`
-	OrdersDLQ    string `env:"ORDERS_KAFKA_DLQ" envDefault:"hm.orders.events.dlq"`
+	// Event bus: BROKER_TYPE picks the engine (kafka | nats). An empty
+	// KAFKA_BROKERS (kafka) or NATS_URL (nats) disables the consumer.
+	BrokerType    string `env:"BROKER_TYPE" envDefault:"kafka"`
+	KafkaBrokers  string `env:"KAFKA_BROKERS" envDefault:"localhost:9092"`
+	NATSURL       string `env:"NATS_URL" envDefault:""`
+	OrdersTopic   string `env:"ORDERS_KAFKA_TOPIC" envDefault:"hm.orders.events"`
+	OrdersDLQ     string `env:"ORDERS_KAFKA_DLQ" envDefault:"hm.orders.events.dlq"`
 	ConsumerGroup string `env:"NOTIFICATIONS_CONSUMER_GROUP" envDefault:"hm-notifications"`
 }
 

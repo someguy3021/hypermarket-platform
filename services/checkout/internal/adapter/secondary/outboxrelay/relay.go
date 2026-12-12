@@ -1,8 +1,10 @@
-// Package outboxrelay publishes unpublished outbox rows to Kafka and marks
-// them published (the transactional outbox pattern; the Lamoda/Ozon write-up
-// in blueprint §7 is the reference). At-least-once delivery: a crash between
-// publish and mark replays the event, so consumers must dedupe by
-// (order_id, event_type).
+// Package outboxrelay publishes unpublished outbox rows to the event bus and
+// marks them published (the transactional outbox pattern; the Lamoda/Ozon
+// write-up in blueprint §7 is the reference). At-least-once delivery: a
+// crash between publish and mark replays the event, so consumers must dedupe
+// by (order_id, event_type). The publisher is the engine-neutral
+// pkg/eventbus contract — Kafka-API engines (pkg/kafka) and NATS (pkg/nats)
+// are wired in cmd by BROKER_TYPE (ADR 2026-12-11).
 package outboxrelay
 
 import (
@@ -10,7 +12,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/usecase/checkout"
 )
 
@@ -29,14 +31,14 @@ type Store interface {
 // Relay is the polling publisher loop.
 type Relay struct {
 	store     Store
-	publisher *kafka.Publisher
+	publisher eventbus.Publisher
 	topic     string
 	interval  time.Duration
 	batchSize int
 	log       *slog.Logger
 }
 
-func New(store Store, publisher *kafka.Publisher, topic string, interval time.Duration, batchSize int, log *slog.Logger) *Relay {
+func New(store Store, publisher eventbus.Publisher, topic string, interval time.Duration, batchSize int, log *slog.Logger) *Relay {
 	if batchSize < 1 {
 		batchSize = 100
 	}
@@ -77,8 +79,10 @@ func (r *Relay) tick(ctx context.Context) {
 		return
 	}
 
-	// Per-order ordering: the batch is sorted by row id, and Kafka keys by
-	// order id, so an order's events land on one partition in order.
+	// Per-order ordering: the batch is sorted by row id, and the publisher
+	// keys by order id, so an order's events keep their order on the
+	// Kafka-API engines (one partition); NATS weakens cross-message order —
+	// consumers dedupe either way (04-deploy-profiles.md §4.3).
 	published := make([]int64, 0, len(rows))
 	for _, row := range rows {
 		err := r.publisher.Publish(ctx, r.topic, []byte(row.Event.AggregateID), row.Event.Payload, row.Event.EventType)

@@ -107,6 +107,31 @@ func (r *ProductRepository) Get(ctx context.Context, id string) (product.Product
 	return p, nil
 }
 
+// GetBySkus implements catalog.Repository: one batched lookup by the SKU
+// list; SKUs without a row are absent from the result (checkout treats
+// them as invalid items).
+func (r *ProductRepository) GetBySkus(ctx context.Context, skus []string) ([]product.Product, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT `+productColumns+` FROM products WHERE sku = ANY($1)`, skus)
+	if err != nil {
+		return nil, fmt.Errorf("get products by skus: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]product.Product, 0, len(skus))
+	for rows.Next() {
+		p, _, err := scanProduct(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("get products by skus: %w", err)
+	}
+	return items, nil
+}
+
 // rowScanner abstracts pgx.Row and pgx.Rows for one shared scanning routine.
 type rowScanner interface {
 	Scan(dest ...any) error

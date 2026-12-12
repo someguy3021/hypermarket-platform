@@ -1,5 +1,8 @@
 // Package kafkaconsumer feeds hm.orders.events into analytics. Prometheus
 // counters are bumped here so Grafana sees live numbers without polling.
+// The consumer is the engine-neutral pkg/eventbus contract: the same code
+// runs on kafka/redpanda/nisshi (pkg/kafka) and NATS JetStream (pkg/nats),
+// chosen in cmd by BROKER_TYPE (ADR 2026-12-11).
 package kafkaconsumer
 
 import (
@@ -12,9 +15,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
-	"github.com/twmb/franz-go/pkg/kgo"
 
-	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/services/analytics/internal/usecase/analytics"
 )
 
@@ -33,7 +35,7 @@ var (
 	}, []string{"status"})
 )
 
-// Consumer wires Kafka records into the analytics use case.
+// Consumer wires event-bus messages into the analytics use case.
 type Consumer struct {
 	svc *analytics.Service
 	log *slog.Logger
@@ -43,27 +45,29 @@ func New(svc *analytics.Service, log *slog.Logger) *Consumer {
 	return &Consumer{svc: svc, log: log}
 }
 
-// Start joins the consumer group; the poll loop runs until ctx cancels.
-func (c *Consumer) Start(ctx context.Context, cfg kafka.Config, group, topic string) error {
-	_, err := kafka.NewConsumer(ctx, cfg, group, topic, 3, nil, c.handle)
-	return err
+// Consume joins the consumer group through the engine adapter; it returns
+// after the group is set up (the poll loop runs until ctx is cancelled).
+func (c *Consumer) Consume(ctx context.Context, consumer eventbus.Consumer, group, topic string) error {
+	return consumer.Subscribe(ctx, topic, group, c.handle, nil)
 }
 
-func (c *Consumer) handle(ctx context.Context, rec *kgo.Record) error {
-	deliveryID := fmt.Sprintf("%s-%d-%d", rec.Topic, rec.Partition, rec.Offset)
-	orderID := string(rec.Key)
-	status := headerValue(rec, "event_type")
+func (c *Consumer) handle(ctx context.Context, msg eventbus.Message) error {
+	// Delivery id: topic + engine timestamp — dedup across replays stays in
+	// the repository's unique(delivery_id) constraint.
+	deliveryID := fmt.Sprintf("%s-%d", msg.Topic, msg.Timestamp.UnixNano())
+	orderID := string(msg.Key)
+	status := msg.Headers[eventbus.HeaderEventType]
 	if status != "" && strings.HasPrefix(status, "order.") {
 		status = strings.TrimPrefix(status, "order.")
 	}
-	total := decodeTotal(rec.Value)
+	total := decodeTotal(msg.Value)
 
 	inserted, err := c.svc.Ingest(ctx, analytics.IngestEvent{
 		DeliveryID: deliveryID,
 		OrderID:    orderID,
 		Status:     status,
 		TotalMinor: total,
-		OccurredAt: timeOf(rec.Timestamp),
+		OccurredAt: timeOf(msg.Timestamp),
 	})
 	if err != nil {
 		return err
@@ -87,15 +91,6 @@ func decodeTotal(payload []byte) int64 {
 		return 0
 	}
 	return snap.Total.MinorUnits
-}
-
-func headerValue(rec *kgo.Record, key string) string {
-	for _, h := range rec.Headers {
-		if h.Key == key {
-			return string(h.Value)
-		}
-	}
-	return ""
 }
 
 func timeOf(t time.Time) time.Time {

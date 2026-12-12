@@ -1,42 +1,42 @@
 // Package kafkaconsumer consumes hm.orders.events into the notifications
-// feed. Retries live in pkg/kafka's consume loop; after the last attempt the
-// record goes to the dead-letter topic so one poison message never blocks
-// the partition.
+// feed. The consumer is the engine-neutral pkg/eventbus contract, so the
+// same code runs on every broker-role engine (kafka/redpanda/nisshi via
+// pkg/kafka, NATS JetStream via pkg/nats — chosen in cmd by BROKER_TYPE).
+// Retries live in the engine adapter's consume loop; after the last attempt
+// the record goes to the dead-letter topic so one poison message never
+// blocks the partition.
 package kafkaconsumer
 
 import (
 	"context"
 	"log/slog"
 
-	"github.com/twmb/franz-go/pkg/kgo"
-
-	"github.com/someguy3021/hypermarket-platform/pkg/kafka"
+	"github.com/someguy3021/hypermarket-platform/pkg/eventbus"
 	"github.com/someguy3021/hypermarket-platform/services/notifications/internal/usecase/feed"
 )
 
-// Consumer wires the raw Kafka records into the feed use case.
+// Consumer wires the event-bus messages into the feed use case.
 type Consumer struct {
 	svc *feed.Service
-	pub *kafka.Publisher
+	pub eventbus.Publisher
 	dlq string
 	log *slog.Logger
 }
 
-func New(svc *feed.Service, pub *kafka.Publisher, dlqTopic string, log *slog.Logger) *Consumer {
+func New(svc *feed.Service, pub eventbus.Publisher, dlqTopic string, log *slog.Logger) *Consumer {
 	return &Consumer{svc: svc, pub: pub, dlq: dlqTopic, log: log}
 }
 
-// Start joins the consumer group; it returns after the group is set up (the
-// poll loop runs until ctx is cancelled).
-func (c *Consumer) Start(ctx context.Context, cfg kafka.Config, group, topic string) error {
-	_, err := kafka.NewConsumer(ctx, cfg, group, topic, 3, c.deadLetter, c.handle)
-	return err
+// Consume joins the consumer group through the engine adapter; it returns
+// after the group is set up (the poll loop runs until ctx is cancelled).
+func (c *Consumer) Consume(ctx context.Context, consumer eventbus.Consumer, group, topic string) error {
+	return consumer.Subscribe(ctx, topic, group, c.handle, c.deadLetter)
 }
 
-func (c *Consumer) handle(ctx context.Context, rec *kgo.Record) error {
-	eventType := headerValue(rec, "event_type")
-	orderID := string(rec.Key)
-	total, failureReason, err := feed.DecodeSnapshot(rec.Value)
+func (c *Consumer) handle(ctx context.Context, msg eventbus.Message) error {
+	eventType := msg.Headers[eventbus.HeaderEventType]
+	orderID := string(msg.Key)
+	total, failureReason, err := feed.DecodeSnapshot(msg.Value)
 	if err != nil {
 		return err
 	}
@@ -58,26 +58,15 @@ func (c *Consumer) handle(ctx context.Context, rec *kgo.Record) error {
 }
 
 // deadLetter parks a poison record on the DLQ topic with its cause.
-func (c *Consumer) deadLetter(ctx context.Context, rec *kgo.Record, cause error) {
+func (c *Consumer) deadLetter(ctx context.Context, msg eventbus.Message, cause error) {
 	c.log.Error("dead-lettering record",
-		"topic", rec.Topic,
-		"partition", rec.Partition,
-		"offset", rec.Offset,
+		"topic", msg.Topic,
 		"cause", cause,
 	)
 	if c.pub == nil || c.dlq == "" {
 		return
 	}
-	if err := c.pub.Publish(ctx, c.dlq, rec.Key, rec.Value, headerValue(rec, "event_type")); err != nil {
+	if err := c.pub.Publish(ctx, c.dlq, msg.Key, msg.Value, msg.Headers[eventbus.HeaderEventType]); err != nil {
 		c.log.Error("failed to publish to DLQ", "error", err)
 	}
-}
-
-func headerValue(rec *kgo.Record, key string) string {
-	for _, h := range rec.Headers {
-		if h.Key == key {
-			return string(h.Value)
-		}
-	}
-	return ""
 }
