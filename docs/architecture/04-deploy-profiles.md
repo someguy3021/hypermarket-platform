@@ -33,14 +33,21 @@ storefront, gateway, все 12 Go-сервисов, k6, smoke. Логи — `slo
 
 | Профиль | event-bus | tracing | metrics | cache | Реал RAM* | Целевой VPS | Статус |
 |---|---|---|---|---|---|---|---|
-| `full` | apache/kafka 3.9 KRaft | jaeger all-in-one | prometheus | redis 7 | ~2.3–2.8 ГБ | 4 ГБ | **текущий** (compose как есть) |
-| `lite` | redpanda | tempo | victoriametrics | valkey 8 | ~1.5–1.8 ГБ | 2–3 ГБ | этап D1 |
-| `nano` | nats jetstream | tempo | victoriametrics | valkey 8 | ~1.2–1.4 ГБ | 2 ГБ | этап D2 |
-| `edge` (эксперимент) | nisshi (состояние в общем Postgres) | tempo | victoriametrics | valkey 8 | замерить | 2 ГБ | этап D3, go/no-go |
+| `full` | apache/kafka 3.9 KRaft | jaeger all-in-one | prometheus | redis 7 | ~2.3–2.8 ГБ | 4 ГБ | **PASS** (smoke 2026-12-12) |
+| `lite` | redpanda | tempo | victoriametrics | valkey 8 | ~1.5–1.8 ГБ | 2–3 ГБ | **PASS** (smoke 2026-12-12) |
+| `nano` | nats jetstream | tempo | victoriametrics | valkey 8 | ~1.2–1.4 ГБ | 2 ГБ | **PASS** (smoke 2026-12-12) |
+| `edge` (эксперимент) | nisshi (состояние в общем Postgres) | tempo | victoriametrics | valkey 8 | замерить | 2 ГБ | smoke-fail на событиях — preliminary no-go, за владельцем (№6) |
 
 \* оценка реала при idle/лайт-нагрузке + ~0.3 ГБ на ОС/Docker; лимиты compose
 пересчитываются при реализации каждого этапа; фактические замеры `docker stats` под k6
 фиксируются обратно в эту таблицу (см. открытые вопросы).
+
+**Замерено live (docker stats, 2026-12-11/12, WSL2):** kafka 468–546 MiB ·
+redpanda 81–124 MiB · postgres 32–119 MiB · tempo 20–23 MiB · victoriametrics
+7.6–8.5 MiB · valkey 3.6–5.9 MiB · nats 5.7–6.7 MiB · jaeger 8.5–9 MiB ·
+prometheus 22–29 MiB · grafana 54–62 MiB · redis 3.7–7 MiB · Go-сервисы
+3.5–17 MiB каждый · storefront 17–38 MiB. Оценки подтверждены: движки lite
+суммарно на порядок легче kafka-стека; главный кит full — JVM брокера.
 
 Лимиты текущего compose: суммарно ~6.0 ГБ (инфра 3.3 + приложение 2.7). Go-сервисы idle
 едят ~20–50 МБ каждый — их лимиты (128–256M) в лайт-профилях ужинаются.
@@ -192,10 +199,10 @@ edge-профиле не ужинаем, замер обязателен (см. 
    compose-запуска, не модели. После каждого этапа: `devst deploy canon` + check.
    `route:orphan`-предупреждения у инфры — тот же легальный паттерн, что у текущих
    postgres/jaeger (disabledRules-гигиена — отдельным мелким шагом, не блокирует).
-6. **k6 remote-write.** Сегодня receiver включён у Prometheus, но k6 remote-write
-   не подключён (в сценариях/Makefile нет `K6_PROMETHEUS_REMOTE_WRITE_URL`).
-   На D1 прокинуть переменную через `make load` (default — активный движок метрик);
-   VictoriaMetrics принимает Prometheus remote-write нативно (`:8428/api/v1/write`).
+6. **k6 remote-write.** Уже был подключён целью `make load-rw` (сеть стека + 
+   `K6_PROMETHEUS_RW_SERVER_URL`); на D1 она стала профиль-осведомлённой: URL берётся
+   из `K6_RW_URL` env-файла профиля (prometheus:9090 в full, victoriametrics:8428
+   в lite/nano/edge — VM принимает Prometheus remote-write нативно).
 7. **Grafana provisioning.** Метрики: один датасорс «Prometheus» с env-интерполяцией
    URL (`url: $METRICS_DS_URL` → prometheus:9090 / victoriametrics:8428) — дашборды
    не меняются. Трейсы: два файла Jaeger/Tempo с разными uid — активен тот, чей
@@ -206,7 +213,7 @@ edge-профиле не ужинаем, замер обязателен (см. 
 Каждый профиль закрывается своим DoD (чеклист внизу раздела). Начальные лимиты
 новых сервисов — щедрые; ужатие по фактическим `docker stats` — этап D4.
 
-### 8.1 `full` — база регрессии (этап D0, часть делается на D1)
+### 8.1 `full` — база регрессии (этап D0) — ВЫПОЛНЕН, smoke PASSED 2026-12-12
 
 - Ничего не меняется в составе: kafka + jaeger + prometheus + redis.
 - Попутно на D1: kafka/jaeger/prometheus/redis получают `profiles: [broker-kafka]`
@@ -215,16 +222,16 @@ edge-профиле не ужинаем, замер обязателен (см. 
 - Роль: baseline для сравнения RAM/p95 во всех замерах и «канонический» профиль
   для собеса (полный стек как в проде).
 
-### 8.2 `lite` — этап D1 (ноль кода на Go)
+### 8.2 `lite` — этап D1 (ноль кода на Go) — ВЫПОЛНЕН, smoke PASSED 2026-12-12
 
 **Новые сервисы compose:**
 
-| Сервис | Образ | Профиль | Лимит | Healthcheck | Порты host | Псевдоним |
+| Сервис | Образ (зафиксирован на D1) | Профиль | Лимит | Healthcheck | Порты host | Псевдоним |
 |---|---|---|---|---|---|---|
-| redpanda | redpanda/redpanda (тег фиксируем при реализации) | broker-redpanda | 384M | `rpk cluster health` | 9092 (тулинг) | `eventbus` |
-| tempo | grafana/tempo (2.x) | obs-lite | 256M | http `/ready` :3200 | — | — |
-| victoriametrics | victoriametrics/victoriametrics (1.x) | obs-lite | 256M | http `/health` :8428 | 8428 (k6 rw) | — |
-| valkey | valkey/valkey:8-alpine | (всегда? нет: заменяет redis → профиль obs-lite) | 192M | `valkey-cli ping` | — | `redis` |
+| redpanda | docker.redpanda.com/redpandadata/redpanda:v24.2.7 | broker-redpanda | 384M | `rpk cluster health` | 9092 (тулинг) | `eventbus` |
+| tempo | grafana/tempo:2.6.1 | obs-lite | 256M | http `/ready` :3200 | — | — |
+| victoriametrics | victoriametrics/victoria-metrics:v1.158.0 (стабильная линия; имя с дефисом — не victoriametrics/victoriametrics) | obs-lite | 256M | http `/health` :8428 | 8428 (k6 rw) | — |
+| valkey | valkey/valkey:8-alpine | obs-lite (заменяет redis) | 192M | `valkey-cli ping` | — | `redis` |
 
 > Внимание: valkey заменяет redis (cart — единственный потребитель), поэтому
 > находится в одном профиле-наборе с obs-lite: `.env.lite` =
@@ -247,7 +254,7 @@ http://tempo:4317` (в full трейсинг сегодня опционален
 и lite · Grafana: дашборд читает VM, трейсы видны через Tempo-datasource · k6
 checkout.js шлёт remote-write в VM · `docker stats`-цифры lite в §2 · log-запись.
 
-### 8.3 `nano` — этап D2 (адаптер NATS, единственный кодовый этап)
+### 8.3 `nano` — этап D2 (адаптер NATS) — ВЫПОЛНЕН, smoke PASSED 2026-12-12
 
 **Код (швы из §4.2):**
 
@@ -275,12 +282,16 @@ outbox-события дошли до notifications и analytics (проверк
 контрактные тесты зелёные · `devst arch check` 0 (pkg/nats разрешён матрицей) ·
 log-запись с фиксацией стратегии порядка.
 
-### 8.4 `edge` — этап D3 (эксперимент Nisshi, go/no-go владельца)
+### 8.4 `edge` — этап D3 (эксперимент Nisshi) — ВЫПОЛНЕН, preliminary no-go (см. ниже)
 
-**Compose:** nisshi-образ (тег фиксируем при реализации; слушатель Kafka API :9092 —
-сверить при подключении), лимит 256M, healthcheck tcp :9092, псевдоним `eventbus`.
+**Compose:** образ ghcr.io/nisshi-io/nisshi — публикуется ТОЛЬКО :latest, релизных
+тегов нет (зафиксировано как есть на D3, апнуть при появлении тега); слушатель Kafka
+API :9092, env `STORAGE_ENGINE=postgres://…@postgres:5432/events`; лимит 256M,
+healthcheck tcp :9092, псевдоним `eventbus`.
 Состояние — в новом db `events` на общем Postgres: `deploy/postgres/init-many-dbs.sh`
 + строка в документе. env `.env.edge` = `COMPOSE_PROFILES=broker-nisshi,obs-lite`.
+Внимание: на СУЩЕСТВУЮЩЕМ pgdata-объёме база `events` не создастся (init сработал
+однажды) — один раз руками `CREATE DATABASE events` (комментарий в .env.edge).
 
 **Протокол замеров (решает go/no-go):** `docker stats --no-stream` до/под нагрузкой ·
 k6 checkout.js + spike на full и edge · сравнение p95/gRPC-ошибок · рост диска PG за
@@ -294,10 +305,14 @@ log-запись.
 
 ### 8.5 `D4` — тюнинг (все профили)
 
-- storefront: `output: "standalone"` (Dockerfile + next.config) — минус RSS/образ.
-- Postgres: `shared_buffers` через env (128M для lite/nano/edge; 256M full).
+- ~~storefront `output: "standalone"`~~ — уже было в репе (next.config.ts +
+  Dockerfile копируют .next/standalone) — зафиксировано, чтобы не считалось долгом.
+- Postgres: `shared_buffers` через env — сделано на D1 (`PG_SHARED_BUFFERS`:
+  256M full, 128M lite/nano/edge).
 - Ужатие лимитов Go-сервисов и новых движков по накопленным `docker stats`.
-- (Опционально) disabledRules-гигиена deploy check (`route:orphan` у инфры).
+- disabledRules-гигиена: `port:conflict` отключён точечно в deploy.model.json
+  (профильно-исключающие движки шарят host-порты by design); `route:orphan` у
+  инфры остаётся честным warn.
 
 ### Общий DoD-чеклист любого профиля
 

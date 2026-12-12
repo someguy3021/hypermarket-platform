@@ -7,11 +7,12 @@
       "ports": [
         {
           "container": 5432,
-          "host": 5432
+          "host": 5433
         }
       ],
       "restart": "unless-stopped",
-      "healthcheck": "exec pg_isready -U hm -d catalog"
+      "healthcheck": "exec pg_isready -U hm -d catalog",
+      "dependsOn": []
     },
     {
       "id": "kafka",
@@ -23,7 +24,11 @@
         }
       ],
       "restart": "unless-stopped",
-      "healthcheck": "tcp :9092"
+      "healthcheck": "tcp :9092",
+      "dependsOn": [],
+      "profiles": [
+        "broker-kafka"
+      ]
     },
     {
       "id": "jaeger",
@@ -39,7 +44,11 @@
         }
       ],
       "restart": "unless-stopped",
-      "healthcheck": "tcp :4317"
+      "healthcheck": "tcp :4317",
+      "dependsOn": [],
+      "profiles": [
+        "obs-full"
+      ]
     },
     {
       "id": "prometheus",
@@ -52,7 +61,10 @@
       ],
       "dependsOn": [],
       "restart": "unless-stopped",
-      "healthcheck": "http GET /-/ready :9090"
+      "healthcheck": "http GET /-/ready :9090",
+      "profiles": [
+        "obs-full"
+      ]
     },
     {
       "id": "grafana",
@@ -63,9 +75,7 @@
           "container": 3000
         }
       ],
-      "dependsOn": [
-        "prometheus"
-      ],
+      "dependsOn": [],
       "restart": "unless-stopped",
       "healthcheck": "http GET /api/health :3000"
     },
@@ -83,8 +93,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-catalog"
@@ -106,8 +115,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-inventory"
@@ -132,9 +140,7 @@
         "postgres",
         "catalog",
         "inventory",
-        "payments",
-        "kafka",
-        "jaeger"
+        "payments"
       ],
       "resources": [
         "db-orders"
@@ -156,8 +162,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-payments"
@@ -179,8 +184,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-reviews"
@@ -201,10 +205,7 @@
           "host": 8085
         }
       ],
-      "dependsOn": [
-        "redis",
-        "jaeger"
-      ],
+      "dependsOn": [],
       "resources": [
         "redis-cart"
       ],
@@ -225,9 +226,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "kafka",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-notifications"
@@ -249,9 +248,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "kafka",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-analytics"
@@ -273,8 +270,7 @@
         }
       ],
       "dependsOn": [
-        "postgres",
-        "jaeger"
+        "postgres"
       ],
       "resources": [
         "db-auth"
@@ -298,8 +294,7 @@
       "dependsOn": [
         "checkout",
         "inventory",
-        "notifications",
-        "jaeger"
+        "notifications"
       ],
       "healthcheck": "http GET /readyz :8089",
       "restart": "unless-stopped"
@@ -318,8 +313,7 @@
         "checkout",
         "cart",
         "auth",
-        "admin",
-        "jaeger"
+        "admin"
       ],
       "healthcheck": "http GET /healthz :8080",
       "restart": "unless-stopped"
@@ -348,7 +342,103 @@
           "container": 6379
         }
       ],
-      "restart": "unless-stopped"
+      "restart": "unless-stopped",
+      "dependsOn": [],
+      "profiles": [
+        "obs-full"
+      ],
+      "healthcheck": "exec redis-cli ping"
+    },
+    {
+      "id": "redpanda",
+      "image": "docker.redpanda.com/redpandadata/redpanda:v24.2.7",
+      "ports": [
+        {
+          "container": 9092,
+          "host": 9092
+        }
+      ],
+      "dependsOn": [
+        "postgres"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "exec rpk cluster health -X brokers=127.0.0.1:9092",
+      "profiles": [
+        "broker-redpanda"
+      ]
+    },
+    {
+      "id": "tempo",
+      "image": "grafana/tempo:2.6.1",
+      "ports": [
+        {
+          "container": 4317,
+          "host": 4317
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "http GET /ready :3200",
+      "profiles": [
+        "obs-lite"
+      ]
+    },
+    {
+      "id": "victoriametrics",
+      "image": "victoriametrics/victoria-metrics:v1.158.0",
+      "ports": [
+        {
+          "container": 8428,
+          "host": 8428
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "http GET /health :8428",
+      "profiles": [
+        "obs-lite"
+      ]
+    },
+    {
+      "id": "valkey",
+      "image": "valkey/valkey:8-alpine",
+      "ports": [],
+      "dependsOn": [],
+      "restart": "unless-stopped",
+      "healthcheck": "exec valkey-cli ping",
+      "profiles": [
+        "obs-lite"
+      ]
+    },
+    {
+      "id": "nats",
+      "image": "nats:2.10-alpine",
+      "ports": [
+        {
+          "container": 4222,
+          "host": 4222
+        }
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": "http GET /healthz :8222",
+      "profiles": [
+        "broker-nats"
+      ]
+    },
+    {
+      "id": "nisshi",
+      "image": "ghcr.io/nisshi-io/nisshi:latest",
+      "ports": [
+        {
+          "container": 9092,
+          "host": 9092
+        }
+      ],
+      "dependsOn": [
+        "postgres"
+      ],
+      "restart": "unless-stopped",
+      "profiles": [
+        "broker-nisshi"
+      ]
     }
   ],
   "routes": [
@@ -405,6 +495,20 @@
     {
       "id": "kafka-events",
       "kind": "queue"
+    },
+    {
+      "id": "nats-events",
+      "kind": "queue"
+    }
+  ],
+  "disabledRules": [
+    {
+      "id": "port:conflict:9092",
+      "why": "kafka/redpanda/nisshi are profile-exclusive event-bus engines sharing the eventbus alias (ADR 2026-12-11); only one runs per profile"
+    },
+    {
+      "id": "port:conflict:4317",
+      "why": "jaeger/tempo are profile-exclusive tracing engines on OTLP :4317 (ADR 2026-12-11); only one runs per profile"
     }
   ]
 }

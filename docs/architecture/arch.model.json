@@ -62,6 +62,16 @@
       "path": [
         "api/gen/**"
       ]
+    },
+    "pkg-eventbus": {
+      "path": [
+        "pkg/eventbus/**"
+      ]
+    },
+    "pkg-nats": {
+      "path": [
+        "pkg/nats/**"
+      ]
     }
   },
   "edges": {
@@ -80,7 +90,8 @@
       "domain",
       "api-contracts",
       "pkg-kafka",
-      "adapter-secondary"
+      "adapter-secondary",
+      "pkg-eventbus"
     ],
     "composition-root": [
       "domain",
@@ -93,7 +104,9 @@
       "pkg-postgres",
       "pkg-server",
       "pkg-config",
-      "api-contracts"
+      "api-contracts",
+      "pkg-eventbus",
+      "pkg-nats"
     ],
     "app-config": [
       "pkg-config"
@@ -260,6 +273,17 @@
       "sync",
       "testing",
       "time"
+    ],
+    "pkg-eventbus": [
+      "context",
+      "time"
+    ],
+    "pkg-nats": [
+      "context",
+      "fmt",
+      "sync",
+      "time",
+      "github.com/nats-io/nats.go"
     ]
   }
 }

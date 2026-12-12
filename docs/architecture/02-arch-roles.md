@@ -27,6 +27,8 @@
 | pkg-server | pkg/server/** | — | — |
 | pkg-config | pkg/config/** | — | — |
 | api-contracts | api/gen/** | — | — |
+| pkg-eventbus | pkg/eventbus/** | — | — |
+| pkg-nats | pkg/nats/** | — | — |
 
 ## Границы (разрешённые импорты)
 
@@ -49,6 +51,7 @@ graph TD
   adapter_secondary --> api_contracts
   adapter_secondary --> pkg_kafka
   adapter_secondary --> adapter_secondary
+  adapter_secondary --> pkg_eventbus
   composition_root --> domain
   composition_root --> usecase
   composition_root --> adapter_primary
@@ -60,6 +63,8 @@ graph TD
   composition_root --> pkg_server
   composition_root --> pkg_config
   composition_root --> api_contracts
+  composition_root --> pkg_eventbus
+  composition_root --> pkg_nats
   app_config --> pkg_config
 ```
 
@@ -78,4 +83,6 @@ graph TD
 | pkg-postgres | context, errors, fmt, github.com/jackc/pgx/v5/pgxpool, time |
 | pkg-server | context, errors, fmt, github.com/go-chi/chi/v5, github.com/go-chi/chi/v5/middleware, github.com/prometheus/client_golang/prometheus, github.com/prometheus/client_golang/prometheus/promhttp, go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc, go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp, google.golang.org/grpc, google.golang.org/grpc/codes, google.golang.org/grpc/health, google.golang.org/grpc/reflection, google.golang.org/grpc/status, log/slog, net, net/http, runtime/debug, sync, time |
 | usecase | context, crypto/sha256, encoding/hex, encoding/json, errors, fmt, github.com/google/uuid, go.opentelemetry.io/otel, io, log/slog, sort, sync, testing, time |
+| pkg-eventbus | context, time |
+| pkg-nats | context, fmt, sync, time, github.com/nats-io/nats.go |
 
