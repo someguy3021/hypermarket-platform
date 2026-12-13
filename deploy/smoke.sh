@@ -17,6 +17,16 @@ BROKER_TYPE="$(env_value BROKER_TYPE)"; BROKER_TYPE="${BROKER_TYPE:-kafka}"
 echo "== services =="
 $COMPOSE ps --format 'table {{.Service}}\t{{.Status}}'
 
+echo "== catalog warmup (fresh boot: catalog serves seconds after its container) =="
+# Poll until the listing returns real items and is not degraded — the whole
+# smoke depends on catalog being ready; retries are cheap GETs.
+for i in $(seq 1 36); do
+  WARM=$(curl -fsS "http://localhost:8090/api/v1/products?limit=2" 2>/dev/null || true)
+  echo "$WARM" | grep -q '"sku"' && ! echo "$WARM" | grep -q '"degraded":true' && break
+  sleep 5
+done
+echo "$WARM" | grep -q '"sku"' && echo "catalog warm OK" || { echo "catalog did not warm up"; exit 1; }
+
 echo "== gateway: list =="
 curl -fsS "http://localhost:8090/api/v1/products?limit=2" | head -c 400; echo
 
