@@ -34,10 +34,10 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 | Линт | `make vet` |
 | Юнит-тесты | `make test` |
 | Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test -race ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory) |
-| Покрытие | `devst coverage --report coverage.out` (профиль: `go test -coverprofile=coverage.out -coverpkg=./... ./...` в сервисе; зоны — devst.json) |
+| Покрытие | `make coverage` (per-module `go test -coverprofile` + merge → `coverage.out` → `devst coverage`; зоны — devst.json) |
 | Зависимости | `devst deps check` (реестр: docs/dependencies.md, «Зачем» обязателен) |
 | Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
-| Локальный стек | `make compose-up` / `make compose-down` (Docker в WSL2, Ubuntu-24.04) |
+| Локальный стек | `make compose-up [ENV=.env.lite|nano|edge]` / `make compose-down` (Docker в WSL2, Ubuntu-24.04; профили — docs/architecture/04-deploy-profiles.md) |
 | Смоук | `make smoke` (deploy/smoke.sh) |
 | Нагрузка | `make load SCENARIO=checkout.js` / `make load-rw` (k6 в docker → Prometheus) |
 | Arch-границы | `devst arch check` (канон: docs/architecture/arch.model.json; [edge]-нарушения ловятся) |
@@ -48,7 +48,7 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 Prometheus :9091. Деньги — только minor units. Миграции — goose, один файл с секциями
 Up/Down, запуск отдельным one-shot шагом (`<svc> migrate up`), не на старте сервера.
 
-_Проверено: 2026-12-02 (devst env + ручная сверка)._
+_Проверено: 2026-12-13 (devst env + ручная сверка; + make coverage)._
 
 _Таблица — канон: любой тест/скрипт проверки, существующий в репе, обязан быть здесь.
 Нашёл скрипт, которого нет в таблице, — это док-долг: внеси._

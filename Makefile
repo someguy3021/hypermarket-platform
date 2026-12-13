@@ -6,7 +6,7 @@ MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/checkout services/notifications services/cart services/auth \
 	services/payments services/reviews services/admin services/media services/analytics
 
-.PHONY: proto tidy build vet test arch compose-up compose-down smoke load load-rw
+.PHONY: proto tidy build vet test coverage arch compose-up compose-down smoke load load-rw
 
 ## proto — regenerate Go code from proto contracts and lint them
 proto:
@@ -28,6 +28,16 @@ vet:
 ## test — unit tests across the workspace
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...); done
+
+## coverage — merged go test -coverprofile per module (go.work has no root
+## module, so profiles are produced per module and concatenated; duplicate
+## lines across modules are kept — readers tolerate them) + devst coverage
+coverage:
+	rm -f coverage.out covtmp/*.out; mkdir -p covtmp
+	for m in $(MODULES); do (cd $$m && go test -coverprofile=../../covtmp/$$m.out -coverpkg=./... ./... >/dev/null 2>&1); done
+	{ head -1 covtmp/$$(ls covtmp | head -1); for f in covtmp/*.out; do grep -v "^mode:" $$f; done; } > coverage.out
+	rm -rf covtmp
+	D:/()Store/_tools/devst/devst.exe coverage --report coverage.out
 
 ## arch — enforce Clean Architecture boundaries (devst graph, [edge] rules)
 arch:

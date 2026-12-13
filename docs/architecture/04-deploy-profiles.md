@@ -133,7 +133,7 @@ cmd/<svc>/main.go                  ← COMPOSITION ROOT: выбирает ада
 |---|---|---|---|
 | Доставка | at-least-once | at-least-once | одинаково; дедуп обязателен |
 | Дедуп на потребителе | по (order_id, event_type) — контракт outbox | то же | уже реализовано, не меняется |
-| Per-aggregate порядок | key=order_id → партиция | subjects не дают сквозного порядка по key | адаптер nats: subject per key `hm.orders.events.<orderID>` + дисциплина потребления; точная стратегия фиксируется в коде адаптера и в log/ при реализации D2 |
+| Per-aggregate порядок | key=order_id → партиция | subjects не дают сквозного порядка по key | выбрано «один subject hm.orders.events» (D2, smoke PASSED 2026-12-12): потребители дедуп-толерантны, сквозной порядок ослаблен осознанно; переоценить subject-per-key после k6-нагрузки на nano |
 | Consumer groups | group + ребалансировка | durable consumer (≈1 group на поток) | 1:1 по смыслу |
 | Retention/перечитка | партиции, offset | stream retention (age/size/count) | настройки stream = ретеншну topic в full |
 
