@@ -80,8 +80,16 @@ the demo overlay.
 ## Load testing
 
 Open-model k6 scenarios live in [`load/`](load/README.md) (arrival rate,
-Zipf SKU mix, think time). Results and the measurement methodology are
-published in this README once the numbers are captured on a quiet machine.
+Zipf SKU mix, think time).
+
+**Первый замер (2026-12-13, k6 0.54, FULL):** `checkout.js` (plateau 200 rps) —
+успешные запросы быстрые (med 1.45 мс, p95 2.12 мс), но плато не удержано:
+86% failed с таймаутами 10 с (gateway→checkout), 84k dropped iterations.
+Прогон сделан на деградировавшем WSL2-хосте (ребуты за минуты до старта;
+генератор и SUT на одной машине — известная погрешность методики из
+load/README). Зафиксирован как degraded-host baseline; воспроизведение на
+спокойной машине — открытый вопрос №2. Попутно исправлен баг сценариев
+(`exec.scenario.vu` → `exec.vu`): до фикса итерации падали до HTTP.
 
 ## Repository layout
 

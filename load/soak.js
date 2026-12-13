@@ -26,7 +26,7 @@ export const options = {
 };
 
 export default function () {
-  const vu = exec.scenario.vu.idInTest;
+  const vu = exec.vu.idInTest;
   const iter = exec.scenario.iterationInTest;
   listProducts(24);
   browseProduct(pickSku());

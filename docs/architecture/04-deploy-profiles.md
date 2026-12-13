@@ -42,6 +42,11 @@ storefront, gateway, все 12 Go-сервисов, k6, smoke. Логи — `slo
 пересчитываются при реализации каждого этапа; фактические замеры `docker stats` под k6
 фиксируются обратно в эту таблицу (см. открытые вопросы).
 
+**k6 baseline (2026-12-13, FULL, деградировавший хост):** checkout.js plateau
+200 rps не удержан — 86% failed (таймауты 10 с gateway→checkout), успешные
+запросы med 1.45 мс / p95 2.12 мс; исправлен баг сценариев (`exec.vu`).
+Повтор на спокойном хосте — открытый вопрос №2.
+
 **Замерено live (docker stats, 2026-12-11/12, WSL2):** kafka 468–546 MiB ·
 redpanda 81–124 MiB · postgres 32–119 MiB · tempo 20–23 MiB · victoriametrics
 7.6–8.5 MiB · valkey 3.6–5.9 MiB · nats 5.7–6.7 MiB · jaeger 8.5–9 MiB ·
