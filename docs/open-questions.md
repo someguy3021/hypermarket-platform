@@ -19,4 +19,4 @@
 | 11 | ~~LLM-провайдер для dev/дефолта inference-гейтвея~~ — ЗАКРЫТ 2026-12-15: дефолт — SELF-HOSTED serving (владелец); API-провайдеры (OpenRouter / RU / ProxyApi) — fallback/опция | — | закрыт |
 | 12 | assistant-py (LangGraph, ~400–700 MiB RAM) в профилях: дефолт go-вариант в nano/edge, py — full/lite — подтвердить при реализации | агент | открыт |
 | 13 | ruMTEB-валидация эмбеддера под русский подбор: harrier-oss-v1-0.6b vs Qwen3-Embedding-0.6B vs BGE-M3 — замер на собственных запросах в Ф1 | агент | открыт |
-| 14 | Dory1.0-4B (looped, T1-дефолт): стабильная поддержка в vLLM/llama.cpp (сейчас свежие PR-сборки) и structured output — проверить перед принятием дефолтом; иначе откат на Qwen3.8-27B | агент | открыт |
+| 14 | Dory1.0-4B (looped, T1-дефолт): стабильная поддержка в vLLM/llama.cpp (сейчас свежие PR-сборки) и structured output — проверить перед принятием дефолтом; иначе откат на Qwen3.5-9B | агент | открыт |
