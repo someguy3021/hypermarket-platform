@@ -30,16 +30,16 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 
 | Что | Команда |
 |---|---|
-| Сборка | `make build` (все 14 go-модулей) |
+| Сборка | `make build` (все 16 go-модулей; +inference/+assistant — этапы AI-ассистента) |
 | Линт | `make vet` |
 | Юнит-тесты | `make test` |
-| Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test -race ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory) |
+| Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory; catalog — гибридный поиск) |
 | Покрытие | `make coverage` (per-module `go test -coverprofile` + merge → `coverage.out` → `devst coverage`; зоны — devst.json) |
 | Зависимости | `devst deps check` (реестр: docs/dependencies.md, «Зачем» обязателен) |
 | Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
 | Локальный стек | `make compose-up [ENV=.env.lite|nano|edge]` / `make compose-down` (Docker в WSL2, Ubuntu-24.04; профили — docs/architecture/04-deploy-profiles.md) |
 | Смоук | `make smoke` (deploy/smoke.sh) |
-| Нагрузка | `make load SCENARIO=checkout.js` / `make load-rw` (k6 в docker → Prometheus) |
+| Нагрузка | `make load SCENARIO=checkout.js|assistant.js` / `make load-rw` (k6 в docker → Prometheus) |
 | Arch-границы | `devst arch check` (канон: docs/architecture/arch.model.json; [edge]-нарушения ловятся) |
 
 Особенности: Windows-хост, Docker живёт в WSL2 (Ubuntu-24.04); `.env` из `.env.example`
@@ -48,7 +48,7 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 Prometheus :9091. Деньги — только minor units. Миграции — goose, один файл с секциями
 Up/Down, запуск отдельным one-shot шагом (`<svc> migrate up`), не на старте сервера.
 
-_Проверено: 2026-12-13 (devst env + ручная сверка; + make coverage)._
+_Проверено: 2026-12-15 (devst env + ручная сверка; + make coverage, +inference/assistant модули и сценарий)_
 
 _Таблица — канон: любой тест/скрипт проверки, существующий в репе, обязан быть здесь.
 Нашёл скрипт, которого нет в таблице, — это док-долг: внеси._

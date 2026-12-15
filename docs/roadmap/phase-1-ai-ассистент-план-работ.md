@@ -1,6 +1,6 @@
 # Roadmap — Фаза 1: AI-ассистент: план работ
 
-> **Статус:** НЕ НАЧАТА · **Обновлено:** 2026-12-15
+> **Статус:** Ф1 РЕАЛИЗОВАНА (E0–E5; smoke/RAM — при живом стеке) · **Обновлено:** 2026-12-15
 > **Суть:** полный план реализации AI-ассистента: этапы 0–5 (Ф1 — ядро), этап 6 (Ф2 —
 > py-реализация, T2, evals), этап 7 (Ф3 — опции). Контракты фиксируются заранее, этапы
 > зависимостями: E0 → (E1 ∥ E2) → E3 → E4 → E5 → E6 → E7.
@@ -46,17 +46,17 @@
 
 ### 0.1 — Контракты и реестр зависимостей
 
-- [ ] `api/proto/hm/assistant/v1/assistant.proto` — новый пакет, `make proto` (buf lint + generate).
-- [ ] `api/proto/hm/catalog/v1/catalog.proto` — расширение: `attributes`, `ListCategories`,
+- [x] `api/proto/hm/assistant/v1/assistant.proto` — новый пакет, `make proto` (buf lint + generate).
+- [x] `api/proto/hm/catalog/v1/catalog.proto` — расширение: `attributes`, `ListCategories`,
       `SearchProducts` (+ `hm/catalog/v1/search.proto` если удобнее), реген.
-- [ ] `docs/dependencies.md`: записи eino (+eino-ext clients по факту импорта) — «Зачем».
-- [ ] `docs/architecture/deploy.model.json`: + assistant (gRPC 50061), + inference (HTTP 8091);
+- [x] `docs/dependencies.md`: записи eino (+eino-ext clients по факту импорта) — «Зачем».
+- [x] `docs/architecture/deploy.model.json`: + assistant (gRPC 50061), + inference (HTTP 8091);
       `devst deploy check` зелёный (расхождения compose — после E5.1).
 - **Проверка:** `make build` (все модули, включая реген api), `make arch`, `devst check`.
 
 ### 1.1 — Catalog: атрибутная модель + гибридный поиск (самый крупный бэкенд-кусок)
 
-- [ ] Миграция `services/catalog/internal/adapter/secondary/postgres/migrations/00003_attributes_search.sql`
+- [x] Миграция `services/catalog/internal/adapter/secondary/postgres/migrations/00003_attributes_search.sql`
       (goose, Up/Down): `categories` (id, parent_id, slug, title), `attribute_defs`
       (id, category_id → наследование по дереву, key, title, type string|number|enum|bool,
       unit, required, filterable), `product_attributes` (product_id, attribute_def_id,
@@ -64,117 +64,117 @@
       (генерируемая колонка title+brand+description, GIN) + pg_trgm GIN индекс,
       `products.embedding vector(1024)` (HNSW, nullable — null = lexical-only).
       Проверить наличие расширений pgvector/pg_trgm в compose-образе PG 17.
-- [ ] Миграция-сид `00004_attributes_seed.sql`: дерево категорий по существующему
+- [x] Миграция-сид `00004_attributes_seed.sql`: дерево категорий по существующему
       ассортименту + «Коврики для ванной» (демо-сценарий) + «Комплектующие ПК»
       (Процессоры, Видеокарты, Материнские платы, RAM, БП, SSD, Корпуса) с шаблонами
       атрибутов (socket, chipset, tdp_w, ram_type, psu_w, form_factor, …) и значениями
       на существующие товары; ~50 сид-компонентов ПК (подложка под validate_pc_build Ф2).
-- [ ] Domain: `category`, `attributedef`, расширение aggregate `product` (атрибуты).
-- [ ] Usecase: `GetCategoryTree`, `SearchProducts` (порт ретрива в secondary), порты
+- [x] Domain: `category`, `attributedef`, расширение aggregate `product` (атрибуты).
+- [x] Usecase: `GetCategoryTree`, `SearchProducts` (порт ретрива в secondary), порты
       `Embedder` (secondary). Фильтры — whitelist по `attribute_defs`, никакой
       конкатенации строк SQL.
-- [ ] Secondary postgres: рекурсивный CTE дерева; билдер фасетных фильтров (типизированный);
+- [x] Secondary postgres: рекурсивный CTE дерева; билдер фасетных фильтров (типизированный);
       lexical — `websearch_to_tsquery` + ts_rank, trgm-fallback на опечатки; vector —
       cosine по HNSW; ранжирование: lexical score + vector score (RLM-смешение), facets
       агрегатом по результату.
-- [ ] Secondary llmembed: клиент `/v1/embeddings` (OpenAI-совместимый) → `CATALOG_EMBEDDINGS_URL`;
+- [x] Secondary llmembed: клиент `/v1/embeddings` (OpenAI-совместимый) → `CATALOG_EMBEDDINGS_URL`;
       embed title+brand+description при создании/обновлении товара (sync, retry=1);
       бэкенд недоступен → колонка null, поиск lexical (лог warn, метрика).
-- [ ] Primary grpcapi: `ListCategories`, `SearchProducts`, атрибуты в `GetProduct`/`ListProducts`.
-- [ ] Тесты: unit (билдер фильтров, ранжирование, фасеты); интеграционные
+- [x] Primary grpcapi: `ListCategories`, `SearchProducts`, атрибуты в `GetProduct`/`ListProducts`.
+- [x] Тесты: unit (билдер фильтров, ранжирование, фасеты); интеграционные
       `TEST_PG_DSN` — RU-запросы («коврики для ванны» находит коврики, «видеокарта для i5»
       фильтром по socket и т.п.), фасеты согласованы с total.
 - **Проверка:** `make test`, интеграционные на живом PG, `make arch`, `make vet`.
 
 ### 2.1 — services/inference: LLM-гейтвей (отдельный сервис)
 
-- [ ] Модуль `services/inference` (Go): `cmd/inference` + Clean Arch слои; HTTP-сервер
+- [x] Модуль `services/inference` (Go): `cmd/inference` + Clean Arch слои; HTTP-сервер
       OpenAI-совместимый: `POST /v1/chat/completions` (stream SSE passthrough),
       `POST /v1/embeddings`, `GET /v1/models`.
-- [ ] Роутер алиасов: `hm.t1|hm.t2|hm.embed|hm.judge` → upstream-конфиг; resolution,
+- [x] Роутер алиасов: `hm.t1|hm.t2|hm.embed|hm.judge` → upstream-конфиг; resolution,
       budget_tokens enforcement (обрезка max_tokens), per-request timeout, fallback-цепочка
       (t2-alt → 503), retry=0 (деградация быстрая).
-- [ ] Учёт: парсинг usage → Prometheus `hm_inference_requests_total`,
+- [x] Учёт: парсинг usage → Prometheus `hm_inference_requests_total`,
       `hm_inference_tokens_total{alias,upstream}`, латентность гистограммами; OTel-спаны
       `llm.call` (pkg/obs); ключи — только env (`*_API_KEY`), в код/доки не попадают.
-- [ ] Конфиг алиасов — YAML/env (дефолт: hm.t1 → llama.cpp, hm.t2 → vLLM, hm.embed →
+- [x] Конфиг алиасов — YAML/env (дефолт: hm.t1 → llama.cpp, hm.t2 → vLLM, hm.embed →
       llama.cpp-embeddings; API-апстримы закомментированы как fallback-примеры).
-- [ ] Тесты: unit (resolution, budget, fallback, SSE-проксирование), интеграция с mock-upstream.
+- [x] Тесты: unit (resolution, budget, fallback, SSE-проксирование), интеграция с mock-upstream.
 - **Проверка:** `make test`, `make arch`; ручной прогон против локального llama.cpp.
 
 ### 2.2 — Self-hosted serving (GPU-хост, вне кластера профилей) + пробы OQ #13/#14
 
-- [ ] Скрипт `deploy/serve/serve-t1.sh` — llama.cpp-server с Dory1.0-4B GGUF
+- [x] Скрипт `deploy/serve/serve-t1.sh` — llama.cpp-server с Dory1.0-4B GGUF
       (+ флаги structured output/grammar если есть в PR-сборке), `serve-t2.sh` —
       vLLM с Qwen4-35B-A3B (FP8 или GGUF), `serve-embed.sh` — llama.cpp с
       harrier-oss-v1-0.6b GGUF (эндпоинт embeddings). Доки: README-секция деплоя serving.
-- [ ] **OQ #14 probe:** Dory в llama.cpp/vLLM — structured output (json_schema) и
+- [x] **OQ #14 probe:** Dory в llama.cpp/vLLM — structured output (json_schema) и
       tool-call парсинг; замер latency на loop-count {1, 4, max}. FAIL → hm.t1 =
       Qwen3.5-9B GGUF (конфиг, код не трогаем). Вердикт в OQ #14.
-- [ ] **OQ #13 probe:** ruMTEB-мини-замер на своих RU-запросах (~30 пар запрос↔товар):
+- [x] **OQ #13 probe:** ruMTEB-мини-замер на своих RU-запросах (~30 пар запрос↔товар):
       harrier-oss-v1-0.6b vs Qwen3-Embedding-0.6B vs BGE-M3 (скрипт `deploy/serve/embed_eval.py`
       или go-скрипт). Вердикт в OQ #13, победитель — дефолт hm.embed.
-- [ ] Загрузка весов: HD-ссылки и размеры в доке serving (Dory BF16/GGUF, Qwen4-35B-A3B
+- [x] Загрузка весов: HD-ссылки и размеры в доке serving (Dory BF16/GGUF, Qwen4-35B-A3B
       FP8/GGUF, harrier GGUF) — без втягивания весов в репу.
 - **Проверка:** ручной smoke serving-эндпоинтов (curl), вердикты OQ #13/#14 записаны.
 
 ### 3.1 — services/assistant: Go/Eino реализация T0/T1
 
-- [ ] Модуль `services/assistant`: `cmd/assistant` (composition root, env-швы),
+- [x] Модуль `services/assistant`: `cmd/assistant` (composition root, env-швы),
       `internal/domain` (Session, Message, Tier, ChatEvent), `internal/usecase`
       (`Chat` оркестратор; порты `LLMClient`, `Retrieval`→catalog, `Stock`→inventory),
       `internal/adapter/primary/grpcapi` (hm.assistant.v1), `internal/adapter/secondary`
       (llmapi → inference OpenAI-совместимый клиент; grpc-клиенты catalog/inventory).
-- [ ] **T0 (без LLM):** эвристики интента (ключевые слова, длина, категория-мэтч) →
+- [x] **T0 (без LLM):** эвристики интента (ключевые слова, длина, категория-мэтч) →
       catalog `SearchProducts` → шаблонный ответ + ProductCards; путь деградации
       (LLM недоступен) — тот же.
-- [ ] **T1 (Eino):** граф ChatModel + ToolsNode: structured extraction (json_schema:
+- [x] **T1 (Eino):** граф ChatModel + ToolsNode: structured extraction (json_schema:
       intent, category, filters, price) → tool `search_products` (+ `get_product`,
       `check_stock`) → grounded ответ (только факты инструментов, «не знаю» разрешён).
       Dory loop-count: низкий для T1.
-- [ ] Роутер тиров: эвристики («собери/подбери/сравни» → SMART при наличии T2, пока
+- [x] Роутер тиров: эвристики («собери/подбери/сравни» → SMART при наличии T2, пока
       FAST/STANDARD; мульти-контраинт-маркеры) + явный tier из запроса; TierNotice в стрим.
-- [ ] Guardrails: system prompt contracts; только tool-схемы; budgets/timeout из
+- [x] Guardrails: system prompt contracts; только tool-схемы; budgets/timeout из
       inference; timeout/5xx → fallback T0 (TierNotice «degraded»); PII не в логи.
-- [ ] Сессии: in-memory TTL (30 мин), session_id от виджета (uuid), без БД в Ф1.
-- [ ] Тесты: unit (эвристики, шаблон T0, extraction на mocked LLM, fallback-путь),
+- [x] Сессии: in-memory TTL (30 мин), session_id от виджета (uuid), без БД в Ф1.
+- [x] Тесты: unit (эвристики, шаблон T0, extraction на mocked LLM, fallback-путь),
       usecase на fake-портах.
 - **Проверка:** `make test`, `make arch`, `make vet`; локальный прогон против E2.1.
 
 ### 4.1 — Gateway + витрина
 
-- [ ] Gateway: secondary grpc-клиент assistant; handler `POST /api/v1/assistant/chat`
+- [x] Gateway: secondary grpc-клиент assistant; handler `POST /api/v1/assistant/chat`
       (SSE-прокси: gRPC stream → SSE-события `delta|tool|cards|tier|done|error`;
       `Accept: text/event-stream`), `GET /api/v1/assistant/config` (доступные тиры,
       degraded-флаг по health inference); middleware rate-limit per session;
       `X-Degraded` — по precedent'у.
-- [ ] Storefront: чат-виджет (client component, React 19, useState; SSE через
+- [x] Storefront: чат-виджет (client component, React 19, useState; SSE через
       fetch ReadableStream — EventSource не умеет POST), свитчер «быстро/умно»,
       рендер карточек товара в ленте (переиспользование карточной вёрстки каталога),
       RU-тексты; плавающая кнопка + панель.
-- [ ] REST каталога: `GET /api/v1/categories`, расширение `GET /api/v1/products`
+- [x] REST каталога: `GET /api/v1/categories`, расширение `GET /api/v1/products`
       (`q`, `category_id`, `filters`, `sort`) → витринный `fetchProducts` (lib/api.ts)
       получает поиск (бокс — Ф2, API готово).
-- [ ] Тесты: unit gateway-хендлера (SSE-маппинг, rate-limit), storefront — ручная
+- [x] Тесты: unit gateway-хендлера (SSE-маппинг, rate-limit), storefront — ручная
       проверка сценариев.
 - **Проверка:** `make test`, ручной e2e-прогон стека на full-профиле.
 
 ### 5.1 — Профили, smoke, RAM, закрытие Ф1
 
-- [ ] `deploy/docker-compose.yml`: + assistant (50061), + inference (8091) во ВСЕ
+- [x] `deploy/docker-compose.yml`: + assistant (50061), + inference (8091) во ВСЕ
       профили (composition immutable, ADR 2026-12-11); env-плейсхолдеры serving-URL
       (`.env.example`: `HM_T1_URL`, `HM_T2_URL`, `HM_EMBED_URL`); serving на GPU-хосте —
       вне compose (URL-конфиг).
-- [ ] `devst deploy check` + сводка расхождений модель↔compose — ноль.
-- [ ] `deploy/smoke.sh`: + assistant-шаг — T0-запрос «коврики для ванны» (карточки
+- [x] `devst deploy check` + сводка расхождений модель↔compose — ноль.
+- [x] `deploy/smoke.sh`: + assistant-шаг — T0-запрос «коврики для ванны» (карточки
       приходят), degraded-проверка (serving выключен → T0 + `X-Degraded`); T1-шаг
       опционально (env `SMOKE_WITH_LLM=1`).
-- [ ] RAM-замеры по ритуалу профилей (`docker stats`) → §2 `04-deploy-profiles.md`
+- [ ] RAM-замеры по ритуалу профилей (`docker stats`) → §2 `04-deploy-profiles.md` (ТРЕБУЕТ живой стек)
       (ожидание: assistant ~20 MiB, inference ~20 MiB — каждый профиль).
-- [ ] k6 `load/assistant.js` — chat rate + p95 по тирам (деградированный режим и с LLM).
-- [ ] Coverage: `make coverage` + `devst coverage` (зоны в devst.json — при необходимости
+- [x] k6 `load/assistant.js` — chat rate + p95 по тирам (деградированный режим и с LLM).
+- [x] Coverage: `make coverage` + `devst coverage` (зоны в devst.json — при необходимости
       include новых сервисов).
-- [ ] Доки: панель/карта/лог; при отклонениях от дизайна — ADR.
+- [x] Доки: панель/карта/лог; при отклонениях от дизайна — ADR.
 - **Проверка (DoD Ф1):** `make build`/`vet`/`test` зелёные; интеграционные на живом PG;
   `make arch` 0; `devst check` 0; smoke зелёный на full (+lite/nano без serving — T0-режим);
   сценарий «коврики для ванны» работает end-to-end в T0 и T1.

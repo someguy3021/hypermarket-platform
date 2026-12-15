@@ -30,6 +30,21 @@ echo "$WARM" | grep -q '"sku"' && echo "catalog warm OK" || { echo "catalog did 
 echo "== gateway: list =="
 curl -fsS "http://localhost:8090/api/v1/products?limit=2" | head -c 400; echo
 
+echo "== gateway: hybrid search (facets + RU query) =="
+SEARCH=$(curl -fsS "http://localhost:8090/api/v1/products?q=%D0%BA%D0%BE%D0%B2%D1%80%D0%B8%D0%BA%D0%B8%20%D0%B4%D0%BB%D1%8F%20%D0%B2%D0%B0%D0%BD%D0%BD%D1%8B&limit=10")
+echo "$SEARCH" | grep -q '"total"' || { echo "search: no total in response"; exit 1; }
+echo "$SEARCH" | grep -q 'Коврик' || { echo "search: bath mats not found"; exit 1; }
+echo "$SEARCH" | grep -q '"facets"' && echo "search ok (facets present)"
+
+echo "== assistant: T0 turn (SSE) - the demo scenario, no LLM involved =="
+ASSIST=$(curl -fsS -m 20 -X POST "http://localhost:8090/api/v1/assistant/chat" \
+  -H 'Content-Type: application/json' \
+  -d '{"session_id":"smoke-assistant-1","message":"какие есть в продаже коврики для ванны","tier":"fast"}')
+echo "$ASSIST" | grep -q "event: tier" || { echo "assistant: tier notice missing"; exit 1; }
+echo "$ASSIST" | grep -q "event: cards" || { echo "assistant: product cards missing"; exit 1; }
+echo "$ASSIST" | grep -q "Коврик" || { echo "assistant: bath mats missing from cards"; exit 1; }
+echo "assistant T0 ok (tier + cards delivered)"
+
 echo "== gateway: keyset pagination =="
 TOKEN=$(curl -fsS "http://localhost:8090/api/v1/products?limit=5" | sed -n 's/.*"next_cursor":"\([^"]*\)".*/\1/p')
 echo "next_cursor=${TOKEN:0:28}..."

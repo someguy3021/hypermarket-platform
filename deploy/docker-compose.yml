@@ -184,6 +184,9 @@ services:
       SERVICE_NAME: hm-catalog
       LOG_LEVEL: info
       PG_DSN: postgres://${POSTGRES_USER:-hm}:${POSTGRES_PASSWORD:-hm-dev-password}@postgres:5432/catalog?sslmode=disable
+      # Semantic half of hybrid search via the inference gateway; empty keeps
+      # the service lexical-only (graceful degradation).
+      CATALOG_EMBEDDINGS_URL: ${CATALOG_EMBEDDINGS_URL:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
@@ -210,6 +213,7 @@ services:
       CART_GRPC_ADDR: cart:50055
       AUTH_GRPC_ADDR: auth:50056
       ADMIN_GRPC_ADDR: admin:50059
+      GATEWAY_ASSISTANT_ADDR: assistant:50061
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "8090:8080" # public REST API (host 8080 is taken by a neighbouring kind cluster on the shared docker host)
@@ -767,6 +771,63 @@ services:
     depends_on:
       analytics-migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+
+  # ---- AI consultant (roadmap stages E2/E3): LLM gateway + assistant ------
+  # Both run in EVERY profile (composition is immutable, ADR 2026-12-11):
+  # ~20 MiB each. Model weights live on the GPU host OUTSIDE the cluster
+  # (deploy/serve/); with no serving configured every alias answers 503 and
+  # the assistant degrades to T0 (search answers) - the empty routing table
+  # is the degraded-by-default posture.
+  inference:
+    image: hm-inference:dev
+    build:
+      context: ..
+      dockerfile: services/inference/Dockerfile
+    environment:
+      SERVICE_NAME: hm-inference
+      LOG_LEVEL: info
+      INFERENCE_UPSTREAMS: ${INFERENCE_UPSTREAMS:-{}}
+      INFERENCE_ALIASES: ${INFERENCE_ALIASES:-{}}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "8091:8091" # OpenAI-compatible /v1 (chat completions, embeddings)
+    # Serving engines live on the host or a LAN GPU box; host-gateway makes
+    # host.docker.internal resolvable from the compose network.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  assistant:
+    image: hm-assistant:dev
+    build:
+      context: ..
+      dockerfile: services/assistant/Dockerfile
+    environment:
+      SERVICE_NAME: hm-assistant
+      LOG_LEVEL: info
+      ASSISTANT_INFERENCE_URL: http://inference:8091
+      ASSISTANT_CATALOG_ADDR: catalog:50051
+      ASSISTANT_INVENTORY_ADDR: inventory:50052
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
+    ports:
+      - "50061:50061" # hm.assistant.v1 (grpcurl / k6; probes stay cluster-internal)
+    depends_on:
+      catalog-migrate:
+        condition: service_completed_successfully
+      inventory:
+        condition: service_started
+      inference:
+        condition: service_started
     restart: unless-stopped
     deploy:
       resources:

@@ -18,5 +18,5 @@
 | 10 | ~~Эмитит ли catalog события product.*~~ — ЗАКРЫТ 2026-12-15 решением: поиск живёт в catalog (SearchProducts, прямой доступ к БД) — event-фид для индексации не нужен; sync-embed при записи товара (roadmap E1.1) | — | закрыт |
 | 11 | ~~LLM-провайдер для dev/дефолта inference-гейтвея~~ — ЗАКРЫТ 2026-12-15: дефолт — SELF-HOSTED serving (владелец); API-провайдеры (OpenRouter / RU / ProxyApi) — fallback/опция | — | закрыт |
 | 12 | assistant-py (LangGraph, ~400–700 MiB RAM) в профилях: дефолт go-вариант в nano/edge, py — full/lite — подтвердить при реализации | агент | открыт |
-| 13 | ruMTEB-валидация эмбеддера под русский подбор: harrier-oss-v1-0.6b vs Qwen3-Embedding-0.6B vs BGE-M3 — замер на собственных запросах в Ф1 | агент | открыт |
-| 14 | Dory1.0-4B (looped, T1-дефолт): стабильная поддержка в vLLM/llama.cpp (сейчас свежие PR-сборки) и structured output — проверить перед принятием дефолтом; иначе откат на Qwen3.5-9B | агент | открыт |
+| 13 | ruMTEB-валидация эмбеддера: probe-скрипт готов (deploy/serve/embed_eval.py, 3 модели 1024-dim, recall@1/@3 на своих парах) — ЗАПУСК на GPU-хосте; победитель = дефолт hm.embed конфигом | владелец | открыт |
+| 14 | Dory1.0-4B (T1-дефолт): wiring готов (INFERENCE_ALIASES hm.t1, откат на Qwen3.5-9B — конфиг); probe-скрипт готов (deploy/serve/probe-t1-dory.sh: json_schema/tools/latency) — ЗАПУСК на GPU-хосте, вердикт сюда | владелец | открыт |
