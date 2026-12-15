@@ -18,6 +18,10 @@
   usecase→app-config), прометеус-наблюдатель — порт gateway.Observer с реализацией в transport-адаптере.
 - **Последствия:** границы соблюдены (arch check 0, канон 02 перегенерирован); довоенные швы зафиксированы
   легально; пункты списков требуют верификации владельцем (модель = канон) — запрос при закрытии сессии.
+- **Дополнение (2026-12-15, вечер):** вторая волна после rebuild-графа — composition-root:
+  +flag/fmt/sort/strings (cmd/bench CLI) и +mcp SDK (cmd/assistant-mcp); usecase: +os,
+  path/filepath (fixture-тест валидатора); adapter-primary: +sync, net/url (sessionLimiter,
+  url.Values в search-хендлере) и +prometheus (Observer в inference). Итог: arch check — 0.
 - **Статус:** Принят агентом в рамках цели «реализуй план»; к верификации владельца (правило arch-модели).
 
 ## 2026-12-15 (б) — AI-ассистент, корректировка: дефолт инференса self-hosted, T1 на looped-модели, векторы с первого дня
