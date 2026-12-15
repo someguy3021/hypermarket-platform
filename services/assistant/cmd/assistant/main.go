@@ -19,6 +19,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
 	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/primary/grpcapi"
+	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/cartgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/cataloggrpc"
 	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/inventorygrpc"
 	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/llmapi"
@@ -71,21 +72,51 @@ func run() error {
 	}
 	defer inventoryClient.Close()
 
+	// The cart tool writes into the session cart (chat session id == cart
+	// session id on the storefront); disabled when the flag is off.
+	var cartPort usecase.CartPort
+	if cfg.EnableCartTool {
+		cartClient, err := cartgrpc.New(cfg.CartAddr, cfg.UpstreamTimeout)
+		if err != nil {
+			return err
+		}
+		defer cartClient.Close()
+		cartPort = cartClient
+	}
+
 	// The LLM tier is optional: an empty ASSISTANT_INFERENCE_URL keeps the
 	// assistant on the T0 path only (search answers, no model).
 	var llm usecase.LLMClient
+	var reranker usecase.Reranker
 	if cfg.InferenceURL != "" {
 		llm, err = llmapi.New(ctx, cfg.InferenceURL, "hm.t1", cfg.LLMTimeout)
 		if err != nil {
 			return err
 		}
-		log.Info("llm tier enabled", "inference", cfg.InferenceURL, "alias", "hm.t1")
+		log.Info("llm tier enabled", "inference", cfg.InferenceURL, "aliases", "hm.t1/hm.t2/hm.judge")
+		if cfg.EnableRerank {
+			reranker = llmapi.NewRerankClient(cfg.InferenceURL, cfg.LLMTimeout)
+			log.Info("rerank stage enabled", "alias", "hm.rerank")
+		}
 	} else {
 		log.Info("inference URL not configured: assistant stays on the T0 path")
 	}
 
 	sessions := usecase.NewMemorySessions(cfg.SessionTTL, cfg.SessionMaxMessages)
-	svc := usecase.NewService(catalogClient, inventoryClient, llm, sessions, "hm.t1")
+	svc := usecase.NewService(usecase.Deps{
+		Catalog:   catalogClient,
+		Inventory: inventoryClient,
+		Cart:      cartPort,
+		LLM:       llm,
+		Sessions:  sessions,
+		Reranker:  reranker,
+	}, usecase.Options{
+		ModelAlias:        "hm.t1",
+		EnableCartTool:    cfg.EnableCartTool,
+		EnableRerank:      cfg.EnableRerank,
+		EnableInlineJudge: cfg.EnableInlineJudge,
+		MaxAgentRounds:    cfg.MaxAgentRounds,
+	})
 	assistantAPI := grpcapi.NewServer(svc, cfg.TurnTimeout, log)
 
 	return server.Run(ctx, server.Spec{

@@ -47,6 +47,9 @@ func NewServer(svc *gateway.Service, log *slog.Logger) *Server {
 func (s *Server) Routes(r chi.Router) {
 	r.Post("/v1/chat/completions", s.chatCompletions)
 	r.Post("/v1/embeddings", s.embeddings)
+	// Cohere-style rerank (llama.cpp --rerank / Qwen3-Reranker): query +
+	// documents in, indexed relevance scores out.
+	r.Post("/v1/rerank", s.rerank)
 	r.Get("/v1/models", s.models)
 }
 
@@ -63,6 +66,10 @@ func (s *Server) chatCompletions(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) embeddings(w http.ResponseWriter, r *http.Request) {
 	s.proxy(w, r, "/embeddings", false)
+}
+
+func (s *Server) rerank(w http.ResponseWriter, r *http.Request) {
+	s.proxy(w, r, "/rerank", false)
 }
 
 func (s *Server) models(w http.ResponseWriter, _ *http.Request) {

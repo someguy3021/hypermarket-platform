@@ -23,11 +23,10 @@ var searchMarkers = []string{
 	"ищу", "в продаже", "сколько стоит", "цена на",
 }
 
-// RouteTier resolves the requested tier. Explicit choices win (SMART is
-// served as STANDARD in phase 1 — reported via the resolved tier);
-// TIER_AUTO applies the heuristics: consultation-flavoured or ambiguous
-// messages go to the model (T1), obvious list-the-goods messages stay on
-// the fast T0 path.
+// RouteTier resolves the requested tier. Explicit choices win; TIER_AUTO
+// applies the heuristics: consultation-flavoured or ambiguous messages go
+// to the model (T1), obvious list-the-goods messages stay on the fast T0
+// path. The agentic T2 tier is explicit-only (it costs rounds and tokens).
 func RouteTier(requested assistant.Tier, message string) (resolved assistant.Tier, reason string) {
 	switch requested {
 	case assistant.TierFast:
@@ -35,8 +34,7 @@ func RouteTier(requested assistant.Tier, message string) (resolved assistant.Tie
 	case assistant.TierStandard:
 		return assistant.TierStandard, "explicit"
 	case assistant.TierSmart:
-		// Phase 1 has no agentic loop yet; T1 answers and the notice says so.
-		return assistant.TierStandard, "smart-in-phase-2"
+		return assistant.TierSmart, "explicit"
 	default:
 		if looksLikeSearch(message) {
 			return assistant.TierFast, "auto-search"

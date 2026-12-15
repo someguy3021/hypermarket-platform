@@ -28,6 +28,22 @@ type InventoryPort interface {
 	Stock(ctx context.Context, sku string) (*int32, error)
 }
 
+// CartPort abstracts the cart service's session cart (the add_to_cart tool,
+// phase-3 surface: the chat session id IS the cart session id on the
+// storefront).
+type CartPort interface {
+	// AddItem puts one sku+quantity into the session cart.
+	AddItem(ctx context.Context, sessionID, sku string, quantity int32) error
+}
+
+// Reranker is the optional second retrieval stage (phase-2 surface): the
+// adapter calls the inference gateway's /v1/rerank. Implementations must
+// degrade gracefully — rerank quality is a polish, never a hard dependency.
+type Reranker interface {
+	// Rerank returns one relevance score per title, in input order.
+	Rerank(ctx context.Context, query string, titles []string) ([]float64, error)
+}
+
 // LLMClient abstracts the chat-model runtime behind the inference gateway.
 // Implementations live in adapters (the Go one wraps the eino ChatModel);
 // the use case stays framework-free.

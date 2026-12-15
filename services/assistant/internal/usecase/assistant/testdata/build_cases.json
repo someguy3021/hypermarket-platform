@@ -1,0 +1,132 @@
+{
+  "$comment": "Shared PC-build validator contract: the Go implementation (services/assistant/internal/usecase/assistant/pcbuild.go) and the Python mirror (assistant-py/tests/test_validator.py) both run this fixture. Attributes use the assistant view.Value shape (kind: string|number|bool). expect_kinds: each listed kind must appear at least once; when expect_compatible is true no broken kind may appear.",
+  "cases": [
+    {
+      "name": "clean_am5_build",
+      "parts": {
+        "cpu":         {"sku": "HM-CPU-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "tdp_w": {"kind": "number", "number": 105}}},
+        "motherboard": {"sku": "HM-MB-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "ram_type": {"kind": "string", "string": "DDR5"}, "form_factor": {"kind": "string", "string": "ATX"}}},
+        "ram":         {"sku": "HM-RM-001", "attributes": {"ram_type": {"kind": "string", "string": "DDR5"}}},
+        "gpu":         {"sku": "HM-GPU-001", "attributes": {"tdp_w": {"kind": "number", "number": 180}, "length_mm": {"kind": "number", "number": 280}}},
+        "psu":         {"sku": "HM-PS-001", "attributes": {"psu_w": {"kind": "number", "number": 850}}},
+        "ssd":         {"sku": "HM-SS-001", "attributes": {"capacity_gb": {"kind": "number", "number": 1024}}},
+        "case":        {"sku": "HM-CS-001", "attributes": {"form_factor": {"kind": "string", "string": "ATX"}, "gpu_max_mm": {"kind": "number", "number": 360}}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": []
+    },
+    {
+      "name": "socket_mismatch",
+      "parts": {
+        "cpu":         {"sku": "HM-CPU-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "tdp_w": {"kind": "number", "number": 105}}},
+        "motherboard": {"sku": "HM-MB-003", "attributes": {"socket": {"kind": "string", "string": "LGA1700"}, "ram_type": {"kind": "string", "string": "DDR5"}, "form_factor": {"kind": "string", "string": "ATX"}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["incompatible"]
+    },
+    {
+      "name": "socket_missing_attrs",
+      "parts": {
+        "cpu":         {"sku": "HM-CPU-?", "attributes": {"tdp_w": {"kind": "number", "number": 65}}},
+        "motherboard": {"sku": "HM-MB-?", "attributes": {}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": ["warning"]
+    },
+    {
+      "name": "ram_type_mismatch",
+      "parts": {
+        "motherboard": {"sku": "HM-MB-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "ram_type": {"kind": "string", "string": "DDR5"}, "form_factor": {"kind": "string", "string": "ATX"}}},
+        "ram":         {"sku": "HM-RM-003", "attributes": {"ram_type": {"kind": "string", "string": "DDR4"}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["incompatible"]
+    },
+    {
+      "name": "psu_insufficient",
+      "parts": {
+        "cpu": {"sku": "HM-CPU-005", "attributes": {"socket": {"kind": "string", "string": "LGA1700"}, "tdp_w": {"kind": "number", "number": 125}}},
+        "gpu": {"sku": "HM-GPU-002", "attributes": {"tdp_w": {"kind": "number", "number": 285}, "length_mm": {"kind": "number", "number": 320}}},
+        "psu": {"sku": "HM-PS-003", "attributes": {"psu_w": {"kind": "number", "number": 450}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["insufficient"]
+    },
+    {
+      "name": "psu_tight_headroom",
+      "parts": {
+        "cpu": {"sku": "HM-CPU-005", "attributes": {"socket": {"kind": "string", "string": "LGA1700"}, "tdp_w": {"kind": "number", "number": 125}}},
+        "gpu": {"sku": "HM-GPU-002", "attributes": {"tdp_w": {"kind": "number", "number": 285}, "length_mm": {"kind": "number", "number": 320}}},
+        "psu": {"sku": "HM-PS-001", "attributes": {"psu_w": {"kind": "number", "number": 600}}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": ["warning"]
+    },
+    {
+      "name": "psu_wattage_missing",
+      "parts": {
+        "psu": {"sku": "HM-PS-?", "attributes": {}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": ["warning"]
+    },
+    {
+      "name": "gpu_too_long_for_case",
+      "parts": {
+        "gpu":  {"sku": "HM-GPU-002", "attributes": {"tdp_w": {"kind": "number", "number": 285}, "length_mm": {"kind": "number", "number": 320}}},
+        "case": {"sku": "HM-CS-002", "attributes": {"form_factor": {"kind": "string", "string": "mATX"}, "gpu_max_mm": {"kind": "number", "number": 280}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["incompatible"]
+    },
+    {
+      "name": "gpu_length_attrs_missing",
+      "parts": {
+        "gpu":  {"sku": "HM-GPU-?", "attributes": {}},
+        "case": {"sku": "HM-CS-?", "attributes": {}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": ["warning"]
+    },
+    {
+      "name": "atx_board_in_matx_case",
+      "parts": {
+        "motherboard": {"sku": "HM-MB-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "ram_type": {"kind": "string", "string": "DDR5"}, "form_factor": {"kind": "string", "string": "ATX"}}},
+        "case":        {"sku": "HM-CS-002", "attributes": {"form_factor": {"kind": "string", "string": "mATX"}, "gpu_max_mm": {"kind": "number", "number": 280}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["incompatible"]
+    },
+    {
+      "name": "matx_board_in_atx_case_fits",
+      "parts": {
+        "motherboard": {"sku": "HM-MB-002", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "ram_type": {"kind": "string", "string": "DDR5"}, "form_factor": {"kind": "string", "string": "mATX"}}},
+        "case":        {"sku": "HM-CS-001", "attributes": {"form_factor": {"kind": "string", "string": "ATX"}, "gpu_max_mm": {"kind": "number", "number": 360}}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": []
+    },
+    {
+      "name": "missing_core_roles",
+      "parts": {
+        "cpu": {"sku": "HM-CPU-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "tdp_w": {"kind": "number", "number": 105}}},
+        "gpu": {"sku": "HM-GPU-001", "attributes": {"tdp_w": {"kind": "number", "number": 180}, "length_mm": {"kind": "number", "number": 280}}}
+      },
+      "expect_compatible": true,
+      "expect_kinds": ["missing"]
+    },
+    {
+      "name": "everything_wrong",
+      "parts": {
+        "cpu":         {"sku": "HM-CPU-001", "attributes": {"socket": {"kind": "string", "string": "AM5"}, "tdp_w": {"kind": "number", "number": 105}}},
+        "motherboard": {"sku": "HM-MB-004", "attributes": {"socket": {"kind": "string", "string": "LGA1700"}, "ram_type": {"kind": "string", "string": "DDR4"}, "form_factor": {"kind": "string", "string": "mATX"}}},
+        "ram":         {"sku": "HM-RM-001", "attributes": {"ram_type": {"kind": "string", "string": "DDR5"}}},
+        "gpu":         {"sku": "HM-GPU-002", "attributes": {"tdp_w": {"kind": "number", "number": 285}, "length_mm": {"kind": "number", "number": 320}}},
+        "psu":         {"sku": "HM-PS-003", "attributes": {"psu_w": {"kind": "number", "number": 450}}},
+        "case":        {"sku": "HM-CS-003", "attributes": {"form_factor": {"kind": "string", "string": "Mini-ITX"}, "gpu_max_mm": {"kind": "number", "number": 210}}}
+      },
+      "expect_compatible": false,
+      "expect_kinds": ["incompatible", "insufficient"]
+    }
+  ]
+}

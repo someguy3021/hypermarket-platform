@@ -47,7 +47,8 @@ func (u *upstreamStub) handler() http.Handler {
 		w.WriteHeader(u.chatStatus)
 		fmt.Fprint(w, u.chatBody)
 	})
-	mux.HandleFunc("POST /embeddings", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("POST /embeddings", func(w http.ResponseWriter, r *http.Request) {
+		_ = r
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprint(w, u.embedBody)
@@ -221,5 +222,43 @@ func TestModelsList(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("models: status %d", resp.StatusCode)
+	}
+}
+
+func TestRerankProxy(t *testing.T) {
+	var seenModel string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Model string `json:"model"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&payload)
+		seenModel = payload.Model
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"results":[{"index":1,"relevance_score":0.9},{"index":0,"relevance_score":0.2}]}`)
+	}))
+	t.Cleanup(upstream.Close)
+
+	routing, err := gateway.ParseRouting(
+		`{"stub":{"base_url":"`+upstream.URL+`"}}`,
+		`{"hm.rerank":{"upstream":"stub","model":"qwen3-reranker-0.6b"}}`)
+	if err != nil {
+		t.Fatalf("routing: %v", err)
+	}
+	svc := gateway.NewService(routing, 5*time.Second, slog.Default(), NewPromObserver())
+	router := chi.NewRouter()
+	NewServer(svc, slog.Default()).Routes(router)
+	ts := httptest.NewServer(router)
+	t.Cleanup(ts.Close)
+
+	resp, body := postJSON(t, ts.URL+"/v1/rerank",
+		`{"model":"hm.rerank","query":"коврики для ванны","documents":["коврик йоги","коврик ванной"]}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d: %s", resp.StatusCode, body)
+	}
+	if seenModel != "qwen3-reranker-0.6b" {
+		t.Fatalf("model not substituted: %q", seenModel)
+	}
+	if !strings.Contains(body, `"relevance_score":0.9`) {
+		t.Fatalf("scores not relayed: %s", body)
 	}
 }

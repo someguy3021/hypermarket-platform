@@ -16,6 +16,16 @@ type Config struct {
 	InferenceURL  string `env:"ASSISTANT_INFERENCE_URL" envDefault:"http://localhost:8091"`
 	CatalogAddr   string `env:"ASSISTANT_CATALOG_ADDR" envDefault:"localhost:50051"`
 	InventoryAddr string `env:"ASSISTANT_INVENTORY_ADDR" envDefault:"localhost:50052"`
+	CartAddr      string `env:"ASSISTANT_CART_ADDR" envDefault:"localhost:50055"`
+
+	// Phase-2/3 surfaces (flags): cart writer tool, the rerank stage and
+	// the answer-level inline judge. Rerank and judge stay off by default —
+	// they are polish layers enabled per environment.
+	EnableCartTool    bool `env:"ASSISTANT_ENABLE_CART_TOOL" envDefault:"true"`
+	EnableRerank      bool `env:"ASSISTANT_ENABLE_RERANK" envDefault:"false"`
+	EnableInlineJudge bool `env:"ASSISTANT_ENABLE_INLINE_JUDGE" envDefault:"false"`
+	// MaxAgentRounds caps the T2 tool loop.
+	MaxAgentRounds int `env:"ASSISTANT_MAX_AGENT_ROUNDS" envDefault:"6"`
 
 	// Ceiling for one downstream catalog/inventory call.
 	UpstreamTimeout time.Duration `env:"ASSISTANT_UPSTREAM_TIMEOUT" envDefault:"3s"`
