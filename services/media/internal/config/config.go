@@ -8,7 +8,7 @@ import (
 type Config struct {
 	config.Base
 
-	HTTPAddr string `env:"HTTP_ADDR" envDefault:":8091"`
+	HTTPAddr string `env:"HTTP_ADDR" envDefault:":8093"` // 8091 belongs to inference
 	// Local storage directory (volume-backed in compose/k8s).
 	StorageDir string `env:"MEDIA_DIR" envDefault:"./data/media"`
 }

@@ -257,6 +257,18 @@
       "restart": "unless-stopped"
     },
     {
+      "id": "media",
+      "image": "hm-media:dev",
+      "ports": [
+        {
+          "container": 8093,
+          "host": 8093
+        }
+      ],
+      "dependsOn": [],
+      "restart": "unless-stopped"
+    },
+    {
       "id": "inference",
       "image": "hm-inference:dev",
       "ports": [

@@ -22,13 +22,19 @@ import (
 type fakePort struct {
 	page viewcatalog.Page
 	err  error
+	// call counters: the q/category_id switch must route to Search, never
+	// to ListProducts, and plain browsing the other way round.
+	listCalls   int
+	searchCalls int
 }
 
 func (f *fakePort) ListProducts(_ context.Context, _ viewcatalog.Query) (viewcatalog.Page, error) {
+	f.listCalls++
 	return f.page, f.err
 }
 
 func (f *fakePort) Search(_ context.Context, _ viewcatalog.SearchQuery) (viewcatalog.SearchPage, error) {
+	f.searchCalls++
 	if f.err != nil {
 		return viewcatalog.SearchPage{}, f.err
 	}
@@ -84,6 +90,63 @@ func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewchec
 		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
 		nil, nil, nil, AssistantConfig{}, log)(r)
 	return r
+}
+
+// The q/category_id switch (stage E4) must route a faceted query to Search
+// and plain browsing to the keyset List — checked both ways via call counters.
+func TestQuerySwitchRoutesBetweenSearchAndList(t *testing.T) {
+	t.Parallel()
+
+	port := &fakePort{page: viewcatalog.Page{Items: []view.Product{sampleProduct()}}}
+	srv := httptest.NewServer(newTestRouter(t, port, &fakeCheckoutPort{order: sampleOrder()}))
+	defer srv.Close()
+
+	// A RU text query hits the hybrid search: the response carries total.
+	resp, err := http.Get(srv.URL + "/api/v1/products?q=%D0%BA%D0%BE%D0%B2%D1%80%D0%B8%D0%BA&limit=10")
+	if err != nil {
+		t.Fatalf("GET search: %v", err)
+	}
+	defer resp.Body.Close()
+	var searchOut searchResponse
+	if err := json.NewDecoder(resp.Body).Decode(&searchOut); err != nil {
+		t.Fatalf("decode search: %v", err)
+	}
+	if searchOut.Total != 1 || len(searchOut.Items) != 1 || searchOut.Degraded {
+		t.Fatalf("unexpected search body: %+v", searchOut)
+	}
+	if port.searchCalls != 1 || port.listCalls != 0 {
+		t.Fatalf("search routing: searchCalls=%d listCalls=%d", port.searchCalls, port.listCalls)
+	}
+
+	// category_id switches too.
+	resp2, err := http.Get(srv.URL + "/api/v1/products?category_id=cat-1")
+	if err != nil {
+		t.Fatalf("GET category: %v", err)
+	}
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("category status %d", resp2.StatusCode)
+	}
+	if port.searchCalls != 2 {
+		t.Fatalf("category must route to search, searchCalls=%d", port.searchCalls)
+	}
+
+	// No query params: plain browsing, Search untouched.
+	resp3, err := http.Get(srv.URL + "/api/v1/products")
+	if err != nil {
+		t.Fatalf("GET list: %v", err)
+	}
+	defer resp3.Body.Close()
+	var listOut listResponse
+	if err := json.NewDecoder(resp3.Body).Decode(&listOut); err != nil {
+		t.Fatalf("decode list: %v", err)
+	}
+	if len(listOut.Items) != 1 {
+		t.Fatalf("unexpected list body: %+v", listOut)
+	}
+	if port.listCalls != 1 || port.searchCalls != 2 {
+		t.Fatalf("list routing: searchCalls=%d listCalls=%d", port.searchCalls, port.listCalls)
+	}
 }
 
 func TestListReturnsItems(t *testing.T) {

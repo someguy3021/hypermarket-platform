@@ -727,8 +727,11 @@ services:
       SERVICE_NAME: hm-media
       LOG_LEVEL: info
       MEDIA_DIR: /data
+      HTTP_ADDR: ":8093"
     ports:
-      - "8091:8091"
+      - "8093:8093" # 8091 belongs to inference (was a hard conflict: two
+      # services published the same host port, whichever started second
+      # died with "port is already allocated")
     volumes:
       - mediadata:/data
     restart: unless-stopped

@@ -1,6 +1,6 @@
 # Деплой-топология (фича 18) — GENERATED из deploy.model.json
 
-> **Статус:** генерируемая проекция deploy.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-11
+> **Статус:** генерируемая проекция deploy.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-15
 
 > **Суть:** карта сервисов/маршрутов/ресурсов деплоя — правится через модель (deploy.model.json), не руками.
 
@@ -10,7 +10,7 @@
 
 | Сервис | Образ | Порты (host) | Зависится от | Ресурсы | Healthcheck | Restart |
 |---|---|---|---|---|---|---|
-| postgres | postgres:17-alpine | 5433 | — | — | ✓ | unless-stopped |
+| postgres | pgvector/pgvector:pg17 | 5433 | — | — | ✓ | unless-stopped |
 | kafka | apache/kafka:3.9.0 | 9092 | — | — | ✓ | unless-stopped |
 | jaeger | jaegertracing/all-in-one:1.62.0 | 4317, 16686 | — | — | ✓ | unless-stopped |
 | prometheus | prom/prometheus:v2.54.1 | 9090 | — | — | ✓ | unless-stopped |
@@ -23,9 +23,15 @@
 | cart | hm-cart:dev | 50055, 8085 | — | redis-cart | ✓ | unless-stopped |
 | notifications | hm-notifications:dev | 50054, 8084 | postgres | db-notifications | ✓ | unless-stopped |
 | analytics | hm-analytics:dev | 50060, 8092 | postgres | db-analytics | ✓ | unless-stopped |
+| media | hm-media:dev | 8093 | — | — | — | unless-stopped |
+| inference | hm-inference:dev | 8091 | — | — | ✓ | unless-stopped |
+| serving-t1 | ghcr.io/ggml-org/llama.cpp:server-cuda | 18080 | — | — | — | unless-stopped |
+| serving-t2 | vllm/vllm-openai:latest | 18001 | — | — | — | unless-stopped |
+| assistant-py | hm-assistant-py:dev | 50062 | catalog, inference | — | ✓ | unless-stopped |
+| assistant | hm-assistant:dev | 50061, 8090 | catalog, inventory, inference | — | ✓ | unless-stopped |
 | auth | hm-auth:dev | 50056, 8086 | postgres | db-auth | ✓ | unless-stopped |
 | admin | hm-admin:dev | 50059, 8089 | checkout, inventory, notifications | — | ✓ | unless-stopped |
-| gateway | hm-gateway:dev | 8080 | catalog, checkout, cart, auth, admin | — | ✓ | unless-stopped |
+| gateway | hm-gateway:dev | 8080 | catalog, checkout, cart, auth, admin, assistant | — | ✓ | unless-stopped |
 | storefront | hm-storefront:dev | 3000 | gateway | — | ✓ | unless-stopped |
 | redis | redis:7-alpine | 6379 | — | — | ✓ | unless-stopped |
 | redpanda | docker.redpanda.com/redpandadata/redpanda:v24.2.7 | 9092 | postgres | — | ✓ | unless-stopped |
