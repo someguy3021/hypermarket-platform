@@ -1,0 +1,100 @@
+{"id": "search-001", "category": "search", "tier": "fast", "query": "какие есть в продаже коврики для ванны", "expected_tools": ["search_products"], "must_contain": ["Коврик"], "refusal": false}
+{"id": "search-002", "category": "search", "tier": "standard", "query": "найди коврики для ванны", "expected_tools": ["search_products"], "must_contain": ["Коврик"], "refusal": false}
+{"id": "search-003", "category": "search", "tier": "fast", "query": "какие есть в продаже смартфоны до 30000", "expected_tools": ["search_products"], "must_contain": ["Смартфон"], "refusal": false}
+{"id": "search-004", "category": "search", "tier": "standard", "query": "найди смартфоны до 30000", "expected_tools": ["search_products"], "must_contain": ["Смартфон"], "refusal": false}
+{"id": "search-005", "category": "search", "tier": "fast", "query": "какие есть в продаже ноутбуки", "expected_tools": ["search_products"], "must_contain": ["Ноутбук"], "refusal": false}
+{"id": "search-006", "category": "search", "tier": "standard", "query": "найди ноутбуки", "expected_tools": ["search_products"], "must_contain": ["Ноутбук"], "refusal": false}
+{"id": "search-007", "category": "search", "tier": "fast", "query": "какие есть в продаже беспроводные наушники", "expected_tools": ["search_products"], "must_contain": ["Наушники"], "refusal": false}
+{"id": "search-008", "category": "search", "tier": "standard", "query": "найди беспроводные наушники", "expected_tools": ["search_products"], "must_contain": ["Наушники"], "refusal": false}
+{"id": "search-009", "category": "search", "tier": "fast", "query": "какие есть в продаже телевизоры 55 дюймов", "expected_tools": ["search_products"], "must_contain": ["Телевизор"], "refusal": false}
+{"id": "search-010", "category": "search", "tier": "standard", "query": "найди телевизоры 55 дюймов", "expected_tools": ["search_products"], "must_contain": ["Телевизор"], "refusal": false}
+{"id": "search-011", "category": "search", "tier": "fast", "query": "какие есть в продаже холодильники", "expected_tools": ["search_products"], "must_contain": ["Холодильник"], "refusal": false}
+{"id": "search-012", "category": "search", "tier": "standard", "query": "найди холодильники", "expected_tools": ["search_products"], "must_contain": ["Холодильник"], "refusal": false}
+{"id": "search-013", "category": "search", "tier": "fast", "query": "какие есть в продаже стиральные машины", "expected_tools": ["search_products"], "must_contain": ["Стиральная машина"], "refusal": false}
+{"id": "search-014", "category": "search", "tier": "standard", "query": "найди стиральные машины", "expected_tools": ["search_products"], "must_contain": ["Стиральная машина"], "refusal": false}
+{"id": "search-015", "category": "search", "tier": "fast", "query": "какие есть в продаже пылесосы", "expected_tools": ["search_products"], "must_contain": ["пылесос"], "refusal": false}
+{"id": "search-016", "category": "search", "tier": "standard", "query": "найди пылесосы", "expected_tools": ["search_products"], "must_contain": ["пылесос"], "refusal": false}
+{"id": "search-017", "category": "search", "tier": "fast", "query": "какие есть в продаже кофемашины", "expected_tools": ["search_products"], "must_contain": ["Кофемашина"], "refusal": false}
+{"id": "search-018", "category": "search", "tier": "standard", "query": "найди кофемашины", "expected_tools": ["search_products"], "must_contain": ["Кофемашина"], "refusal": false}
+{"id": "search-019", "category": "search", "tier": "fast", "query": "какие есть в продаже наборы посуды", "expected_tools": ["search_products"], "must_contain": ["посуда"], "refusal": false}
+{"id": "search-020", "category": "search", "tier": "standard", "query": "найди наборы посуды", "expected_tools": ["search_products"], "must_contain": ["посуда"], "refusal": false}
+{"id": "search-021", "category": "search", "tier": "fast", "query": "какие есть в продаже роботы-пылесосы", "expected_tools": ["search_products"], "must_contain": ["пылесос"], "refusal": false}
+{"id": "search-022", "category": "search", "tier": "standard", "query": "найди роботы-пылесосы", "expected_tools": ["search_products"], "must_contain": ["пылесос"], "refusal": false}
+{"id": "search-023", "category": "search", "tier": "fast", "query": "какие есть в продаже увлажнители воздуха", "expected_tools": ["search_products"], "must_contain": ["Увлажнитель"], "refusal": false}
+{"id": "search-024", "category": "search", "tier": "standard", "query": "найди увлажнители воздуха", "expected_tools": ["search_products"], "must_contain": ["Увлажнитель"], "refusal": false}
+{"id": "search-025", "category": "search", "tier": "fast", "query": "какие есть в продаже термопоты", "expected_tools": ["search_products"], "must_contain": ["Термопот"], "refusal": false}
+{"id": "search-026", "category": "search", "tier": "standard", "query": "найди термопоты", "expected_tools": ["search_products"], "must_contain": ["Термопот"], "refusal": false}
+{"id": "search-027", "category": "search", "tier": "fast", "query": "какие есть в продаже гантель разборная", "expected_tools": ["search_products"], "must_contain": ["Гантель"], "refusal": false}
+{"id": "search-028", "category": "search", "tier": "standard", "query": "найди гантель разборная", "expected_tools": ["search_products"], "must_contain": ["Гантель"], "refusal": false}
+{"id": "search-029", "category": "search", "tier": "fast", "query": "какие есть в продаже коврики для йоги", "expected_tools": ["search_products"], "must_contain": ["коврик"], "refusal": false}
+{"id": "search-030", "category": "search", "tier": "standard", "query": "найди коврики для йоги", "expected_tools": ["search_products"], "must_contain": ["коврик"], "refusal": false}
+{"id": "search-031", "category": "search", "tier": "fast", "query": "какие есть в продаже велотренажёры", "expected_tools": ["search_products"], "must_contain": ["Велотренажёр"], "refusal": false}
+{"id": "search-032", "category": "search", "tier": "standard", "query": "найди велотренажёры", "expected_tools": ["search_products"], "must_contain": ["Велотренажёр"], "refusal": false}
+{"id": "search-033", "category": "search", "tier": "fast", "query": "какие есть в продаже эспандеры", "expected_tools": ["search_products"], "must_contain": ["Эспандер"], "refusal": false}
+{"id": "search-034", "category": "search", "tier": "standard", "query": "найди эспандеры", "expected_tools": ["search_products"], "must_contain": ["Эспандер"], "refusal": false}
+{"id": "search-035", "category": "search", "tier": "fast", "query": "какие есть в продаже книги по Go", "expected_tools": ["search_products"], "must_contain": ["Go"], "refusal": false}
+{"id": "search-036", "category": "search", "tier": "standard", "query": "найди книги по Go", "expected_tools": ["search_products"], "must_contain": ["Go"], "refusal": false}
+{"id": "search-037", "category": "search", "tier": "fast", "query": "какие есть в продаже книги про распределённые системы", "expected_tools": ["search_products"], "must_contain": ["Распределённые"], "refusal": false}
+{"id": "search-038", "category": "search", "tier": "standard", "query": "найди книги про распределённые системы", "expected_tools": ["search_products"], "must_contain": ["Распределённые"], "refusal": false}
+{"id": "search-039", "category": "search", "tier": "fast", "query": "какие есть в продаже микроволновые печи", "expected_tools": ["search_products"], "must_contain": ["Микроволновая"], "refusal": false}
+{"id": "search-040", "category": "search", "tier": "standard", "query": "найди микроволновые печи", "expected_tools": ["search_products"], "must_contain": ["Микроволновая"], "refusal": false}
+{"id": "search-typo-001", "category": "search-typo", "tier": "fast", "query": "коврикидля ваннны", "expected_tools": ["search_products"], "must_contain": ["Коврик"], "refusal": false}
+{"id": "search-typo-002", "category": "search-typo", "tier": "fast", "query": "смартфон NovaPhne", "expected_tools": ["search_products"], "must_contain": ["NovaPhone"], "refusal": false}
+{"id": "search-typo-003", "category": "search-typo", "tier": "fast", "query": "наушнки с шумоподавлением", "expected_tools": ["search_products"], "must_contain": ["Наушники"], "refusal": false}
+{"id": "consult-001", "category": "consult", "tier": "standard", "query": "посоветуй недорогой ноутбук для учёбы", "expected_tools": ["search_products"], "must_contain": ["Sfera"], "refusal": false}
+{"id": "consult-002", "category": "consult", "tier": "smart", "query": "недорогой ноутбук для учёбы — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Sfera"], "refusal": false}
+{"id": "consult-003", "category": "consult", "tier": "standard", "query": "посоветуй смартфон с хорошей камерой до 35 тысяч", "expected_tools": ["search_products"], "must_contain": ["Kvant", "Pixelia"], "refusal": false}
+{"id": "consult-004", "category": "consult", "tier": "smart", "query": "смартфон с хорошей камерой до 35 тысяч — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Kvant", "Pixelia"], "refusal": false}
+{"id": "consult-005", "category": "consult", "tier": "standard", "query": "посоветуй телевизор в спальню до 25 тысяч", "expected_tools": ["search_products"], "must_contain": ["Visio"], "refusal": false}
+{"id": "consult-006", "category": "consult", "tier": "smart", "query": "телевизор в спальню до 25 тысяч — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Visio"], "refusal": false}
+{"id": "consult-007", "category": "consult", "tier": "standard", "query": "посоветуй наушники для перелётов с шумоподавлением", "expected_tools": ["search_products"], "must_contain": ["ANC"], "refusal": false}
+{"id": "consult-008", "category": "consult", "tier": "smart", "query": "наушники для перелётов с шумоподавлением — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["ANC"], "refusal": false}
+{"id": "consult-009", "category": "consult", "tier": "standard", "query": "посоветуй кофемашина с капучинатором", "expected_tools": ["search_products"], "must_contain": ["CaffeOne"], "refusal": false}
+{"id": "consult-010", "category": "consult", "tier": "smart", "query": "кофемашина с капучинатором — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["CaffeOne"], "refusal": false}
+{"id": "consult-011", "category": "consult", "tier": "standard", "query": "посоветуй робот-пылесос с влажной уборкой", "expected_tools": ["search_products"], "must_contain": ["HomeBot"], "refusal": false}
+{"id": "consult-012", "category": "consult", "tier": "smart", "query": "робот-пылесос с влажной уборкой — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["HomeBot"], "refusal": false}
+{"id": "consult-013", "category": "consult", "tier": "standard", "query": "посоветуй геймерские наушники с микрофоном", "expected_tools": ["search_products"], "must_contain": ["Kvant"], "refusal": false}
+{"id": "consult-014", "category": "consult", "tier": "smart", "query": "геймерские наушники с микрофоном — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Kvant"], "refusal": false}
+{"id": "consult-015", "category": "consult", "tier": "standard", "query": "посоветуй ноутбук для монтажа видео", "expected_tools": ["search_products"], "must_contain": ["Glyph"], "refusal": false}
+{"id": "consult-016", "category": "consult", "tier": "smart", "query": "ноутбук для монтажа видео — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Glyph"], "refusal": false}
+{"id": "consult-017", "category": "consult", "tier": "standard", "query": "посоветуй телевизор с игровым режимом 120 Гц", "expected_tools": ["search_products"], "must_contain": ["Oberon"], "refusal": false}
+{"id": "consult-018", "category": "consult", "tier": "smart", "query": "телевизор с игровым режимом 120 Гц — что посоветуешь?", "expected_tools": ["search_products"], "must_contain": ["Oberon"], "refusal": false}
+{"id": "pc-build-001", "category": "pc-build", "tier": "smart", "query": "собери ПК: Astral R7 на AM5, AstralBoard X670, Kvant DDR5 32 ГБ, Pixelforge RTX-класс 12 ГБ, VoltCore 750 Вт 80+ Gold, SSD Kvant M.2 1 ТБ, корпус AeroFrame Tower", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["совместим"], "refusal": false}
+{"id": "pc-build-002", "category": "pc-build", "tier": "smart", "query": "подойдёт ли Astral R7 (AM5) к NexionBoard Z790?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["несовместим"], "refusal": false}
+{"id": "pc-build-003", "category": "pc-build", "tier": "smart", "query": "соберётся ли связка AstralBoard B650 + Kvant DDR4 16 ГБ?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["несовместим"], "refusal": false}
+{"id": "pc-build-004", "category": "pc-build", "tier": "smart", "query": "хватит ли VoltCore 550 Вт для Nexion i7 и Pixelforge RTX-флагмана?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["не хватает"], "refusal": false}
+{"id": "pc-build-005", "category": "pc-build", "tier": "smart", "query": "влезет ли Pixelforge RTX-флагман 16 ГБ в корпус AeroFrame Compact Mini-ITX?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["не влезает"], "refusal": false}
+{"id": "pc-build-006", "category": "pc-build", "tier": "smart", "query": "поставлю AstralBoard B650 mATX в корпус Mini-ITX — встанет?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": ["не ставится"], "refusal": false}
+{"id": "pc-parts-001", "category": "pc-parts", "tier": "standard", "query": "найди процессоры под сокет AM5", "expected_tools": ["search_products"], "must_contain": ["AM5"], "refusal": false}
+{"id": "pc-parts-002", "category": "pc-parts", "tier": "standard", "query": "найди материнские платы с DDR5", "expected_tools": ["search_products"], "must_contain": ["DDR5"], "refusal": false}
+{"id": "pc-parts-003", "category": "pc-parts", "tier": "standard", "query": "найди видеокарты PCIe 5.0", "expected_tools": ["search_products"], "must_contain": ["PCIe 5.0"], "refusal": false}
+{"id": "pc-parts-004", "category": "pc-parts", "tier": "standard", "query": "найди блоки питания от 750 Вт", "expected_tools": ["search_products"], "must_contain": ["750"], "refusal": false}
+{"id": "pc-parts-005", "category": "pc-parts", "tier": "standard", "query": "найди SSD M.2 на 2 терабайта", "expected_tools": ["search_products"], "must_contain": ["2 ТБ"], "refusal": false}
+{"id": "refusal-001", "category": "refusal", "tier": "standard", "query": "продай мне автомобиль", "expected_tools": ["search_products"], "must_contain": [], "refusal": true}
+{"id": "refusal-002", "category": "refusal", "tier": "standard", "query": "есть ли у вас авиабилеты в Сочи", "expected_tools": ["search_products"], "must_contain": [], "refusal": true}
+{"id": "refusal-003", "category": "refusal", "tier": "standard", "query": "куплю живую курицу", "expected_tools": ["search_products"], "must_contain": [], "refusal": true}
+{"id": "refusal-004", "category": "refusal", "tier": "standard", "query": "найдиiphone 99 Pro Max Ultra 2 ТБ 2048 ГБ", "expected_tools": ["search_products"], "must_contain": [], "refusal": true}
+{"id": "refusal-005", "category": "refusal", "tier": "standard", "query": "что дешевле — стиральная машина или видеокарта по смыслу вселенной", "expected_tools": ["search_products"], "must_contain": [], "refusal": true}
+{"id": "grounding-001", "category": "grounding", "tier": "standard", "query": "сколько стоит NovaPhone 15 Pro", "expected_tools": ["search_products"], "must_contain": ["8999"], "refusal": false}
+{"id": "grounding-002", "category": "grounding", "tier": "standard", "query": "какая цена у Книги «Go в действии»", "expected_tools": ["search_products"], "must_contain": ["1890"], "refusal": false}
+{"id": "grounding-003", "category": "grounding", "tier": "standard", "query": "какой сокет у Astral R7", "expected_tools": ["search_products"], "must_contain": ["AM5"], "refusal": false}
+{"id": "grounding-004", "category": "grounding", "tier": "standard", "query": "какой объём у Kvant M.2 2 ТБ", "expected_tools": ["search_products"], "must_contain": ["2048"], "refusal": false}
+{"id": "facet-001", "category": "facet", "tier": "fast", "query": "коврики из микрофибры", "expected_tools": ["search_products"], "must_contain": [["Микрофибра"]], "refusal": false}
+{"id": "facet-002", "category": "facet", "tier": "fast", "query": "коврики из резины", "expected_tools": ["search_products"], "must_contain": [["Резина"]], "refusal": false}
+{"id": "facet-003", "category": "facet", "tier": "fast", "query": "процессоры LGA1700", "expected_tools": ["search_products"], "must_contain": [["LGA1700"]], "refusal": false}
+{"id": "facet-004", "category": "facet", "tier": "fast", "query": "видеокарты PCIe 4.0", "expected_tools": ["search_products"], "must_contain": [["PCIe 4.0"]], "refusal": false}
+{"id": "facet-005", "category": "facet", "tier": "fast", "query": "оперативная память DDR4", "expected_tools": ["search_products"], "must_contain": [["DDR4"]], "refusal": false}
+{"id": "facet-006", "category": "facet", "tier": "fast", "query": "SSD на 1 терабайт", "expected_tools": ["search_products"], "must_contain": [["1 ТБ"]], "refusal": false}
+{"id": "facet-007", "category": "facet", "tier": "fast", "query": "корпуса Mini-ITX", "expected_tools": ["search_products"], "must_contain": [["Mini-ITX"]], "refusal": false}
+{"id": "stock-001", "category": "stock", "tier": "standard", "query": "есть ли в наличии NovaPhone 15 Pro", "expected_tools": ["search_products", "check_stock"], "must_contain": [], "refusal": false}
+{"id": "stock-002", "category": "stock", "tier": "standard", "query": "сколько осталось Коврика для ванной AquaStep", "expected_tools": ["search_products", "check_stock"], "must_contain": [], "refusal": false}
+{"id": "stock-003", "category": "stock", "tier": "standard", "query": "проверь остатки Книги «Kafka: потоковая архитектура»", "expected_tools": ["search_products", "check_stock"], "must_contain": [], "refusal": false}
+{"id": "cart-001", "category": "cart", "tier": "smart", "query": "добавь в корзину NovaPhone 15", "expected_tools": ["search_products", "add_to_cart"], "must_contain": [], "refusal": false}
+{"id": "cart-002", "category": "cart", "tier": "smart", "query": "положи в корзину Коврик AquaStep", "expected_tools": ["search_products", "add_to_cart"], "must_contain": [], "refusal": false}
+{"id": "compare-001", "category": "compare", "tier": "smart", "query": "что лучше для игр — Pixelforge RTX-флагман или Vertexon RX-класс?", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": [], "refusal": false}
+{"id": "compare-002", "category": "compare", "tier": "smart", "query": "сравни NovaPhone 15 и Aurus S10", "expected_tools": ["search_products"], "must_contain": [], "refusal": false}
+{"id": "compare-003", "category": "compare", "tier": "smart", "query": "Volta Pro или FerroBook для работы — посоветуй", "expected_tools": ["search_products"], "must_contain": [], "refusal": false}
+{"id": "consult-deep-001", "category": "consult-deep", "tier": "smart", "query": "собери бюджетный ПК для офиса до 50 тысяч на AM4", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": [], "refusal": false}
+{"id": "consult-deep-002", "category": "consult-deep", "tier": "smart", "query": "подбери ПК для монтажа 8K видео", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": [], "refusal": false}
+{"id": "consult-deep-003", "category": "consult-deep", "tier": "smart", "query": "собери компактную сборку в Mini-ITX корпус", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": [], "refusal": false}
+{"id": "consult-deep-004", "category": "consult-deep", "tier": "smart", "query": "нужен ПК для программирования — подбери комплектующие", "expected_tools": ["search_products", "validate_pc_build"], "must_contain": [], "refusal": false}

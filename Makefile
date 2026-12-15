@@ -7,7 +7,7 @@ MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/payments services/reviews services/admin services/media services/analytics \
 	services/inference services/assistant
 
-.PHONY: proto tidy build vet test coverage arch compose-up compose-down smoke load load-rw
+.PHONY: proto tidy build vet test coverage arch eval compose-up compose-down smoke load load-rw
 
 ## proto — regenerate Go code from proto contracts and lint them
 proto:
@@ -39,6 +39,15 @@ coverage:
 	{ head -1 covtmp/$$(ls covtmp | head -1); for f in covtmp/*.out; do grep -v "^mode:" $$f; done; } > coverage.out
 	rm -rf covtmp
 	D:/()Store/_tools/devst/devst.exe coverage --report coverage.out
+
+## eval — golden-set regression suite against a live assistant (roadmap E6).
+## Needs the stack up: make compose-up && make smoke first.
+##   make eval                              # judge off
+##   make eval EVAL_INFERENCE_URL=http://localhost:8091   # judge on
+EVAL_ADDR ?= localhost:50061
+EVAL_INFERENCE_URL ?=
+eval:
+	cd services/assistant && go run ./cmd/eval
 
 ## arch — enforce Clean Architecture boundaries (devst graph, [edge] rules)
 arch:
