@@ -1,6 +1,7 @@
 // Command assistant is the composition root of the storefront's chat
-// consultant (roadmap stage E3 wires the hm.assistant.v1 surface and the
-// Eino graph; the skeleton hosts the shared runtime until then).
+// consultant (roadmap stage E3): the Eino-backed LLM adapter points at the
+// inference gateway, catalog/inventory adapters serve the tools, and the
+// hm.assistant.v1 surface streams turns to the gateway's SSE endpoint.
 package main
 
 import (
@@ -11,10 +12,18 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/grpc"
+
+	assistantv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/assistant/v1"
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
+	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/primary/grpcapi"
+	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/cataloggrpc"
+	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/inventorygrpc"
+	"github.com/someguy3021/hypermarket-platform/services/assistant/internal/adapter/secondary/llmapi"
 	assistantcfg "github.com/someguy3021/hypermarket-platform/services/assistant/internal/config"
+	usecase "github.com/someguy3021/hypermarket-platform/services/assistant/internal/usecase/assistant"
 )
 
 func main() {
@@ -50,11 +59,44 @@ func run() error {
 		}
 	}()
 
+	catalogClient, err := cataloggrpc.New(cfg.CatalogAddr, cfg.UpstreamTimeout)
+	if err != nil {
+		return err
+	}
+	defer catalogClient.Close()
+
+	inventoryClient, err := inventorygrpc.New(cfg.InventoryAddr, cfg.UpstreamTimeout)
+	if err != nil {
+		return err
+	}
+	defer inventoryClient.Close()
+
+	// The LLM tier is optional: an empty ASSISTANT_INFERENCE_URL keeps the
+	// assistant on the T0 path only (search answers, no model).
+	var llm usecase.LLMClient
+	if cfg.InferenceURL != "" {
+		llm, err = llmapi.New(ctx, cfg.InferenceURL, "hm.t1", cfg.LLMTimeout)
+		if err != nil {
+			return err
+		}
+		log.Info("llm tier enabled", "inference", cfg.InferenceURL, "alias", "hm.t1")
+	} else {
+		log.Info("inference URL not configured: assistant stays on the T0 path")
+	}
+
+	sessions := usecase.NewMemorySessions(cfg.SessionTTL, cfg.SessionMaxMessages)
+	svc := usecase.NewService(catalogClient, inventoryClient, llm, sessions, "hm.t1")
+	assistantAPI := grpcapi.NewServer(svc, cfg.TurnTimeout, log)
+
 	return server.Run(ctx, server.Spec{
 		Service:  cfg.ServiceName,
 		Version:  cfg.ServiceVersion,
 		Logger:   log,
 		HTTPAddr: cfg.HTTPAddr,
 		GRPCAddr: cfg.GRPCAddr,
+		RegisterGRPC: func(s *grpc.Server) {
+			assistantv1.RegisterAssistantServiceServer(s, assistantAPI)
+		},
+		EnableReflection: cfg.GRPCReflection,
 	}, cfg.ShutdownTimeout)
 }
