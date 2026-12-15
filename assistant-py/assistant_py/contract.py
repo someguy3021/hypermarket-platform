@@ -43,7 +43,6 @@ __all__ = [
     "ToolSpec",
     "ChatRequest",
     "Usage",
-    "ChatResponse",
     "StreamDelta",
     "Event",
     "EventKind",
@@ -118,14 +117,6 @@ class Usage:
             output_tokens=self.output_tokens + other.output_tokens,
             total_tokens=self.total_tokens + other.total_tokens,
         )
-
-
-@dataclass
-class ChatResponse:
-    content: str = ""
-    tool_calls: list[ToolCall] = field(default_factory=list)
-    finish_reason: str = ""
-    usage: Usage = field(default_factory=Usage)
 
 
 @dataclass

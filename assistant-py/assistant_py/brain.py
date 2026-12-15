@@ -19,15 +19,13 @@ from __future__ import annotations
 
 import json
 import time
-import uuid
-from typing import Annotated, Any, TypedDict
+from typing import Any, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 
 from .contract import (
-    ChatRequest,
     Emitter,
     Event,
     EventKind,
@@ -63,12 +61,6 @@ class BrainState(TypedDict, total=False):
     cards: list[dict]
     answer: str
     usage: dict
-
-
-def _toward_notices(state: BrainState, emit: Emitter) -> None:
-    resolved = Tier(state["tier_resolved"])
-    emit(Event(kind=EventKind.TIER_NOTICE, tier_resolved=resolved.value,
-               tier_reason=state["tier_reason"]))
 
 
 def _system_prompt(tier: str) -> str:
@@ -141,13 +133,12 @@ class Brain:
         emit = config["configurable"]["emit"]
         requested = Tier.parse(state.get("tier_requested", ""))
         resolved, reason = route_tier(requested, state["user_message"])
+        emit(Event(kind=EventKind.TIER_NOTICE, tier_resolved=resolved.value,
+                   tier_reason=reason))
         update: dict[str, Any] = {"tier_resolved": resolved.value, "tier_reason": reason}
         alias = self._model_alias(resolved)
         if alias:
             update["model_alias"] = alias
-        state_out = dict(state)
-        state_out.update(update)
-        _toward_notices(state_out, emit)
         return update
 
     def _node_t0(self, state: BrainState, config) -> dict:

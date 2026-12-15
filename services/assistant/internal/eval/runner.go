@@ -121,7 +121,6 @@ func (r *assistantRunner) runCase(ctx context.Context, c Case, opts Options) Res
 	}
 
 	var text strings.Builder
-	sawError := ""
 	for {
 		ev, err := stream.Recv()
 		if err != nil {
@@ -142,12 +141,12 @@ func (r *assistantRunner) runCase(ctx context.Context, c Case, opts Options) Res
 		case *assistantv1.ChatResponse_ToolStarted:
 			res.ToolCalls = append(res.ToolCalls, payload.ToolStarted.GetTool())
 		case *assistantv1.ChatResponse_Error:
-			sawError = payload.Error.GetCode() + ": " + payload.Error.GetMessage()
+			res.Checks = append(res.Checks, Check{Name: "stream-error", Pass: false,
+				Info: payload.Error.GetCode() + ": " + payload.Error.GetMessage()})
 		}
 	}
 	res.LatencyMs = time.Since(start).Milliseconds()
 	res.Answer = text.String()
-	_ = sawError
 
 	res.Checks = append(res.Checks, checkTools(c, res.ToolCalls))
 	res.Checks = append(res.Checks, checkMustContain(c, res.Answer))
@@ -271,10 +270,6 @@ func readFileLines(path string) ([]string, error) {
 		}
 	}
 	return lines, nil
-}
-
-func readAllData(path string) ([]byte, error) {
-	return os.ReadFile(path)
 }
 
 // Summary renders the run report; failures carry the failing case list.

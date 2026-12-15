@@ -149,7 +149,7 @@ func (s *Service) Chat(ctx context.Context, in ChatInput, emit Emitter) error {
 	emit(Event{Kind: EventTierNotice, TierResolved: resolved, TierReason: reason, Degraded: degraded})
 
 	switch resolved {
-	case assistant.TierStandard:
+	case assistant.TierStandard, assistant.TierSmart:
 		if _, err := s.agentFlow(ctx, in, resolved, start, emit); err == nil {
 			return nil
 		} else if !errors.Is(err, ErrLLMUnavailable) {
@@ -157,17 +157,6 @@ func (s *Service) Chat(ctx context.Context, in ChatInput, emit Emitter) error {
 			return nil
 		}
 		// LLM tier down: say so, then answer from search alone.
-		emit(Event{Kind: EventTierNotice, TierResolved: assistant.TierFast,
-			TierReason: "llm-failed", Degraded: true})
-		s.t0Flow(ctx, in, start, emit)
-		return nil
-	case assistant.TierSmart:
-		if _, err := s.agentFlow(ctx, in, resolved, start, emit); err == nil {
-			return nil
-		} else if !errors.Is(err, ErrLLMUnavailable) {
-			emit(Event{Kind: EventError, ErrCode: "internal", ErrText: "assistant failure"})
-			return nil
-		}
 		emit(Event{Kind: EventTierNotice, TierResolved: assistant.TierFast,
 			TierReason: "llm-failed", Degraded: true})
 		s.t0Flow(ctx, in, start, emit)

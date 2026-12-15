@@ -3,6 +3,8 @@
 
 import { Product } from "./api";
 
+const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8090";
+
 export type FacetValue = {
   label: string;
   count: number;
@@ -84,4 +86,3 @@ export type CategoriesResponse = {
   categories: Category[];
 };
 
-const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8090";

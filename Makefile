@@ -7,7 +7,7 @@ MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/payments services/reviews services/admin services/media services/analytics \
 	services/inference services/assistant
 
-.PHONY: proto tidy build vet test coverage arch eval compose-up compose-down smoke load load-rw
+.PHONY: proto tidy build vet test coverage arch eval py-gen py-test compose-up compose-down smoke load load-rw
 
 ## proto — regenerate Go code from proto contracts and lint them
 proto:
@@ -47,7 +47,16 @@ coverage:
 EVAL_ADDR ?= localhost:50061
 EVAL_INFERENCE_URL ?=
 eval:
-	cd services/assistant && go run ./cmd/eval
+	cd services/assistant && go run ./cmd/eval -set ../../docs/evals/golden-set.jsonl
+
+## py-gen — regenerate the assistant-py gRPC stubs from api/proto (pytest
+## needs them; the Docker image generates them at build)
+py-gen:
+	python -m grpc_tools.protoc -I api/proto 		--python_out=assistant-py/assistant_py/gen 		--grpc_python_out=assistant-py/assistant_py/gen 		api/proto/hm/assistant/v1/assistant.proto 		api/proto/hm/catalog/v1/catalog.proto 		api/proto/hm/inventory/v1/inventory.proto 		api/proto/hm/cart/v1/cart.proto
+
+## py-test — assistant-py pytest suite (auto-generates stubs first)
+py-test: py-gen
+	cd assistant-py && python -m pytest tests/
 
 ## arch — enforce Clean Architecture boundaries (devst graph, [edge] rules)
 arch:
