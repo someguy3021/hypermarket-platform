@@ -270,6 +270,25 @@
       "restart": "unless-stopped"
     },
     {
+      "id": "assistant-py",
+      "image": "hm-assistant-py:dev",
+      "ports": [
+        {
+          "container": 50062,
+          "host": 50062
+        }
+      ],
+      "dependsOn": [
+        "catalog",
+        "inference"
+      ],
+      "healthcheck": "tcp :50062",
+      "restart": "unless-stopped",
+      "profiles": [
+        "assistpy"
+      ]
+    },
+    {
       "id": "assistant",
       "image": "hm-assistant:dev",
       "ports": [

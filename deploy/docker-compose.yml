@@ -806,6 +806,36 @@ services:
         limits:
           memory: 128m
 
+  # The LangGraph mirror behind the SAME hm.assistant.v1 contract:
+  # enable with --profile assistpy and point the gateway at it
+  # (GATEWAY_ASSISTANT_ADDR=assistant-py:50062) - the benchmark switch
+  # between the Go and Python brains is a pure env change.
+  assistant-py:
+    image: hm-assistant-py:dev
+    build:
+      context: ..
+      dockerfile: assistant-py/Dockerfile
+    environment:
+      GRPC_ADDR: :50062
+      INFERENCE_URL: http://inference:8091
+      CATALOG_ADDR: catalog:50051
+      INVENTORY_ADDR: inventory:50052
+      CART_ADDR: cart:50055
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "50062:50062"
+    profiles: ["assistpy"]
+    depends_on:
+      catalog-migrate:
+        condition: service_completed_successfully
+      inference:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
   assistant:
     image: hm-assistant:dev
     build:

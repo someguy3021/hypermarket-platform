@@ -1,0 +1,19 @@
+[project]
+name = "assistant-py"
+version = "0.1.0"
+description = "LangGraph implementation of the hm.assistant.v1 brain (phase-2 mirror of the Go service; same contract, same events)"
+requires-python = ">=3.11"
+dependencies = [
+    "grpcio>=1.66",
+    "protobuf>=5.27",
+    "langgraph>=0.2",
+    "langchain-core>=0.3",
+    "langchain-openai>=0.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
