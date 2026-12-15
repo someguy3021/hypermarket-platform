@@ -54,13 +54,13 @@ func run() error {
 		}
 	}()
 
-	routing, err := cfg.Routing()
+	routing, err := gateway.ParseRouting(cfg.UpstreamsJSON, cfg.AliasesJSON)
 	if err != nil {
 		return err
 	}
 	log.Info("routing table loaded", "upstreams", len(routing.Upstreams), "aliases", len(routing.Aliases))
 
-	svc := gateway.NewService(routing, cfg.UpstreamTimeout, log)
+	svc := gateway.NewService(routing, cfg.UpstreamTimeout, log, httpapi.NewPromObserver())
 	routes := httpapi.NewServer(svc, log).Routes
 
 	return server.Run(ctx, server.Spec{

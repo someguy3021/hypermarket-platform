@@ -7,18 +7,16 @@ import (
 	"log/slog"
 	"testing"
 	"time"
-
-	inferencecfg "github.com/someguy3021/hypermarket-platform/services/inference/internal/config"
 )
 
-func testRouting() inferencecfg.Routing {
-	return inferencecfg.Routing{
-		Upstreams: map[string]inferencecfg.Upstream{
-			"llamacpp":  {BaseURL: "http://localhost:8080"},
-			"vllm":      {BaseURL: "http://localhost:8001", APIKeyEnv: "TEST_UPSTREAM_KEY"},
+func testRouting() Routing {
+	return Routing{
+		Upstreams: map[string]Upstream{
+			"llamacpp":   {BaseURL: "http://localhost:8080"},
+			"vllm":       {BaseURL: "http://localhost:8001", APIKeyEnv: "TEST_UPSTREAM_KEY"},
 			"openrouter": {BaseURL: "https://openrouter.example/api/v1", APIKeyEnv: "TEST_ROUTER_KEY"},
 		},
-		Aliases: map[string]inferencecfg.AliasRule{
+		Aliases: map[string]AliasRule{
 			"hm.t1": {Upstream: "llamacpp", Model: "dory-4b", BudgetTokens: 2048},
 			"hm.t2": {
 				Upstream: "vllm", Model: "qwen4-35b-a3b", BudgetTokens: 8192,
@@ -29,15 +27,13 @@ func testRouting() inferencecfg.Routing {
 }
 
 func TestResolveBuildsAttemptChain(t *testing.T) {
-	t.Setenv("TEST_UPSTREAM_KEY", "secret-vllm")
-	t.Setenv("TEST_ROUTER_KEY", "")
-	svc := NewService(testRouting(), 30*time.Second, slog.Default())
+	svc := NewService(testRouting(), 30*time.Second, slog.Default(), nil)
 
 	attempt, err := svc.Resolve(context.Background(), "hm.t2")
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	if attempt.Primary.Model != "qwen4-35b-a3b" || attempt.Primary.APIKey != "secret-vllm" {
+	if attempt.Primary.Model != "qwen4-35b-a3b" || attempt.Primary.APIKeyEnv != "TEST_UPSTREAM_KEY" {
 		t.Fatalf("primary target wrong: %+v", attempt.Primary)
 	}
 	if attempt.Fallback == nil || attempt.Fallback.Model != "qwen/qwen4-35b-a3b" {
@@ -52,10 +48,27 @@ func TestResolveBuildsAttemptChain(t *testing.T) {
 	}
 }
 
+func TestParseRoutingValidation(t *testing.T) {
+	t.Parallel()
+
+	if _, err := ParseRouting(`{"a":{"base_url":"http://x"}}`, `{"hm.t1":{"upstream":"missing","model":"m"}}`); err == nil {
+		t.Fatal("alias with unknown upstream: want error")
+	}
+	if _, err := ParseRouting(`{"a":{"base_url":"http://x"}}`, `{"hm.t1":{"upstream":"a","model":""}}`); err == nil {
+		t.Fatal("alias without model: want error")
+	}
+	if _, err := ParseRouting(`{bad`, `{}`); err == nil {
+		t.Fatal("broken JSON: want error")
+	}
+	if r, err := ParseRouting(`{}`, `{}`); err != nil || len(r.Aliases) != 0 {
+		t.Fatalf("empty table is legal: %v %v", r, err)
+	}
+}
+
 func TestClampBudgetTightensOnly(t *testing.T) {
 	t.Parallel()
 
-	svc := NewService(testRouting(), time.Second, slog.Default())
+	svc := NewService(testRouting(), time.Second, slog.Default(), nil)
 	budget := Budget{MaxTokens: 2048}
 
 	body := []byte(`{"model":"hm.t1","max_tokens":8000,"messages":[{"role":"user","content":"hi"}],"temperature":0.2}`)
@@ -114,7 +127,7 @@ func TestParseUsageAndStreamLine(t *testing.T) {
 func TestModelsSorted(t *testing.T) {
 	t.Parallel()
 
-	svc := NewService(testRouting(), time.Second, slog.Default())
+	svc := NewService(testRouting(), time.Second, slog.Default(), nil)
 	got := svc.Models()
 	if len(got) != 2 || got[0] != "hm.t1" || got[1] != "hm.t2" {
 		t.Fatalf("models: %v", got)

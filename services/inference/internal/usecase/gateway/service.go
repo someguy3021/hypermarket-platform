@@ -1,7 +1,8 @@
 // Package gateway is the application layer of the inference service:
 // resolving model aliases to upstreams, clamping budgets and recording
 // usage. It knows the OpenAI-compatible wire shapes only as opaque JSON —
-// the transport adapters own the HTTP surface.
+// the transport adapters own the HTTP surface (and the metrics
+// implementation, via the Observer port).
 package gateway
 
 import (
@@ -10,12 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"sort"
 	"strings"
 	"time"
-
-	inferencecfg "github.com/someguy3021/hypermarket-platform/services/inference/internal/config"
 )
 
 // ErrUnknownAlias means the request named a model the routing table does not
@@ -27,12 +25,13 @@ var ErrUnknownAlias = errors.New("gateway: unknown model alias")
 var ErrUpstreamUnavailable = errors.New("gateway: upstream unavailable")
 
 // Target is one resolved upstream attempt: where to call and what model to
-// ask for.
+// ask for. The bearer token is resolved by the transport adapter from
+// APIKeyEnv — keys never live in config or logs.
 type Target struct {
-	Name    string // upstream name, for metrics
-	BaseURL string
-	APIKey  string
-	Model   string
+	Name      string // upstream name, for metrics
+	BaseURL   string
+	APIKeyEnv string
+	Model     string
 }
 
 // Attempt is one element of the resolution chain: primary target first,
@@ -49,24 +48,25 @@ type Budget struct {
 	MaxTokens int // 0 = do not clamp
 }
 
+// Observer records one finished upstream attempt. The transport adapter
+// implements it with Prometheus; the use case stays metrics-framework-free.
+type Observer interface {
+	Observe(ctx context.Context, alias, upstream string, code int, latency time.Duration, usage Usage)
+}
+
 // Service orchestrates routing.
 type Service struct {
-	routing inferencecfg.Routing
-	timeout time.Duration
-	log     *slog.Logger
-	metrics *Metrics
+	routing  Routing
+	timeout  time.Duration
+	log      *slog.Logger
+	observer Observer
 }
 
-func NewService(routing inferencecfg.Routing, timeout time.Duration, log *slog.Logger) *Service {
-	return &Service{routing: routing, timeout: timeout, log: log, metrics: NewMetrics()}
+func NewService(routing Routing, timeout time.Duration, log *slog.Logger, observer Observer) *Service {
+	return &Service{routing: routing, timeout: timeout, log: log, observer: observer}
 }
 
-// Metrics exposes the service's counters for tests and registration.
-func (s *Service) Metrics() *Metrics { return s.metrics }
-
-// Resolve builds the attempt chain for one alias. The API key is read from
-// the env var named by the upstream config at call time — keys never live
-// in config files or logs.
+// Resolve builds the attempt chain for one alias.
 func (s *Service) Resolve(ctx context.Context, alias string) (Attempt, error) {
 	rule, ok := s.routing.Aliases[alias]
 	if !ok {
@@ -78,35 +78,23 @@ func (s *Service) Resolve(ctx context.Context, alias string) (Attempt, error) {
 		Timeout: s.timeout,
 	}
 
-	primary, err := s.target(ctx, rule.Upstream, rule.Model)
-	if err != nil {
-		return Attempt{}, err
+	up, ok := s.routing.Upstreams[rule.Upstream]
+	if !ok {
+		return Attempt{}, fmt.Errorf("%w: upstream %q missing", ErrUnknownAlias, rule.Upstream)
 	}
-	attempt.Primary = primary
+	attempt.Primary = Target{Name: rule.Upstream, BaseURL: up.BaseURL, APIKeyEnv: up.APIKeyEnv, Model: rule.Model}
 
 	if rule.FallbackUpstream != "" {
-		fb, err := s.target(ctx, rule.FallbackUpstream, rule.FallbackModel)
-		if err != nil {
-			return Attempt{}, err
+		fbUp, ok := s.routing.Upstreams[rule.FallbackUpstream]
+		if !ok {
+			return Attempt{}, fmt.Errorf("%w: fallback upstream %q missing", ErrUnknownAlias, rule.FallbackUpstream)
 		}
-		attempt.Fallback = &fb
+		attempt.Fallback = &Target{
+			Name: rule.FallbackUpstream, BaseURL: fbUp.BaseURL,
+			APIKeyEnv: fbUp.APIKeyEnv, Model: rule.FallbackModel,
+		}
 	}
 	return attempt, nil
-}
-
-func (s *Service) target(_ context.Context, upstreamName, model string) (Target, error) {
-	up, ok := s.routing.Upstreams[upstreamName]
-	if !ok {
-		return Target{}, fmt.Errorf("%w: upstream %q missing", ErrUnknownAlias, upstreamName)
-	}
-	t := Target{Name: upstreamName, BaseURL: up.BaseURL, Model: model}
-	if up.APIKeyEnv != "" {
-		t.APIKey = os.Getenv(up.APIKeyEnv)
-		if t.APIKey == "" {
-			s.log.Warn("upstream api key env is empty", "upstream", upstreamName, "env", up.APIKeyEnv)
-		}
-	}
-	return t, nil
 }
 
 // ClampBudget rewrites max_tokens in the request body when the alias budget
@@ -136,7 +124,9 @@ func (s *Service) ClampBudget(budget Budget, body []byte) ([]byte, error) {
 
 // Track records one completed upstream attempt.
 func (s *Service) Track(ctx context.Context, alias, upstream string, code int, latency time.Duration, usage Usage) {
-	s.metrics.Observe(ctx, alias, upstream, code, latency, usage)
+	if s.observer != nil {
+		s.observer.Observe(ctx, alias, upstream, code, latency, usage)
+	}
 	if usage.TotalTokens > 0 {
 		s.log.DebugContext(ctx, "usage", "alias", alias, "upstream", upstream,
 			"input", usage.InputTokens, "output", usage.OutputTokens)

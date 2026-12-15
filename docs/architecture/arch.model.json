@@ -110,6 +110,12 @@
     ],
     "app-config": [
       "pkg-config"
+    ],
+    "pkg-kafka": [
+      "pkg-eventbus"
+    ],
+    "pkg-nats": [
+      "pkg-eventbus"
     ]
   },
   "packages": {
@@ -137,7 +143,10 @@
       "strconv",
       "strings",
       "testing",
-      "time"
+      "time",
+      "bufio",
+      "bytes",
+      "os"
     ],
     "adapter-secondary": [
       "context",
@@ -181,7 +190,15 @@
       "sync",
       "sync/atomic",
       "testing",
-      "time"
+      "time",
+      "bytes",
+      "net/http",
+      "github.com/cloudwego/eino",
+      "github.com/cloudwego/eino/components/model",
+      "github.com/cloudwego/eino/schema",
+      "github.com/cloudwego/eino-ext/components/model/openai",
+      "github.com/cloudwego/eino-ext",
+      "io"
     ],
     "app-config": [
       "strings",
@@ -272,7 +289,10 @@
       "sort",
       "sync",
       "testing",
-      "time"
+      "time",
+      "strings",
+      "strconv",
+      "encoding/base64"
     ],
     "pkg-eventbus": [
       "context",
@@ -283,7 +303,10 @@
       "fmt",
       "sync",
       "time",
-      "github.com/nats-io/nats.go"
+      "github.com/nats-io/nats.go",
+      "errors",
+      "testing",
+      "github.com/nats-io/nats-server/v2/server"
     ]
   }
 }

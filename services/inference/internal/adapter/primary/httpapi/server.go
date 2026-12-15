@@ -14,6 +14,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -144,7 +145,8 @@ func (s *Server) proxy(w http.ResponseWriter, r *http.Request, path string, allo
 
 // attempt performs one upstream call with the target's model substituted
 // into the body. Transport errors surface as errors; HTTP status codes are
-// passed through.
+// passed through. The bearer token comes from the env var named by the
+// upstream config, resolved at call time.
 func (s *Server) attempt(ctx context.Context, t gateway.Target, path string, body []byte) (*http.Response, string, error) {
 	payload, err := withModel(body, t.Model)
 	if err != nil {
@@ -155,8 +157,10 @@ func (s *Server) attempt(ctx context.Context, t gateway.Target, path string, bod
 		return nil, t.Name, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if t.APIKey != "" {
-		req.Header.Set("Authorization", "Bearer "+t.APIKey)
+	if t.APIKeyEnv != "" {
+		if key := os.Getenv(t.APIKeyEnv); key != "" {
+			req.Header.Set("Authorization", "Bearer "+key)
+		}
 	}
 	resp, err := s.hc.Do(req)
 	if err != nil {

@@ -13,7 +13,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	inferencecfg "github.com/someguy3021/hypermarket-platform/services/inference/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/inference/internal/usecase/gateway"
 )
 
@@ -63,20 +62,19 @@ func testServer(t *testing.T, stub *upstreamStub) string {
 	upstream := httptest.NewServer(stub.handler())
 	t.Cleanup(upstream.Close)
 
-	routing := inferencecfg.Routing{
-		Upstreams: map[string]inferencecfg.Upstream{
-			"stub":    {BaseURL: upstream.URL},
-			"broken":  {BaseURL: "http://127.0.0.1:1"},
-			"stubKey": {BaseURL: upstream.URL, APIKeyEnv: "TEST_STUB_KEY"},
-		},
-		Aliases: map[string]inferencecfg.AliasRule{
-			"hm.t1":     {Upstream: "stub", Model: "dory-4b", BudgetTokens: 32},
-			"hm.t2":     {Upstream: "broken", Model: "big", FallbackUpstream: "stub", FallbackModel: "small"},
-			"hm.embed":  {Upstream: "stub", Model: "embed"},
-			"hm.t1auth": {Upstream: "stubKey", Model: "dory-4b"},
-		},
+	upstreams := `{"stub":{"base_url":"` + upstream.URL + `"},` +
+		`"broken":{"base_url":"http://127.0.0.1:1"},` +
+		`"stubKey":{"base_url":"` + upstream.URL + `","api_key_env":"TEST_STUB_KEY"}}`
+	aliases := `{"hm.t1":{"upstream":"stub","model":"dory-4b","budget_tokens":32},` +
+		`"hm.t2":{"upstream":"broken","model":"big","fallback_upstream":"stub","fallback_model":"small"},` +
+		`"hm.embed":{"upstream":"stub","model":"embed"},` +
+		`"hm.t1auth":{"upstream":"stubKey","model":"dory-4b"}}`
+
+	routing, err := gateway.ParseRouting(upstreams, aliases)
+	if err != nil {
+		t.Fatalf("parse routing: %v", err)
 	}
-	svc := gateway.NewService(routing, 5*time.Second, slog.Default())
+	svc := gateway.NewService(routing, 5*time.Second, slog.Default(), NewPromObserver())
 	srv := NewServer(svc, slog.Default())
 
 	router := chi.NewRouter()

@@ -1,29 +1,29 @@
-package gateway
+// observer.go implements the gateway.Observer port with Prometheus. It lives
+// in the transport adapter: the use case layer stays metrics-framework-free.
+package httpapi
 
 import (
 	"context"
 	"errors"
-	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/someguy3021/hypermarket-platform/services/inference/internal/usecase/gateway"
 )
 
-// Metrics is the inference gateway's Prometheus surface: requests, latency
-// and token usage per alias/upstream. Registered once per process through
-// NewMetrics.
-type Metrics struct {
+// PromObserver is the Prometheus implementation of gateway.Observer.
+type PromObserver struct {
 	requests *prometheus.CounterVec
 	latency  *prometheus.HistogramVec
 	tokens   *prometheus.CounterVec
-
-	once sync.Once
 }
 
-// NewMetrics builds and registers the collector set with the default
-// registry.
-func NewMetrics() *Metrics {
-	m := &Metrics{
+// NewPromObserver builds and registers the collector set with the default
+// registry. Tests construct several instances per process — registration is
+// tolerant of duplicates.
+func NewPromObserver() *PromObserver {
+	m := &PromObserver{
 		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "hm_inference_requests_total",
 			Help: "Upstream model calls by alias, upstream and HTTP code.",
@@ -38,24 +38,20 @@ func NewMetrics() *Metrics {
 			Help: "Token usage by alias, upstream and kind (input/output).",
 		}, []string{"alias", "upstream", "kind"}),
 	}
-	m.once.Do(func() {
-		// Tests construct several Service instances per process; the first
-		// registration wins and later ones are no-ops.
-		for _, c := range []prometheus.Collector{m.requests, m.latency, m.tokens} {
-			if err := prometheus.Register(c); err != nil {
-				var already prometheus.AlreadyRegisteredError
-				if !errors.As(err, &already) {
-					panic(err)
-				}
+	for _, c := range []prometheus.Collector{m.requests, m.latency, m.tokens} {
+		if err := prometheus.Register(c); err != nil {
+			var already prometheus.AlreadyRegisteredError
+			if !errors.As(err, &already) {
+				panic(err)
 			}
 		}
-	})
+	}
 	return m
 }
 
 // Observe records one finished upstream attempt; usage may be zero-valued
 // when the upstream did not report it.
-func (m *Metrics) Observe(_ context.Context, alias, upstream string, code int, latency time.Duration, usage Usage) {
+func (m *PromObserver) Observe(_ context.Context, alias, upstream string, code int, latency time.Duration, usage gateway.Usage) {
 	m.requests.WithLabelValues(alias, upstream, codeLabel(code)).Inc()
 	m.latency.WithLabelValues(alias, upstream).Observe(latency.Seconds())
 	if usage.InputTokens > 0 {
