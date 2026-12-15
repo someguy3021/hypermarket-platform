@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 )
 
 type fakeRepo struct {
@@ -15,6 +16,12 @@ type fakeRepo struct {
 	getProduct  product.Product
 	getErr      error
 	bySkus      []product.Product
+
+	categories    []taxonomy.Category
+	categoriesErr error
+	searchQueries []SearchQuery
+	searchResult  SearchResult
+	searchErr     error
 }
 
 func (f *fakeRepo) List(_ context.Context, q ListQuery) (Page, error) {
@@ -34,6 +41,18 @@ func (f *fakeRepo) GetBySkus(_ context.Context, skus []string) ([]product.Produc
 		return nil, ErrInvalidQuery
 	}
 	return f.bySkus, nil
+}
+
+func (f *fakeRepo) Categories(_ context.Context) ([]taxonomy.Category, error) {
+	return f.categories, f.categoriesErr
+}
+
+func (f *fakeRepo) Search(_ context.Context, q SearchQuery) (SearchResult, error) {
+	f.searchQueries = append(f.searchQueries, q)
+	if f.searchErr != nil {
+		return SearchResult{}, f.searchErr
+	}
+	return f.searchResult, nil
 }
 
 func TestListClampsLimit(t *testing.T) {
@@ -110,5 +129,92 @@ func TestGetBySkusValidatesAndDelegates(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].SKU != "HM-BK-001" {
 		t.Fatalf("unexpected result: %+v", got)
+	}
+}
+
+func TestSearchClampsLimitAndRejectsBadInput(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+
+	for _, tc := range []struct {
+		in, want int
+	}{
+		{in: 0, want: searchDefaultPageSize},
+		{in: -5, want: searchDefaultPageSize},
+		{in: 10, want: 10},
+		{in: 1000, want: searchMaxPageSize},
+	} {
+		if _, err := svc.Search(context.Background(), SearchQuery{Limit: tc.in}); err != nil {
+			t.Fatalf("Search: %v", err)
+		}
+		if got := repo.searchQueries[len(repo.searchQueries)-1].Limit; got != tc.want {
+			t.Fatalf("limit %d clamped to %d, want %d", tc.in, got, tc.want)
+		}
+	}
+
+	if _, err := svc.Search(context.Background(), SearchQuery{Offset: -1}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("negative offset: want ErrInvalidQuery, got %v", err)
+	}
+	bad := SearchQuery{Filters: map[string]taxonomy.AttributeValue{"": taxonomy.NewBoolValue(true)}}
+	if _, err := svc.Search(context.Background(), bad); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty filter key: want ErrInvalidQuery, got %v", err)
+	}
+	kindless := SearchQuery{Filters: map[string]taxonomy.AttributeValue{"socket": {}}}
+	if _, err := svc.Search(context.Background(), kindless); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("kindless filter: want ErrInvalidQuery, got %v", err)
+	}
+}
+
+func TestSearchDelegatesAndSurfacesInvalidQuery(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{
+		searchResult: SearchResult{Total: 2, Items: []product.Product{{SKU: "HM-BM-001"}, {SKU: "HM-BM-002"}}},
+	}
+	svc := NewService(repo)
+
+	res, err := svc.Search(context.Background(), SearchQuery{Query: "коврики для ванны", Limit: 5})
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if res.Total != 2 || len(res.Items) != 2 {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+	if repo.searchQueries[0].Query != "коврики для ванны" {
+		t.Fatalf("query mangled: %q", repo.searchQueries[0].Query)
+	}
+
+	repo.searchErr = ErrInvalidQuery
+	if _, err := svc.Search(context.Background(), SearchQuery{}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("want ErrInvalidQuery passthrough, got %v", err)
+	}
+}
+
+func TestSearchOffsetCursorCodec(t *testing.T) {
+	t.Parallel()
+
+	token := EncodeSearchOffset(40)
+	offset, err := DecodeSearchOffset(token)
+	if err != nil || offset != 40 {
+		t.Fatalf("roundtrip: offset %d err %v", offset, err)
+	}
+	if offset, err := DecodeSearchOffset(""); err != nil || offset != 0 {
+		t.Fatalf("empty token: offset %d err %v", offset, err)
+	}
+	if _, err := DecodeSearchOffset("garbage"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("garbage token: want ErrInvalidQuery, got %v", err)
+	}
+}
+
+func TestCategoriesDelegate(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{categories: []taxonomy.Category{{ID: "c1", Slug: "root", Title: "Корень"}}}
+	svc := NewService(repo)
+	got, err := svc.Categories(context.Background())
+	if err != nil || len(got) != 1 || got[0].Slug != "root" {
+		t.Fatalf("categories: %+v err %v", got, err)
 	}
 }

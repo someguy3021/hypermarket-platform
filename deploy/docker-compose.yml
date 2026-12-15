@@ -17,7 +17,7 @@ name: hypermarket
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     # Resource budget follows the blueprint §4 table (8 GB target machine);
     # shared_buffers is profile-tunable (.env.lite/.env.nano/.env.edge use 128MB).
     command: ["postgres", "-c", "shared_buffers=${PG_SHARED_BUFFERS:-256MB}", "-c", "max_connections=200"]

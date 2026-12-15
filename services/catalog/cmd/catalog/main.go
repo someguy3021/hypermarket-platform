@@ -86,9 +86,25 @@ func run() error {
 	}
 	defer pool.Close()
 
-	productRepo := postgres.NewProductRepository(pool)
+	// Semantic half of hybrid search: enabled only with an embeddings
+	// endpoint (the inference gateway). Without one the service stays
+	// lexical-only and the embedding indexer is a no-op.
+	var embedder catalog.Embedder
+	if cfg.EmbeddingsURL != "" {
+		embedder = postgres.NewEmbedderClient(cfg.EmbeddingsURL, cfg.EmbeddingsTimeout)
+		log.Info("embeddings enabled", "url", cfg.EmbeddingsURL)
+	} else {
+		log.Info("embeddings endpoint not configured, search stays lexical-only")
+	}
+
+	productRepo := postgres.NewProductRepository(pool, embedder, log)
 	catalogSvc := catalog.NewService(productRepo)
 	catalogAPI := grpcapi.NewServer(catalogSvc, log)
+
+	// Backfill loop: embeds products that lack a vector (seeds, imports).
+	indexer := catalog.NewEmbeddingIndexer(productRepo, embedder, log,
+		cfg.EmbeddingInterval, cfg.EmbeddingBatch)
+	go indexer.Run(ctx)
 
 	return server.Run(ctx, server.Spec{
 		Service:  cfg.ServiceName,

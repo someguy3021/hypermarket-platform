@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 )
 
 // Money is a value object: an amount in minor units (kopecks for RUB) plus
@@ -27,6 +29,28 @@ type Product struct {
 	Category    string
 	Price       Money
 	ImageURL    string
+	// Attributes holds category-scoped taxonomy values keyed by attribute
+	// definition key; nil means the product carries no attributes.
+	Attributes map[string]taxonomy.AttributeValue
+}
+
+// WithAttributes attaches taxonomy values to the product and enforces the
+// key invariant (definition keys are non-empty). Values themselves are
+// validated against their definitions by the taxonomy layer.
+func (p Product) WithAttributes(attrs map[string]taxonomy.AttributeValue) (Product, error) {
+	if len(attrs) == 0 {
+		return p, nil
+	}
+	copied := make(map[string]taxonomy.AttributeValue, len(attrs))
+	for key, v := range attrs {
+		key = strings.TrimSpace(key)
+		if key == "" {
+			return Product{}, fmt.Errorf("%w: attribute key is required", ErrInvalid)
+		}
+		copied[key] = v
+	}
+	p.Attributes = copied
+	return p, nil
 }
 
 var (

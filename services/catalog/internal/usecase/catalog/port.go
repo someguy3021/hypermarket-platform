@@ -8,6 +8,7 @@ import (
 	"errors"
 
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 )
 
 // ErrInvalidQuery signals a malformed query (bad cursor, empty id). Transport
@@ -35,4 +36,8 @@ type Repository interface {
 	// GetBySkus returns only the products whose SKU is in the list;
 	// missing SKUs are simply absent from the result.
 	GetBySkus(ctx context.Context, skus []string) ([]product.Product, error)
+	// Categories returns the category tree (roots with children nested).
+	Categories(ctx context.Context) ([]taxonomy.Category, error)
+	// Search runs one hybrid (lexical + semantic) faceted search.
+	Search(ctx context.Context, q SearchQuery) (SearchResult, error)
 }

@@ -3,7 +3,7 @@
   "services": [
     {
       "id": "postgres",
-      "image": "postgres:17-alpine",
+      "image": "pgvector/pgvector:pg17",
       "ports": [
         {
           "container": 5432,

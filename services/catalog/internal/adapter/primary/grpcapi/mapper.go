@@ -6,6 +6,15 @@ import (
 )
 
 func toProtoProduct(p product.Product) *catalogv1.Product {
+	var attrs map[string]*catalogv1.AttributeValue
+	if len(p.Attributes) > 0 {
+		attrs = make(map[string]*catalogv1.AttributeValue, len(p.Attributes))
+		for key, v := range p.Attributes {
+			if pv := toProtoValue(v); pv != nil {
+				attrs[key] = pv
+			}
+		}
+	}
 	return &catalogv1.Product{
 		Id:          p.ID,
 		Sku:         p.SKU,
@@ -17,6 +26,7 @@ func toProtoProduct(p product.Product) *catalogv1.Product {
 			MinorUnits:   p.Price.MinorUnits,
 			CurrencyCode: p.Price.Currency,
 		},
-		ImageUrl: p.ImageURL,
+		ImageUrl:   p.ImageURL,
+		Attributes: attrs,
 	}
 }

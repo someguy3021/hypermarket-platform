@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -21,14 +22,35 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
 )
 
-// ProductRepository implements catalog.Repository.
+// ProductRepository implements catalog.Repository. The optional embedder
+// feeds the semantic half of hybrid search; nil keeps the service
+// lexical-only (graceful degradation, roadmap stage E1).
 type ProductRepository struct {
-	pool *pgxpool.Pool
+	pool     *pgxpool.Pool
+	embedder catalog.Embedder
+	log      *slog.Logger
 }
 
-// NewProductRepository wires the repository to a shared pgx pool.
-func NewProductRepository(pool *pgxpool.Pool) *ProductRepository {
-	return &ProductRepository{pool: pool}
+// NewProductRepository wires the repository to a shared pgx pool. embedder
+// may be nil; log must not be.
+func NewProductRepository(pool *pgxpool.Pool, embedder catalog.Embedder, log *slog.Logger) *ProductRepository {
+	if log == nil {
+		log = slog.Default()
+	}
+	return &ProductRepository{pool: pool, embedder: embedder, log: log}
+}
+
+// Small aliases over the pgx scanning interfaces so helper signatures stay
+// readable across this package.
+type pgxRows interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+	Close()
+}
+
+type pgxRow interface {
+	Scan(dest ...any) error
 }
 
 const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, created_at`
@@ -104,6 +126,14 @@ func (r *ProductRepository) Get(ctx context.Context, id string) (product.Product
 	if err != nil {
 		return product.Product{}, fmt.Errorf("get product: %w", err)
 	}
+	// Enrich with taxonomy attributes (assistant tools render them).
+	attrs, err := r.GetProductAttributes(ctx, p.ID)
+	if err != nil {
+		return product.Product{}, err
+	}
+	if len(attrs) > 0 {
+		p.Attributes = attrs
+	}
 	return p, nil
 }
 
@@ -159,6 +189,34 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 	if err != nil {
 		// A row that violates domain invariants is a data corruption bug,
 		// not a client-facing error.
+		return product.Product{}, time.Time{}, fmt.Errorf("scan product %s: %w", sku, err)
+	}
+	return p, createdAt, nil
+}
+
+// scanProductWithScore is scanProduct for the search page query, which
+// appends one trailing hybrid-score column that is scanned and discarded.
+func scanProductWithScore(r rowScanner) (product.Product, time.Time, error) {
+	var (
+		id          uuid.UUID
+		sku         string
+		title       string
+		description string
+		brand       string
+		category    string
+		priceMinor  int64
+		currency    string
+		imageURL    string
+		createdAt   time.Time
+		score       float64
+	)
+	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
+		&priceMinor, &currency, &imageURL, &createdAt, &score); err != nil {
+		return product.Product{}, time.Time{}, err
+	}
+	p, err := product.New(id.String(), sku, title, description, brand, category,
+		product.Money{MinorUnits: priceMinor, Currency: currency}, imageURL)
+	if err != nil {
 		return product.Product{}, time.Time{}, fmt.Errorf("scan product %s: %w", sku, err)
 	}
 	return p, createdAt, nil
