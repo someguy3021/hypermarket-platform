@@ -48,3 +48,4 @@ deploy/local-up.sh
 # реестр задач (фича 04/ADR-017): WAL-журналы вне гита
 *.db-wal
 *.db-shm
+assistant_py/gen/
