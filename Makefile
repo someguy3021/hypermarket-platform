@@ -34,10 +34,16 @@ test:
 ## module, so profiles are produced per module and concatenated; duplicate
 ## lines across modules are kept — readers tolerate them) + devst coverage
 coverage:
-	rm -f coverage.out covtmp/*.out; mkdir -p covtmp
-	for m in $(MODULES); do (cd $$m && go test -coverprofile=../../covtmp/$$m.out -coverpkg=./... ./... >/dev/null 2>&1); done
-	{ head -1 covtmp/$$(ls covtmp | head -1); for f in covtmp/*.out; do grep -v "^mode:" $$f; done; } > coverage.out
-	rm -rf covtmp
+	rm -f coverage.out
+	## profile inside each module dir (module depth varies: api/pkg are 1,
+	## services/* are 2 levels deep - a shared covtmp path cannot fit both)
+	first=1; for m in $(MODULES); do \
+	  (cd $$m && go test -coverprofile=_cov.out -coverpkg=./... ./... >/dev/null 2>&1); \
+	  if [ -f $$m/_cov.out ]; then \
+	    if [ $$first -eq 1 ]; then head -1 $$m/_cov.out > coverage.out; first=0; fi; \
+	    grep -v "^mode:" $$m/_cov.out >> coverage.out; rm -f $$m/_cov.out; \
+	  fi; \
+	done
 	D:/()Store/_tools/devst/devst.exe coverage --report coverage.out
 
 ## eval — golden-set regression suite against a live assistant (roadmap E6).
