@@ -8,6 +8,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"os"
@@ -267,8 +268,17 @@ func TestIntegrationOutboxLifecycle(t *testing.T) {
 	if len(rows) != 2 || rows[0].Event.AggregateID != "order-1" || rows[1].Event.AggregateID != "order-2" {
 		t.Fatalf("fetch mismatch: %+v", rows)
 	}
-	if rows[0].Event.EventType != "order.created" || string(rows[0].Event.Payload) != `{"k":1}` {
-		t.Fatalf("event payload mismatch: %+v", rows[0].Event)
+	if rows[0].Event.EventType != "order.created" {
+		t.Fatalf("event type mismatch: %+v", rows[0].Event)
+	}
+	// payload is a jsonb column: compare semantically, the server canonicalises
+	// the stored text (`{"k":1}` comes back as `{"k": 1}`).
+	var payload map[string]int
+	if err := json.Unmarshal(rows[0].Event.Payload, &payload); err != nil {
+		t.Fatalf("payload not json: %v (%s)", err, rows[0].Event.Payload)
+	}
+	if payload["k"] != 1 {
+		t.Fatalf("payload field mismatch: %v", payload)
 	}
 
 	ids := []int64{rows[0].RowID, rows[1].RowID}

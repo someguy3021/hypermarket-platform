@@ -78,7 +78,7 @@ ALTER TABLE products ADD COLUMN embedding vector(1024);
 
 CREATE INDEX products_search_vector_idx ON products USING GIN (search_vector);
 CREATE INDEX products_trgm_idx ON products
-    USING GIN ((lower(title || ' ' || brand) gin_trgm_ops));
+    USING GIN ((lower(title || ' ' || brand)) gin_trgm_ops);
 CREATE INDEX products_embedding_idx ON products
     USING hnsw (embedding vector_cosine_ops);
 

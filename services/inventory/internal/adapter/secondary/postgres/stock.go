@@ -200,7 +200,7 @@ func (r *Repository) Get(ctx context.Context, sku string) (reservation.StockView
 
 func (r *Repository) Upsert(ctx context.Context, sku string, available int32) error {
 	_, err := r.pool.Exec(ctx,
-		`INSERT INTO stock (sku, available) VALUES ($1, $2)
+		`INSERT INTO stock (sku, available, reserved) VALUES ($1, $2, 0)
 		 ON CONFLICT (sku) DO UPDATE SET available = EXCLUDED.available, version = stock.version + 1, updated_at = now()`,
 		sku, available)
 	if err != nil {
