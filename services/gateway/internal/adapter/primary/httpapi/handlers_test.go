@@ -28,6 +28,13 @@ func (f *fakePort) ListProducts(_ context.Context, _ viewcatalog.Query) (viewcat
 	return f.page, f.err
 }
 
+func (f *fakePort) Search(_ context.Context, _ viewcatalog.SearchQuery) (viewcatalog.SearchPage, error) {
+	if f.err != nil {
+		return viewcatalog.SearchPage{}, f.err
+	}
+	return viewcatalog.SearchPage{Items: f.page.Items, Total: int64(len(f.page.Items))}, nil
+}
+
 func (f *fakePort) GetProduct(_ context.Context, _ string) (view.Product, error) {
 	if f.err != nil {
 		return view.Product{}, f.err
@@ -75,7 +82,7 @@ func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewchec
 		viewcatalog.NewService(port, log),
 		viewcheckout.NewService(checkout),
 		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
-		nil, nil, log)(r)
+		nil, nil, nil, AssistantConfig{}, log)(r)
 	return r
 }
 

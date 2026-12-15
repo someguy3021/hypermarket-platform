@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewassistant"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
@@ -27,6 +28,12 @@ type Config struct {
 	CORSOrigins    []string
 }
 
+// AssistantConfig carries the chat surface limits.
+type AssistantConfig struct {
+	// TurnTimeout bounds one SSE chat turn.
+	TurnTimeout time.Duration
+}
+
 type handlers struct {
 	svc      *viewcatalog.Service
 	promos   promosResolver
@@ -34,14 +41,23 @@ type handlers struct {
 	cart     *viewcart.Service
 	authView *viewauth.Service
 	admin    *viewadmin.Service
-	log      *slog.Logger
+	// assistant is optional: nil disables the chat surface (the storefront
+	// keeps working — the degradation-first gateway pattern).
+	assistantSvc     *viewassistant.Service
+	chatLimiter      *sessionLimiter
+	chatTurnTimeout  time.Duration
+	log              *slog.Logger
 }
 
 // NewRouter builds the gateway's API routes onto the shared server router.
 // authView and admin are optional: nil authView disables the identity
-// routes; nil admin (or no validator) disables the admin surface.
-func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, log *slog.Logger) func(chi.Router) {
-	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin, promos: promosResolver{admin: admin}, log: log}
+// routes; nil admin (or no validator) disables the admin surface; nil
+// assistant disables the chat surface.
+func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, assistant *viewassistant.Service, assistantCfg AssistantConfig, log *slog.Logger) func(chi.Router) {
+	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin,
+		promos: promosResolver{admin: admin}, assistantSvc: assistant,
+		chatLimiter: newSessionLimiter(chatWindow, chatRounds),
+		chatTurnTimeout: assistantCfg.TurnTimeout, log: log}
 
 	return func(r chi.Router) {
 		// The storefront's browser calls hit the gateway cross-origin.
@@ -64,6 +80,11 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		// Reads: catalog views with degradation.
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
+		// Chat consultant: SSE stream, optional (nil assistant disables it).
+		if assistant != nil {
+			r.Post("/api/v1/assistant/chat", h.assistantChat)
+			r.Get("/api/v1/assistant/config", h.assistantConfig)
+		}
 		// Writes: the checkout saga, no degradation.
 		r.Post("/api/v1/orders", h.createOrder)
 		r.Get("/api/v1/orders/{id}", h.getOrder)

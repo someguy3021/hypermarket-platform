@@ -96,4 +96,90 @@ func toView(p *catalogv1.Product) view.Product {
 	}
 }
 
+// Search implements viewcatalog.CatalogPort: one hybrid faceted page.
+func (c *Client) Search(ctx context.Context, q viewcatalog.SearchQuery) (viewcatalog.SearchPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	req := &catalogv1.SearchProductsRequest{
+		Query:      q.QueryText,
+		CategoryId: q.CategoryID,
+		Sort:       toProtoSort(q.Sort),
+		PageSize:   int32(q.Limit),
+		PageToken:  q.Cursor,
+	}
+	if q.Filters != nil {
+		req.Filters = map[string]*catalogv1.AttributeValue{}
+		for key, v := range q.Filters {
+			req.Filters[key] = toProtoValue(v)
+		}
+	}
+
+	resp, err := c.catalog.SearchProducts(ctx, req)
+	if err != nil {
+		if status.Code(err) == codes.InvalidArgument {
+			return viewcatalog.SearchPage{}, fmt.Errorf("%w: %s", viewcatalog.ErrInvalidQuery, "search request rejected")
+		}
+		return viewcatalog.SearchPage{}, fmt.Errorf("cataloggrpc: search: %w", err)
+	}
+
+	items := make([]view.Product, 0, len(resp.GetProducts()))
+	for _, p := range resp.GetProducts() {
+		items = append(items, toView(p))
+	}
+	facets := make([]view.Facet, 0, len(resp.GetFacets()))
+	for _, f := range resp.GetFacets() {
+		values := make([]view.FacetValue, 0, len(f.GetValues()))
+		for _, v := range f.GetValues() {
+			values = append(values, view.FacetValue{
+				Value: fromProtoValue(v.GetValue()),
+				Label: v.GetLabel(),
+				Count: int64(v.GetCount()),
+			})
+		}
+		facets = append(facets, view.Facet{Key: f.GetKey(), Title: f.GetTitle(), Values: values})
+	}
+	return viewcatalog.SearchPage{
+		Items:      items,
+		Total:      resp.GetTotal(),
+		Facets:     facets,
+		NextCursor: resp.GetNextPageToken(),
+	}, nil
+}
+
+func toProtoSort(sort string) catalogv1.Sort {
+	switch sort {
+	case "price_asc":
+		return catalogv1.Sort_SORT_PRICE_ASC
+	case "price_desc":
+		return catalogv1.Sort_SORT_PRICE_DESC
+	case "newest":
+		return catalogv1.Sort_SORT_NEWEST
+	default:
+		return catalogv1.Sort_SORT_RELEVANCE
+	}
+}
+
+func toProtoValue(v view.Value) *catalogv1.AttributeValue {
+	switch v.Kind {
+	case "number":
+		return &catalogv1.AttributeValue{Value: &catalogv1.AttributeValue_NumberValue{NumberValue: v.Number}}
+	case "bool":
+		return &catalogv1.AttributeValue{Value: &catalogv1.AttributeValue_BoolValue{BoolValue: v.Bool}}
+	default:
+		return &catalogv1.AttributeValue{Value: &catalogv1.AttributeValue_StringValue{StringValue: v.String}}
+	}
+}
+
+func fromProtoValue(v *catalogv1.AttributeValue) view.Value {
+	switch v.GetValue().(type) {
+	case *catalogv1.AttributeValue_NumberValue:
+		return view.Value{Kind: "number", Number: v.GetNumberValue()}
+	case *catalogv1.AttributeValue_BoolValue:
+		return view.Value{Kind: "bool", Bool: v.GetBoolValue()}
+	default:
+		return view.Value{Kind: "string", String: v.GetStringValue()}
+	}
+}
+
 var _ viewcatalog.CatalogPort = (*Client)(nil)

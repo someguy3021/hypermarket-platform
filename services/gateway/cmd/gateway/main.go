@@ -21,6 +21,7 @@ import (
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/primary/httpapi"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/admingrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/assistantgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/authgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/authjwt"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cartgrpc"
@@ -28,6 +29,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewassistant"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
@@ -72,6 +74,14 @@ func run() error {
 		return err
 	}
 	defer catalogClient.Close()
+
+	// Chat consultant (optional: nil assistant disables the chat routes).
+	assistantClient, err := assistantgrpc.New(cfg.AssistantAddr, cfg.UpstreamTimeout)
+	if err != nil {
+		return err
+	}
+	defer assistantClient.Close()
+	assistantSvc := viewassistant.NewService(assistantClient, log)
 
 	checkoutConn, err := grpc.NewClient(cfg.CheckoutAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()), // cluster-internal
@@ -126,15 +136,19 @@ func run() error {
 		RequestTimeout: cfg.RequestTimeout,
 		MaxConcurrent:  cfg.MaxConcurrent,
 		CORSOrigins:    cfg.CORSOrigins,
-	}, viewSvc, checkoutSvc, cartSvc, authSvc, adminClient, log)
+	}, viewSvc, checkoutSvc, cartSvc, authSvc, adminClient, assistantSvc,
+		httpapi.AssistantConfig{TurnTimeout: cfg.AssistantTurnTimeout}, log)
 
 	// No Readiness probes on purpose: the gateway is designed to serve
 	// degraded responses when downstream services are down.
+	// HTTPRoutesTimeout is disabled (-1): routes manage their own ceilings,
+	// and the assistant chat route is a long-lived SSE stream.
 	return server.Run(ctx, server.Spec{
-		Service:    cfg.ServiceName,
-		Version:    cfg.ServiceVersion,
-		Logger:     log,
-		HTTPAddr:   cfg.HTTPAddr,
-		HTTPRoutes: routes,
+		Service:           cfg.ServiceName,
+		Version:           cfg.ServiceVersion,
+		Logger:            log,
+		HTTPAddr:          cfg.HTTPAddr,
+		HTTPRoutes:        routes,
+		HTTPRoutesTimeout: -1,
 	}, cfg.ShutdownTimeout)
 }

@@ -23,6 +23,13 @@ func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, err
 	return f.getProd, f.getErr
 }
 
+func (f *fakeCatalog) Search(_ context.Context, _ SearchQuery) (SearchPage, error) {
+	if f.listErr != nil {
+		return SearchPage{}, f.listErr
+	}
+	return SearchPage{Items: f.listPage.Items, Total: int64(len(f.listPage.Items))}, nil
+}
+
 func TestListDegradesOnCatalogFailure(t *testing.T) {
 	t.Parallel()
 

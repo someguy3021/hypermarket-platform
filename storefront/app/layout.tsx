@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChatWidget } from "@/components/ChatWidget";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -43,6 +44,8 @@ export default function RootLayout({
           Учебный проект, вдохновлённый публичными материалами Ozon Tech.
           Все товары и цены — демонстрационные.
         </footer>
+        {/* AI-консультант (roadmap stage E4): плавающий чат на всех страницах. */}
+        <ChatWidget />
       </body>
     </html>
   );

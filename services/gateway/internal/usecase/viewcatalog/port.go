@@ -29,8 +29,31 @@ type Page struct {
 	Degraded   bool
 }
 
+// SearchQuery is a storefront hybrid-search request (stage E4).
+type SearchQuery struct {
+	QueryText  string
+	CategoryID string
+	// Sort is "", "price_asc", "price_desc" or "newest"; empty = relevance
+	// for text queries, newest otherwise.
+	Sort    string
+	Filters map[string]view.Value
+	Cursor  string
+	Limit   int
+}
+
+// SearchPage is one search result page with the whole scope's facets.
+type SearchPage struct {
+	Items      []view.Product
+	Total      int64
+	Facets     []view.Facet
+	NextCursor string
+	Degraded   bool
+}
+
 // CatalogPort is the driven port for the catalog service.
 type CatalogPort interface {
 	ListProducts(ctx context.Context, q Query) (Page, error)
 	GetProduct(ctx context.Context, id string) (view.Product, error)
+	// Search runs one hybrid faceted search page.
+	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 }

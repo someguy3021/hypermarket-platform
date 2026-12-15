@@ -3,7 +3,9 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -13,6 +15,13 @@ import (
 
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+
+	// Hybrid search path (stage E4): q/category_id switch to the faceted
+	// SearchProducts call; plain browsing keeps the keyset List.
+	if q.Get("q") != "" || q.Get("category_id") != "" {
+		h.search(w, r, q)
+		return
+	}
 
 	limit, err := strconv.Atoi(q.Get("limit"))
 	if err != nil && q.Get("limit") != "" {
@@ -40,6 +49,51 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Degraded", "true")
 	}
 	out := toListDTO(page)
+	h.attachPromos(r.Context(), out.Items)
+	writeJSON(w, http.StatusOK, out)
+}
+
+// search serves the hybrid faceted search page. Facet filters arrive as
+// repeated `filter.<key>=<value>` query params (string/enum values on this
+// surface; typed numeric/boolean filters belong to the assistant tier).
+func (h *handlers) search(w http.ResponseWriter, r *http.Request, q url.Values) {
+	limit, err := strconv.Atoi(q.Get("limit"))
+	if err != nil && q.Get("limit") != "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "limit must be an integer"})
+		return
+	}
+
+	filters := map[string]view.Value{}
+	for key, values := range q {
+		if !strings.HasPrefix(key, "filter.") || len(values) == 0 || values[0] == "" {
+			continue
+		}
+		filters[strings.TrimPrefix(key, "filter.")] = view.Value{Kind: "string", String: values[0]}
+	}
+
+	page, err := h.svc.Search(r.Context(), viewcatalog.SearchQuery{
+		QueryText:  q.Get("q"),
+		CategoryID: q.Get("category_id"),
+		Sort:       q.Get("sort"),
+		Filters:    filters,
+		Cursor:     q.Get("cursor"),
+		Limit:      limit,
+	})
+	if errors.Is(err, viewcatalog.ErrInvalidQuery) {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid search request"})
+		return
+	}
+	if err != nil {
+		h.log.Error("search failed", "error", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	if page.Degraded {
+		w.Header().Set("X-Degraded", "true")
+	}
+	out := toSearchDTO(page)
 	h.attachPromos(r.Context(), out.Items)
 	writeJSON(w, http.StatusOK, out)
 }

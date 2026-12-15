@@ -54,6 +54,12 @@ type Spec struct {
 	RegisterGRPC func(s *grpc.Server)
 	// HTTPRoutes installs service-specific HTTP handlers on the router.
 	HTTPRoutes func(r chi.Router)
+	// HTTPRoutesTimeout wraps the HTTPRoutes group in a blanket request
+	// timeout; zero means the historical default of 10s. A negative value
+	// disables the blanket (routes manage their own ceilings) — required for
+	// long-lived responses such as the assistant's SSE stream; non-streaming
+	// routes then apply their own middleware.Timeout.
+	HTTPRoutesTimeout time.Duration
 	// Readiness probes gate /readyz; liveness never consults them.
 	Readiness []HealthChecker
 	// EnableReflection turns on gRPC server reflection (dev convenience).
@@ -84,7 +90,13 @@ func Run(ctx context.Context, spec Spec, shutdownTimeout time.Duration) error {
 	api.Handle("/metrics", promhttp.Handler())
 	if spec.HTTPRoutes != nil {
 		api.Group(func(r chi.Router) {
-			r.Use(middleware.Timeout(10 * time.Second))
+			timeout := spec.HTTPRoutesTimeout
+			if timeout >= 0 {
+				if timeout == 0 {
+					timeout = 10 * time.Second
+				}
+				r.Use(middleware.Timeout(timeout))
+			}
 			spec.HTTPRoutes(r)
 		})
 	}

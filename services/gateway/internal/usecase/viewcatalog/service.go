@@ -68,3 +68,33 @@ func (s *Service) Get(ctx context.Context, id string) (view.Product, error) {
 	}
 	return p, err
 }
+
+// Search runs one hybrid faceted search page with List's degradation
+// contract: catalog trouble degrades the page instead of failing the
+// request.
+func (s *Service) Search(ctx context.Context, q SearchQuery) (SearchPage, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.Search")
+	defer done()
+
+	if q.Limit <= 0 {
+		q.Limit = defaultPageSize
+	}
+	if q.Limit > maxPageSize {
+		q.Limit = maxPageSize
+	}
+	switch q.Sort {
+	case "", "relevance", "price_asc", "price_desc", "newest":
+	default:
+		return SearchPage{}, fmt.Errorf("%w: unknown sort %q", ErrInvalidQuery, q.Sort)
+	}
+
+	page, err := s.catalog.Search(ctx, q)
+	if err != nil {
+		if errors.Is(err, ErrInvalidQuery) {
+			return SearchPage{}, err
+		}
+		s.log.WarnContext(ctx, "catalog search degraded", "error", err)
+		return SearchPage{Degraded: true}, nil
+	}
+	return page, nil
+}
