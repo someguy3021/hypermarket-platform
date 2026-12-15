@@ -1,0 +1,97 @@
+// Hypermarket assistant contract, major version 1.
+//
+// The assistant is the storefront's chat consultant. It streams chat events
+// for one user message; product cards reuse the catalog contract so the
+// storefront renders one card type everywhere.
+syntax = "proto3";
+
+package hm.assistant.v1;
+
+import "hm/catalog/v1/catalog.proto";
+
+// Tier selects how much brain power a chat turn may spend. The server may
+// resolve TIER_AUTO (and any explicit tier) differently when the LLM tier is
+// unavailable — it then answers from search alone and reports it in
+// TierNotice.degraded.
+enum Tier {
+  TIER_UNSPECIFIED = 0;
+  // Router picks per message (heuristics; default).
+  TIER_AUTO = 1;
+  // T0: rules + catalog search, no LLM — the always-available baseline.
+  TIER_FAST = 2;
+  // T1: small model, one grounded tool pass.
+  TIER_STANDARD = 3;
+  // T2: agentic loop over tools (phase 2; served as STANDARD until then).
+  TIER_SMART = 4;
+}
+
+message ChatRequest {
+  // Opaque client-generated session id (uuid); groups the conversation.
+  string session_id = 1;
+  // The user's message text.
+  string message = 2;
+  // Requested reasoning tier; TIER_UNSPECIFIED means TIER_AUTO.
+  Tier tier = 3;
+}
+
+message TextDelta {
+  // Incremental answer text; the client appends fragments in order.
+  string text = 1;
+}
+
+message ToolTrace {
+  string tool = 1;
+  // Short human-readable summary of the call (arguments digest or result
+  // digest); never raw payloads.
+  string summary = 2;
+}
+
+message ProductCards {
+  // Catalog products to render as cards; order is the recommended order.
+  repeated hm.catalog.v1.Product products = 1;
+}
+
+message TierNotice {
+  // The tier the server actually used for this turn.
+  Tier resolved = 1;
+  // Short machine-readable reason ("auto", "explicit", "llm-degraded").
+  string reason = 2;
+  // True when the LLM tier was requested but unavailable (answered by T0).
+  bool degraded = 3;
+}
+
+message Usage {
+  int32 input_tokens = 1;
+  int32 output_tokens = 2;
+  int32 total_tokens = 3;
+}
+
+message Done {
+  Tier resolved = 1;
+  Usage usage = 2;
+  int64 latency_ms = 3;
+}
+
+message ErrorEvent {
+  string code = 1; // "internal", "invalid-argument", "llm-unavailable"
+  string message = 2;
+}
+
+// ChatResponse is one element of the assistant's answer stream. Events arrive
+// in order: TierNotice (always first), then any mix of TextDelta /
+// ToolTrace / ProductCards, then exactly one Done or ErrorEvent.
+message ChatResponse {
+  oneof event {
+    TextDelta text_delta = 1;
+    ToolTrace tool_started = 2;
+    ToolTrace tool_finished = 3;
+    ProductCards product_cards = 4;
+    TierNotice tier_notice = 5;
+    Done done = 6;
+    ErrorEvent error = 7;
+  }
+}
+
+service AssistantService {
+  rpc Chat(ChatRequest) returns (stream ChatResponse);
+}

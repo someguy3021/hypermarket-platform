@@ -22,6 +22,88 @@ message Product {
   string category = 6;
   Money price = 7;
   string image_url = 8;
+  // Category-scoped attributes (Ozon-style taxonomy), keyed by attribute
+  // definition key; absent when the product has none.
+  map<string, AttributeValue> attributes = 9;
+}
+
+// AttributeValue is a typed attribute value; exactly one field is set.
+message AttributeValue {
+  oneof value {
+    string string_value = 1;
+    double number_value = 2;
+    bool bool_value = 3;
+  }
+}
+
+// Category is one node of the catalog's category tree.
+message Category {
+  string id = 1;
+  // Empty for roots.
+  string parent_id = 2;
+  string slug = 3;
+  string title = 4;
+  repeated Category children = 5;
+}
+
+message ListCategoriesRequest {}
+
+message ListCategoriesResponse {
+  // Roots with children nested.
+  repeated Category categories = 1;
+}
+
+// Sort orders search results. SORT_RELEVANCE is the hybrid ranking (lexical
+// + semantic when embeddings are available); it is the default for queries
+// with text.
+enum Sort {
+  SORT_UNSPECIFIED = 0;
+  SORT_RELEVANCE = 1;
+  SORT_PRICE_ASC = 2;
+  SORT_PRICE_DESC = 3;
+  SORT_NEWEST = 4;
+}
+
+// Facet is one filterable attribute aggregated over the search result:
+// the storefront renders it as a filter column.
+message Facet {
+  string key = 1;
+  string title = 2;
+  repeated FacetValue values = 3;
+}
+
+message FacetValue {
+  AttributeValue value = 1;
+  // Human-readable label (enum titles, units).
+  string label = 2;
+  int32 count = 3;
+}
+
+message SearchProductsRequest {
+  // Free-text query; may be empty for a pure facet browse.
+  string query = 1;
+  // Category tree node id; the search covers the node's subtree.
+  string category_id = 2;
+  // Facet filters; keys are validated against the category's attribute
+  // definitions server-side (unknown keys are rejected).
+  map<string, AttributeValue> filters = 3;
+  // Inclusive price bounds; unset means unbounded.
+  Money price_min = 4;
+  Money price_max = 5;
+  Sort sort = 6;
+  // Page size; clamped server-side (default 20, max 50).
+  int32 page_size = 7;
+  // Opaque keyset cursor from a previous response's next_page_token.
+  string page_token = 8;
+}
+
+message SearchProductsResponse {
+  repeated Product products = 1;
+  // Filterable attribute aggregations over the whole result set.
+  repeated Facet facets = 2;
+  int64 total = 3;
+  // Empty when there are no more pages.
+  string next_page_token = 4;
 }
 
 message ListProductsRequest {
@@ -60,4 +142,6 @@ service CatalogService {
   rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
   rpc GetProductsBySkus(GetProductsBySkusRequest) returns (GetProductsBySkusResponse);
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
+  rpc SearchProducts(SearchProductsRequest) returns (SearchProductsResponse);
 }

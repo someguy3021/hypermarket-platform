@@ -26,4 +26,6 @@
 | go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | активен | Спаны HTTP-сервера (пробы, /media, gateway-роуты) — единый трейс с gRPC | ручные спаны на каждый хендлер: boilerplate | агент | 2026-12-02 |
 | go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc | активен | Экспорт спанов в Jaeger (OTLP gRPC :4317) | HTTP-экспортер: gRPC быстрее; stdout: только отладка | агент | 2026-12-02 |
 | go.opentelemetry.io/otel/sdk | активен | TracerProvider: batcher, parent-based sampling, resource | — (обязателен для OTel) | агент | 2026-12-02 |
+| github.com/cloudwego/eino | активен | Оркестрация мозга ассистента (services/assistant): граф ChatModel + ToolsNode для T1/T2 tool-циклов; прод-проверенный Go-фреймворк (CloudWeGo) | собственный рукописный цикл: меньше зависимостей, но переизобретает граф/потоки/стриминг; LangChainGo: беднее типизация графов | агент | 2026-12-15 |
+| github.com/cloudwego/eino-ext | активен | Адаптер ChatModel под OpenAI-совместимый API (components/model/openai) — единственная ручка к inference-гейтвею | ручной HTTP-клиент: дублирует стриминг/tool-call парсинг, который eino-ext уже умеет | агент | 2026-12-15 |
 | go.opentelemetry.io/otel/trace | активен | API спанов в usecase'ах (obs.Span) — без прямого SDK-импорта в домен | — (обязателен для OTel API) | агент | 2026-12-02 |

@@ -15,4 +15,6 @@ use (
 	./services/admin
 	./services/media
 	./services/analytics
+	./services/inference
+	./services/assistant
 )

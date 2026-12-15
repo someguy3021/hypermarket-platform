@@ -4,7 +4,8 @@
 
 MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/checkout services/notifications services/cart services/auth \
-	services/payments services/reviews services/admin services/media services/analytics
+	services/payments services/reviews services/admin services/media services/analytics \
+	services/inference services/assistant
 
 .PHONY: proto tidy build vet test coverage arch compose-up compose-down smoke load load-rw
 

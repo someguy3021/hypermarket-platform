@@ -257,6 +257,40 @@
       "restart": "unless-stopped"
     },
     {
+      "id": "inference",
+      "image": "hm-inference:dev",
+      "ports": [
+        {
+          "container": 8091,
+          "host": 8091
+        }
+      ],
+      "dependsOn": [],
+      "healthcheck": "http GET /readyz :8091",
+      "restart": "unless-stopped"
+    },
+    {
+      "id": "assistant",
+      "image": "hm-assistant:dev",
+      "ports": [
+        {
+          "container": 50061,
+          "host": 50061
+        },
+        {
+          "container": 8090,
+          "host": 8090
+        }
+      ],
+      "dependsOn": [
+        "catalog",
+        "inventory",
+        "inference"
+      ],
+      "healthcheck": "http GET /readyz :8090",
+      "restart": "unless-stopped"
+    },
+    {
       "id": "auth",
       "image": "hm-auth:dev",
       "ports": [
@@ -313,7 +347,8 @@
         "checkout",
         "cart",
         "auth",
-        "admin"
+        "admin",
+        "assistant"
       ],
       "healthcheck": "http GET /healthz :8080",
       "restart": "unless-stopped"
