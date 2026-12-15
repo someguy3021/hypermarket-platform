@@ -373,3 +373,57 @@ func quoteJSON(s string) string {
 	}
 	return string(payload)
 }
+
+// --- exported MCP facade (cmd/assistant-mcp) ------------------------------
+// The MCP server serves the same tool surface to external clients; these
+// thin wrappers return the LLM-facing digests without the orchestrator.
+
+// Search runs one search_products call and returns its digest.
+func (s *Service) Search(ctx context.Context, query string, max int) (string, error) {
+	if max <= 0 {
+		max = 8
+	}
+	args, _ := json.Marshal(map[string]any{"query": query})
+	res, err := s.toolSearch(ctx, string(args))
+	if err != nil {
+		return "", err
+	}
+	return res.digest, nil
+}
+
+// GetProduct runs one get_product call and returns its digest.
+func (s *Service) GetProduct(ctx context.Context, productID string) (string, error) {
+	args, _ := json.Marshal(map[string]string{"product_id": productID})
+	res, err := s.toolGetProduct(ctx, string(args))
+	if err != nil {
+		return "", err
+	}
+	return res.digest, nil
+}
+
+// CheckStock runs one check_stock call and returns its digest.
+func (s *Service) CheckStock(ctx context.Context, sku string) string {
+	args, _ := json.Marshal(map[string]string{"sku": sku})
+	res, err := s.toolCheckStock(ctx, string(args))
+	if err != nil {
+		return fmt.Sprintf(`{"error":%s}`, quoteJSON(err.Error()))
+	}
+	return res.digest
+}
+
+// ValidateBuild runs one validate_pc_build call and returns its digest.
+func (s *Service) ValidateBuild(ctx context.Context, roles ...string) string {
+	keys := []string{"cpu", "motherboard", "ram", "gpu", "psu", "ssd", "case"}
+	args := map[string]string{}
+	for i, role := range keys {
+		if i < len(roles) && roles[i] != "" {
+			args[role] = roles[i]
+		}
+	}
+	argsJSON, _ := json.Marshal(args)
+	res, err := s.toolValidatePcBuild(ctx, string(argsJSON))
+	if err != nil {
+		return fmt.Sprintf(`{"error":%s}`, quoteJSON(err.Error()))
+	}
+	return res.digest
+}

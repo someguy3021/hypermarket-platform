@@ -270,6 +270,36 @@
       "restart": "unless-stopped"
     },
     {
+      "id": "serving-t1",
+      "image": "ghcr.io/ggml-org/llama.cpp:server-cuda",
+      "ports": [
+        {
+          "container": 8080,
+          "host": 18080
+        }
+      ],
+      "dependsOn": [],
+      "restart": "unless-stopped",
+      "profiles": [
+        "gpu-serving"
+      ]
+    },
+    {
+      "id": "serving-t2",
+      "image": "vllm/vllm-openai:latest",
+      "ports": [
+        {
+          "container": 8001,
+          "host": 18001
+        }
+      ],
+      "dependsOn": [],
+      "restart": "unless-stopped",
+      "profiles": [
+        "gpu-serving"
+      ]
+    },
+    {
       "id": "assistant-py",
       "image": "hm-assistant-py:dev",
       "ports": [

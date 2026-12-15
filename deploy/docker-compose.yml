@@ -836,6 +836,42 @@ services:
         limits:
           memory: 512m
 
+  # ---- phase 3: GPU-serving profile (roadmap stage E7) --------------------
+  # The serving engines IN the cluster, for GPU hosts: profile gpu-serving.
+  # Weights are mounted, not baked (T1_MODEL_PATH / T2_MODEL_ID env); the
+  # inference gateway points at them via INFERENCE_UPSTREAMS URLs.
+  serving-t1:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    command: ["-m", "${T1_MODEL_PATH:-/models/dory-4b.gguf}", "--host", "0.0.0.0",
+              "--port", "8080", "-c", "8192", "--jinja"]
+    volumes:
+      - ${MODELS_DIR:-./models}:/models
+    ports:
+      - "18080:8080"
+    profiles: ["gpu-serving"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+
+  serving-t2:
+    image: vllm/vllm-openai:latest
+    command: ["--model", "${T2_MODEL_ID:-Qwen/Qwen4-35B-A3B-FP8}", "--host", "0.0.0.0",
+              "--port", "8001", "--enable-auto-tool-choice"]
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+    volumes:
+      - ${HF_CACHE_DIR:-./hf-cache}:/root/.cache/huggingface
+    ports:
+      - "18001:8001"
+    profiles: ["gpu-serving"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64g
+
   assistant:
     image: hm-assistant:dev
     build:
