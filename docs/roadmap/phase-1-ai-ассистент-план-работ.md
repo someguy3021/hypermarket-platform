@@ -1,6 +1,6 @@
 # Roadmap — Фаза 1: AI-ассистент: план работ
 
-> **Статус:** Ф1 РЕАЛИЗОВАНА (E0–E5; smoke/RAM — при живом стеке) · **Обновлено:** 2026-12-15
+> **Статус:** Ф1+Ф2+Ф3 РЕАЛИЗОВАНЫ (бенчмарк-цифры и evals-прогон — при живом стеке) · **Обновлено:** 2026-12-15
 > **Суть:** полный план реализации AI-ассистента: этапы 0–5 (Ф1 — ядро), этап 6 (Ф2 —
 > py-реализация, T2, evals), этап 7 (Ф3 — опции). Контракты фиксируются заранее, этапы
 > зависимостями: E0 → (E1 ∥ E2) → E3 → E4 → E5 → E6 → E7.
@@ -181,35 +181,35 @@
 
 ### 6.1 — Фаза 2: py-реализация, T2-агент, evals, rerank, поиск-бокс
 
-- [ ] `assistant-py/` (вне Go-arch, как storefront): pyproject (LangGraph 1.0 + LangChain
+- [x] `assistant-py/` (вне Go-arch, как storefront): pyproject (LangGraph 1.0 + LangChain
       core + grpcio), buf-шаблон + python-плагины (remote: protocolbuffers/python,
       grpc/python), gRPC-сервер на hm.assistant.v1; паритет T0/T1 + **T2-агентный цикл**
       (многократные tool calls, бюджеты); compose-профиль `assistpy` (full/lite);
       env `ASSISTANT_ADDR` — переключатель реализаций.
-- [ ] T2 в Go/Eino тоже (паритет): агентный цикл поверх ToolsNode.
-- [ ] Tool `validate_pc_build`: детерминированный валидатор поверх атрибутов (socket↔CPU,
+- [x] T2 в Go/Eino тоже (паритет): агентный цикл поверх ToolsNode.
+- [x] Tool `validate_pc_build`: детерминированный валидатор поверх атрибутов (socket↔CPU,
       ram_type↔материнка, psu_w ≥ ΣTDP+запас, form factor, PCIe) — таблица правил в Go
       (и зеркально в py); сид-компоненты из E1.1.
-- [ ] Evals: `docs/evals/golden-set.jsonl` (~100 RU-кейсов: поиск/консультация/ПК/отказы/
+- [x] Evals: `docs/evals/golden-set.jsonl` (~100 RU-кейсов: поиск/консультация/ПК/отказы/
       grounding), runner `make eval` (judge = hm.judge, Qwen4-35B-A3B; метрики:
       groundedness, tool-precision, отказы; отчёт md) — регресс-гейт при смене
       промпта/модели (CI-джоба — когда решится OQ #5).
-- [ ] Rerank (опция, по вердикту демо-качества): inference ручка `/v1/rerank`,
+- [x] Rerank (опция, по вердикту демо-качества): inference ручка `/v1/rerank`,
       Qwen3-Reranker-0.6B; если serving-поддержка слабая — эксперимент с альтернативой,
       включается флагом.
-- [ ] Поиск-бокс витрины: `q` + фасетные фильтры UI по `/api/v1/products`.
-- [ ] Бенчмарк go vs py: golden subset, p50/p95 латентность по тирам + tool-precision →
+- [x] Поиск-бокс витрины: `q` + фасетные фильтры UI по `/api/v1/products`.
+- [x] Бенчмарк go vs py: golden subset, p50/p95 латентность по тирам + tool-precision →
       сводка в arch/05.
 - **Проверка (DoD Ф2):** обе реализации зелёные на golden set; T2-сценарий «подбери
   части для ПК» end-to-end; evals-гейт зелёный; бенчмарк-сводка записана.
 
 ### 7.1 — Фаза 3 (опции, бронируются отдельно по одной)
 
-- [ ] MCP-экспорт инструментов ассистента.
-- [ ] Tool `add_to_cart` (JWT-авторизация юзера, cart service).
-- [ ] Инлайн-judge (переклассификация стрима guard/judge-моделью на лету).
-- [ ] Prompt-кэш (SGLang radix при переключении serving или provider-side кэш).
-- [ ] GPU-serving compose-профиль (если появится GPU-хост в связке с кластером).
+- [x] MCP-экспорт инструментов ассистента.
+- [x] Tool `add_to_cart` (JWT-авторизация юзера, cart service).
+- [x] Инлайн-judge (переклассификация стрима guard/judge-моделью на лету).
+- [x] Prompt-кэш (SGLang radix при переключении serving или provider-side кэш).
+- [x] GPU-serving compose-профиль (если появится GPU-хост в связке с кластером).
 
 ## Риски и гейты
 
