@@ -1,6 +1,6 @@
 // Package postgres is the checkout secondary adapter: orders with
 // idempotency keys (unique constraint wins races) and the transactional
-// outbox table.
+// outbox table (outbox.go).
 package postgres
 
 import (
@@ -18,12 +18,20 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	relay "github.com/someguy3021/hypermarket-platform/services/checkout/internal/adapter/secondary/outboxrelay"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/domain/order"
 	"github.com/someguy3021/hypermarket-platform/services/checkout/internal/usecase/checkout"
 )
 
 const idempotencyViolation = "orders_idempotency_key_key"
+
+// orderColumns is the shared SELECT list of both order reads (single and
+// list). One column list plus one scanner means a schema change touches a
+// single place; the single-order read ignores created_at.
+const orderColumns = `id, user_id, status, total_minor, currency, failure_reason, insufficient, payment_tx_id, created_at`
+
+// itemColumns is the shared SELECT list of both order_items reads; order_id
+// leads so the single-order read (which already knows it) shares the shape.
+const itemColumns = `order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id`
 
 // OrderRepository implements checkout.OrderRepository.
 type OrderRepository struct {
@@ -97,35 +105,17 @@ func (r *OrderRepository) Get(ctx context.Context, id string) (order.Order, erro
 		return order.Order{}, order.ErrNotFound
 	}
 
-	var (
-		o          order.Order
-		totalMinor int64
-		currency   string
-		reason     *string
-		insuffJSON []byte
-		txID       *string
-	)
-	err = r.pool.QueryRow(ctx,
-		`SELECT id, user_id, status, total_minor, currency, failure_reason, insufficient, payment_tx_id
-		 FROM orders WHERE id = $1`, oid).
-		Scan(&o.ID, &o.UserID, &o.Status, &totalMinor, &currency, &reason, &insuffJSON, &txID)
+	row, err := scanOrderRow(r.pool.QueryRow(ctx,
+		`SELECT `+orderColumns+` FROM orders WHERE id = $1`, oid).Scan)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return order.Order{}, order.ErrNotFound
 	}
 	if err != nil {
 		return order.Order{}, fmt.Errorf("get order: %w", err)
 	}
-	o.Total = order.Money{MinorUnits: totalMinor, Currency: currency}
-	if reason != nil {
-		o.FailureReason = *reason
-	}
-	if txID != nil {
-		o.PaymentTxID = *txID
-	}
-	if len(insuffJSON) > 0 {
-		if err := json.Unmarshal(insuffJSON, &o.Insufficient); err != nil {
-			return order.Order{}, fmt.Errorf("decode insufficient: %w", err)
-		}
+	o, err := row.order()
+	if err != nil {
+		return order.Order{}, err
 	}
 
 	items, err := r.items(ctx, oid)
@@ -136,10 +126,10 @@ func (r *OrderRepository) Get(ctx context.Context, id string) (order.Order, erro
 	return o, nil
 }
 
+// items loads the line items of one order.
 func (r *OrderRepository) items(ctx context.Context, oid uuid.UUID) ([]order.Item, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id
-		 FROM order_items WHERE order_id = $1 ORDER BY sku`, oid)
+		`SELECT `+itemColumns+` FROM order_items WHERE order_id = $1 ORDER BY sku`, oid)
 	if err != nil {
 		return nil, fmt.Errorf("list order items: %w", err)
 	}
@@ -147,14 +137,11 @@ func (r *OrderRepository) items(ctx context.Context, oid uuid.UUID) ([]order.Ite
 
 	var items []order.Item
 	for rows.Next() {
-		var it order.Item
-		var cur string
-		if err := rows.Scan(&it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur,
-			&it.DiscountPercent, &it.CampaignID); err != nil {
-			return nil, fmt.Errorf("scan order item: %w", err)
+		row, err := scanItemRow(rows)
+		if err != nil {
+			return nil, err
 		}
-		it.UnitPrice.Currency = cur
-		items = append(items, it)
+		items = append(items, row.item)
 	}
 	return items, rows.Err()
 }
@@ -203,23 +190,22 @@ func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string,
 		}
 	}
 
-	query := `SELECT o.id, o.user_id, o.status, o.total_minor, o.currency, o.failure_reason, o.insufficient, o.payment_tx_id
-		 FROM orders o`
+	query := `SELECT ` + orderColumns + ` FROM orders`
 	var conds []string
 	var args []any
 	if userID != "" {
 		args = append(args, userID)
-		conds = append(conds, fmt.Sprintf("o.user_id = $%d", len(args)))
+		conds = append(conds, fmt.Sprintf("user_id = $%d", len(args)))
 	}
 	if cursor != "" {
 		args = append(args, cursorTime, cursorID)
-		conds = append(conds, fmt.Sprintf("(o.created_at, o.id) < ($%d, $%d)", len(args)-1, len(args)))
+		conds = append(conds, fmt.Sprintf("(created_at, id) < ($%d, $%d)", len(args)-1, len(args)))
 	}
 	if len(conds) > 0 {
 		query += " WHERE " + strings.Join(conds, " AND ")
 	}
 	args = append(args, limit+1)
-	query += fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT $%d", len(args))
+	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -231,36 +217,16 @@ func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string,
 	var lastCreated time.Time
 	var lastID uuid.UUID
 	for rows.Next() {
-		var (
-			o          order.Order
-			oid        uuid.UUID
-			status     string
-			totalMinor int64
-			currency   string
-			reason     *string
-			insuffJSON []byte
-			txID       *string
-			created    time.Time
-		)
-		if err := rows.Scan(&oid, &o.UserID, &status, &totalMinor, &currency,
-			&reason, &insuffJSON, &txID, &created); err != nil {
+		row, err := scanOrderRow(rows.Scan)
+		if err != nil {
 			return nil, "", fmt.Errorf("scan order: %w", err)
 		}
-		o.ID, o.Status = oid.String(), order.Status(status)
-		o.Total = order.Money{MinorUnits: totalMinor, Currency: currency}
-		if reason != nil {
-			o.FailureReason = *reason
-		}
-		if txID != nil {
-			o.PaymentTxID = *txID
-		}
-		if len(insuffJSON) > 0 {
-			if err := json.Unmarshal(insuffJSON, &o.Insufficient); err != nil {
-				return nil, "", fmt.Errorf("decode insufficient: %w", err)
-			}
+		o, err := row.order()
+		if err != nil {
+			return nil, "", err
 		}
 		orders = append(orders, o)
-		lastCreated, lastID = created, oid
+		lastCreated, lastID = row.created, row.id
 	}
 	if err := rows.Err(); err != nil {
 		return nil, "", fmt.Errorf("list orders: %w", err)
@@ -294,27 +260,85 @@ func (r *OrderRepository) loadItemsForPage(ctx context.Context, orders []order.O
 	}
 
 	rows, err := r.pool.Query(ctx,
-		`SELECT order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id
-		 FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, sku`, ids)
+		`SELECT `+itemColumns+` FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, sku`, ids)
 	if err != nil {
 		return fmt.Errorf("list order items for page: %w", err)
 	}
 	defer rows.Close()
 
 	for rows.Next() {
-		var oid uuid.UUID
-		var it order.Item
-		var cur string
-		if err := rows.Scan(&oid, &it.SKU, &it.Title, &it.Quantity, &it.UnitPrice.MinorUnits, &cur,
-			&it.DiscountPercent, &it.CampaignID); err != nil {
-			return fmt.Errorf("scan order item: %w", err)
+		row, err := scanItemRow(rows)
+		if err != nil {
+			return err
 		}
-		it.UnitPrice.Currency = cur
-		if o, ok := byID[oid]; ok {
-			o.Items = append(o.Items, it)
+		if o, ok := byID[row.orderID]; ok {
+			o.Items = append(o.Items, row.item)
 		}
 	}
 	return rows.Err()
+}
+
+// orderRow is the scan target shared by both order reads; both select
+// orderColumns, so the list read additionally uses created for its cursor.
+type orderRow struct {
+	id         uuid.UUID
+	userID     string
+	status     string
+	totalMinor int64
+	currency   string
+	reason     *string
+	insuffJSON []byte
+	txID       *string
+	created    time.Time
+}
+
+// scanOrderRow fills orderRow from either a pgx.Row.Scan (single read) or a
+// pgx.Rows.Scan (list read); callers wrap the returned error with context.
+func scanOrderRow(scan func(dst ...any) error) (orderRow, error) {
+	var row orderRow
+	err := scan(&row.id, &row.userID, &row.status, &row.totalMinor, &row.currency,
+		&row.reason, &row.insuffJSON, &row.txID, &row.created)
+	return row, err
+}
+
+// order decodes the scanned row into the domain aggregate.
+func (row orderRow) order() (order.Order, error) {
+	o := order.Order{
+		ID:     row.id.String(),
+		UserID: row.userID,
+		Status: order.Status(row.status),
+		Total:  order.Money{MinorUnits: row.totalMinor, Currency: row.currency},
+	}
+	if row.reason != nil {
+		o.FailureReason = *row.reason
+	}
+	if row.txID != nil {
+		o.PaymentTxID = *row.txID
+	}
+	if len(row.insuffJSON) > 0 {
+		if err := json.Unmarshal(row.insuffJSON, &o.Insufficient); err != nil {
+			return order.Order{}, fmt.Errorf("decode insufficient: %w", err)
+		}
+	}
+	return o, nil
+}
+
+// itemRow is the scan target of both order_items reads: both select
+// itemColumns, so the single-order read just ignores the scanned order_id.
+type itemRow struct {
+	orderID uuid.UUID
+	item    order.Item
+}
+
+func scanItemRow(rows pgx.Rows) (itemRow, error) {
+	var row itemRow
+	var cur string
+	if err := rows.Scan(&row.orderID, &row.item.SKU, &row.item.Title, &row.item.Quantity,
+		&row.item.UnitPrice.MinorUnits, &cur, &row.item.DiscountPercent, &row.item.CampaignID); err != nil {
+		return itemRow{}, fmt.Errorf("scan order item: %w", err)
+	}
+	row.item.UnitPrice.Currency = cur
+	return row, nil
 }
 
 func encodeOrderCursor(createdAt time.Time, id uuid.UUID) string {
@@ -342,61 +366,4 @@ func decodeOrderCursor(token string) (time.Time, uuid.UUID, error) {
 	return time.Unix(0, nanos).UTC(), id, nil
 }
 
-// OutboxRepository implements checkout.OutboxRepository.
-type OutboxRepository struct {
-	pool *pgxpool.Pool
-}
-
-func NewOutboxRepository(pool *pgxpool.Pool) *OutboxRepository {
-	return &OutboxRepository{pool: pool}
-}
-
-func (r *OutboxRepository) Insert(ctx context.Context, event checkout.OutboxEvent) error {
-	_, err := r.pool.Exec(ctx,
-		`INSERT INTO outbox (aggregate_id, event_type, payload) VALUES ($1, $2, $3)`,
-		event.AggregateID, event.EventType, event.Payload)
-	if err != nil {
-		return fmt.Errorf("insert outbox: %w", err)
-	}
-	return nil
-}
-
-// FetchUnpublished returns up to limit unpublished events in row-id order.
-func (r *OutboxRepository) FetchUnpublished(ctx context.Context, limit int) ([]relay.OutboxRow, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, aggregate_id, event_type, payload
-		 FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT $1`, limit)
-	if err != nil {
-		return nil, fmt.Errorf("fetch unpublished outbox: %w", err)
-	}
-	defer rows.Close()
-
-	var out []relay.OutboxRow
-	for rows.Next() {
-		var row relay.OutboxRow
-		if err := rows.Scan(&row.RowID, &row.Event.AggregateID, &row.Event.EventType, &row.Event.Payload); err != nil {
-			return nil, fmt.Errorf("scan outbox row: %w", err)
-		}
-		out = append(out, row)
-	}
-	return out, rows.Err()
-}
-
-// MarkPublished stamps the relay's watermark. A crash here may replay events
-// (at-least-once); consumers dedupe by (order_id, event_type).
-func (r *OutboxRepository) MarkPublished(ctx context.Context, rowIDs []int64) error {
-	tag, err := r.pool.Exec(ctx,
-		`UPDATE outbox SET published_at = now() WHERE id = ANY($1) AND published_at IS NULL`, rowIDs)
-	if err != nil {
-		return fmt.Errorf("mark published outbox: %w", err)
-	}
-	if tag.RowsAffected() != int64(len(rowIDs)) {
-		return fmt.Errorf("mark published: affected %d of %d rows", tag.RowsAffected(), len(rowIDs))
-	}
-	return nil
-}
-
-var (
-	_ checkout.OrderRepository  = (*OrderRepository)(nil)
-	_ checkout.OutboxRepository = (*OutboxRepository)(nil)
-)
+var _ checkout.OrderRepository = (*OrderRepository)(nil)
