@@ -1,7 +1,8 @@
 // Command inference is the composition root of the LLM gateway — a separate,
 // self-hostable service speaking the OpenAI-compatible protocol on behalf of
-// every model consumer in the platform (roadmap stage E2 wires the /v1
-// routing surface; the skeleton hosts probes and metrics until then).
+// every model consumer in the platform (roadmap stage E2). Upstreams are
+// local serving engines (llama.cpp, vLLM) or API providers; the routing
+// table arrives via INFERENCE_UPSTREAMS / INFERENCE_ALIASES.
 package main
 
 import (
@@ -15,7 +16,9 @@ import (
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/pkg/server"
 
+	"github.com/someguy3021/hypermarket-platform/services/inference/internal/adapter/primary/httpapi"
 	inferencecfg "github.com/someguy3021/hypermarket-platform/services/inference/internal/config"
+	"github.com/someguy3021/hypermarket-platform/services/inference/internal/usecase/gateway"
 )
 
 func main() {
@@ -51,10 +54,20 @@ func run() error {
 		}
 	}()
 
+	routing, err := cfg.Routing()
+	if err != nil {
+		return err
+	}
+	log.Info("routing table loaded", "upstreams", len(routing.Upstreams), "aliases", len(routing.Aliases))
+
+	svc := gateway.NewService(routing, cfg.UpstreamTimeout, log)
+	routes := httpapi.NewServer(svc, log).Routes
+
 	return server.Run(ctx, server.Spec{
-		Service:  cfg.ServiceName,
-		Version:  cfg.ServiceVersion,
-		Logger:   log,
-		HTTPAddr: cfg.HTTPAddr,
+		Service:    cfg.ServiceName,
+		Version:    cfg.ServiceVersion,
+		Logger:     log,
+		HTTPAddr:   cfg.HTTPAddr,
+		HTTPRoutes: routes,
 	}, cfg.ShutdownTimeout)
 }
