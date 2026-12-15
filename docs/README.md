@@ -1,6 +1,6 @@
 # Hypermarket Platform — Документация
 
-> **Статус:** живая карта · **Обновлено:** 2026-12-11 · **Тир:** T1 (dev-standard v1.22)
+> **Статус:** живая карта · **Обновлено:** 2026-12-15 · **Тир:** T1 (dev-standard v1.22)
 > **Суть:** карта документации. L0-файл: агент читает всегда, первым после AGENTS.md.
 > **Связанное:** [../AGENTS.md](../AGENTS.md)
 
@@ -13,7 +13,7 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 ## Сейчас
 
 - Фаза: — (нет roadmap/*.md)
-- Последняя сессия: 02 (2026-12-11) — зафиксировано решение ADR (движки по ролям сменяемы, состав…
+- Последняя сессия: 03 (2026-12-15) — спроектирован AI-ассистент витрины: тиры T0/T1/T2, двойная …
 - Горячее: [open-questions.md](./open-questions.md)
 
 ## Карта документации
@@ -30,12 +30,15 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 - [architecture/04-deploy-profiles.md](./architecture/04-deploy-profiles.md) —
   деплой-профили full/lite/nano/edge: сменные движки по ролям, швы Clean Arch,
   RAM-бюджет (ADR от 2026-12-11)
+- [architecture/05-ai-ассистент-чат-консультант-на-витрине.md](./architecture/05-ai-ассистент-чат-консультант-на-витрине.md) —
+  дизайн AI-ассистента: тиры T0/T1/T2, двойная реализация (Go/Eino + Python/LangGraph),
+  inference-гейтвей, атрибутная модель Ozon-стиля (ADR от 2026-12-15)
 - [open-questions.md](./open-questions.md) — открытые вопросы и долги
 
 ### `log/` — рабочий журнал по сессиям
 
-- Последние: [2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md](./log/2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md) · [2026-12-02-session-01-devst-update-edge-lint-boundaries.md](./log/2026-12-02-session-01-devst-update-edge-lint-boundaries.md).
-  Всего: 2 (старые — сортировкой имён файлов).
+- Последние: [2026-12-15-session-03-ai-ассистент-дизайн-чат-консультанта-витрины.md](./log/2026-12-15-session-03-ai-ассистент-дизайн-чат-консультанта-витрины.md) · [2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md](./log/2026-12-11-session-02-деплой-профили-full-lite-nano-edge.md) · [2026-12-02-session-01-devst-update-edge-lint-boundaries.md](./log/2026-12-02-session-01-devst-update-edge-lint-boundaries.md).
+  Всего: 3 (старые — сортировкой имён файлов).
 
 ## Как искать
 
