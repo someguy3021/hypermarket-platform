@@ -206,6 +206,7 @@ services:
       context: ..
       dockerfile: services/gateway/Dockerfile
     environment:
+      REVIEWS_GRPC_ADDR: reviews:50058
       SERVICE_NAME: hm-gateway
       LOG_LEVEL: info
       CATALOG_GRPC_ADDR: catalog:50051
