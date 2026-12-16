@@ -44,85 +44,85 @@ WHERE c.title = p.category AND p.category_id IS NULL;
 INSERT INTO attribute_defs (category_id, key, title, type, unit, filterable, enum_values)
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'),
-  ('storage_gb', 'Встроенная память', 'number', 'ГБ', true, '{}'),
+  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'::text[]),
+  ('storage_gb', 'Встроенная память', 'number', 'ГБ', true, '{}'::text[]),
   ('os', 'Операционная система', 'enum', '', true,
-   '{"Android","iOS"}')
+   '{"Android","iOS"}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'smartphones'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'),
-  ('ram_gb', 'Оперативная память', 'number', 'ГБ', true, '{}')
+  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'::text[]),
+  ('ram_gb', 'Оперативная память', 'number', 'ГБ', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'laptops'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
   ('form', 'Форм-фактор', 'enum', '', true,
-   '{"накладные","TWS","геймерские"}')
+   '{"накладные","TWS","геймерские"}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'headphones'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'),
-  ('smart_tv', 'Smart TV', 'bool', '', true, '{}')
+  ('screen_in', 'Диагональ экрана', 'number', '"', true, '{}'::text[]),
+  ('smart_tv', 'Smart TV', 'bool', '', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'tvs'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
   ('material', 'Материал', 'enum', '', true,
-   '{"ПВХ","Микрофибра","Резина","Акрил"}'),
-  ('length_cm', 'Длина', 'number', 'см', true, '{}'),
-  ('width_cm', 'Ширина', 'number', 'см', true, '{}'),
-  ('non_slip', 'Нескользящий', 'bool', '', true, '{}')
+   '{"ПВХ","Микрофибра","Резина","Акрил"}'::text[]),
+  ('length_cm', 'Длина', 'number', 'см', true, '{}'::text[]),
+  ('width_cm', 'Ширина', 'number', 'см', true, '{}'::text[]),
+  ('non_slip', 'Нескользящий', 'bool', '', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'bath-mats'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('socket', 'Сокет', 'enum', '', true, '{"AM5","LGA1700","AM4"}'),
-  ('tdp_w', 'Теплопакет (TDP)', 'number', 'Вт', true, '{}'),
-  ('cores', 'Число ядер', 'number', '', true, '{}')
+  ('socket', 'Сокет', 'enum', '', true, '{"AM5","LGA1700","AM4"}'::text[]),
+  ('tdp_w', 'Теплопакет (TDP)', 'number', 'Вт', true, '{}'::text[]),
+  ('cores', 'Число ядер', 'number', '', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'cpu'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('pcie', 'Версия PCIe', 'enum', '', true, '{"PCIe 4.0","PCIe 5.0"}'),
-  ('tdp_w', 'Потребление', 'number', 'Вт', true, '{}'),
-  ('length_mm', 'Длина', 'number', 'мм', true, '{}')
+  ('pcie', 'Версия PCIe', 'enum', '', true, '{"PCIe 4.0","PCIe 5.0"}'::text[]),
+  ('tdp_w', 'Потребление', 'number', 'Вт', true, '{}'::text[]),
+  ('length_mm', 'Длина', 'number', 'мм', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'gpu'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('socket', 'Сокет', 'enum', '', true, '{"AM5","LGA1700"}'),
-  ('ram_type', 'Тип памяти', 'enum', '', true, '{"DDR4","DDR5"}'),
+  ('socket', 'Сокет', 'enum', '', true, '{"AM5","LGA1700"}'::text[]),
+  ('ram_type', 'Тип памяти', 'enum', '', true, '{"DDR4","DDR5"}'::text[]),
   ('form_factor', 'Форм-фактор', 'enum', '', true,
-   '{"ATX","mATX","Mini-ITX"}')
+   '{"ATX","mATX","Mini-ITX"}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'motherboards'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('ram_type', 'Тип памяти', 'enum', '', true, '{"DDR4","DDR5"}'),
-  ('capacity_gb', 'Объём', 'number', 'ГБ', true, '{}'),
-  ('modules', 'Модулей в комплекте', 'number', '', true, '{}')
+  ('ram_type', 'Тип памяти', 'enum', '', true, '{"DDR4","DDR5"}'::text[]),
+  ('capacity_gb', 'Объём', 'number', 'ГБ', true, '{}'::text[]),
+  ('modules', 'Модулей в комплекте', 'number', '', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'ram'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('psu_w', 'Мощность', 'number', 'Вт', true, '{}'),
-  ('cert', 'Сертификат', 'enum', '', true, '{"80+ Bronze","80+ Gold"}')
+  ('psu_w', 'Мощность', 'number', 'Вт', true, '{}'::text[]),
+  ('cert', 'Сертификат', 'enum', '', true, '{"80+ Bronze","80+ Gold"}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'psu'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
-  ('form_factor', 'Форм-фактор', 'enum', '', true, '{"M.2","2.5\""}'),
-  ('capacity_gb', 'Объём', 'number', 'ГБ', true, '{}')
+  ('form_factor', 'Форм-фактор', 'enum', '', true, '{"M.2","2.5\""}'::text[]),
+  ('capacity_gb', 'Объём', 'number', 'ГБ', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'ssd'
 UNION ALL
 SELECT c.id, v.* FROM categories c
 JOIN (VALUES
   ('form_factor', 'Форм-фактор', 'enum', '', true,
-   '{"ATX","mATX","Mini-ITX"}'),
-  ('gpu_max_mm', 'Макс. длина видеокарты', 'number', 'мм', true, '{}')
+   '{"ATX","mATX","Mini-ITX"}'::text[]),
+  ('gpu_max_mm', 'Макс. длина видеокарты', 'number', 'мм', true, '{}'::text[])
 ) v(key, title, type, unit, filterable, enum_values) ON c.slug = 'cases';
 
 -- ---- attribute values on the existing assortment -------------------------
