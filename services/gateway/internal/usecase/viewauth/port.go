@@ -27,12 +27,14 @@ type Credentials struct {
 	Password string
 }
 
-// TokenPair is an access+refresh answer from the auth service.
+// TokenPair is an access+refresh answer from the auth service. JSON tags
+// match the storefront contract (snake_case) — the default marshal emits
+// Go names, which the login page cannot read.
 type TokenPair struct {
-	UserID       string
-	Role         string
-	AccessToken  string
-	RefreshToken string
+	UserID       string `json:"user_id"`
+	Role         string `json:"role"`
+	AccessToken  string `json:"access_token"`
+	RefreshToken string `json:"refresh_token"`
 }
 
 // AuthPort proxies the auth service's endpoints.
