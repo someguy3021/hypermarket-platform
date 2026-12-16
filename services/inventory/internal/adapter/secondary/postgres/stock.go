@@ -12,11 +12,17 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/someguy3021/hypermarket-platform/services/inventory/internal/domain/stock"
 	"github.com/someguy3021/hypermarket-platform/services/inventory/internal/usecase/reservation"
 )
+
+// oneActivePerOrder is the partial unique index guarding the
+// one-active-reservation-per-order invariant; two transactions that raced
+// through the idempotency lookup (both saw no rows) hit it on INSERT.
+const oneActivePerOrder = "reservations_one_active_per_order"
 
 // ProductRepository-style narrow adapter over the shared pool.
 type Repository struct {
@@ -122,9 +128,27 @@ func (r *Repository) Reserve(ctx context.Context, cmd reservation.ReserveCmd) (r
 	}
 
 	var reservationID uuid.UUID
-	if err := tx.QueryRow(ctx,
+	err = tx.QueryRow(ctx,
 		`INSERT INTO reservations (order_id, status) VALUES ($1, 'active') RETURNING reservation_id`,
-		orderID).Scan(&reservationID); err != nil {
+		orderID).Scan(&reservationID)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		// Another transaction raced through the idempotency lookup and
+		// committed first. The failed INSERT aborted THIS transaction
+		// (25P02: further statements are refused), so roll back and replay
+		// outside it.
+		if errors.As(err, &pgErr) && pgErr.ConstraintName == oneActivePerOrder {
+			if rbErr := tx.Rollback(ctx); rbErr != nil {
+				return reservation.ReserveResult{}, fmt.Errorf("rollback lost reserve race: %w", rbErr)
+			}
+			err = r.pool.QueryRow(ctx,
+				`SELECT reservation_id FROM reservations WHERE order_id = $1 AND status = 'active'`,
+				orderID).Scan(&reservationID)
+			if err != nil {
+				return reservation.ReserveResult{}, fmt.Errorf("replay lost reserve race: %w", err)
+			}
+			return reservation.ReserveResult{ReservationID: reservationID.String()}, nil
+		}
 		return reservation.ReserveResult{}, fmt.Errorf("insert reservation: %w", err)
 	}
 	for _, it := range cmd.Items {

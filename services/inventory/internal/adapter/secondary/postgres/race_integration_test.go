@@ -73,6 +73,7 @@ func TestIntegrationOversellSingleUnit(t *testing.T) {
 	const contenders = 40
 	var wg sync.WaitGroup
 	var successes, insufficient atomic.Int32
+	var winner atomic.Value
 	start := time.Now()
 
 	for i := range contenders {
@@ -90,6 +91,7 @@ func TestIntegrationOversellSingleUnit(t *testing.T) {
 			}
 			if res.ReservationID != "" {
 				successes.Add(1)
+				winner.Store(orderID) // Release takes the order id, not the reservation id
 			} else {
 				insufficient.Add(1)
 			}
@@ -105,7 +107,16 @@ func TestIntegrationOversellSingleUnit(t *testing.T) {
 		t.Fatalf("want %d insufficient outcomes, got %d", contenders-1, got)
 	}
 
-	// Compensation flow: reserve -> release -> reserve again must succeed.
+	// Compensation flow: release the winner first (the unit it holds is what
+	// the next reservations need), then reserve -> release -> reserve again
+	// must all succeed on the freed unit.
+	winnerID, _ := winner.Load().(string)
+	if winnerID == "" {
+		t.Fatal("race winner id missing")
+	}
+	if released, err := svc.Release(ctx, winnerID); err != nil || !released {
+		t.Fatalf("release race winner: released=%v err=%v", released, err)
+	}
 	const orderB = "22222222-2222-2222-2222-222222222222"
 	res, err := svc.Reserve(ctx, reservation.ReserveCmd{OrderID: orderB, Items: items(testHotSKU, 1)})
 	if err != nil || res.ReservationID == "" {

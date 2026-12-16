@@ -169,8 +169,9 @@
 - [x] `deploy/smoke.sh`: + assistant-шаг — T0-запрос «коврики для ванны» (карточки
       приходят), degraded-проверка (serving выключен → T0 + `X-Degraded`); T1-шаг
       опционально (env `SMOKE_WITH_LLM=1`).
-- [ ] RAM-замеры по ритуалу профилей (`docker stats`) → §2 `04-deploy-profiles.md` (ТРЕБУЕТ живой стек)
-      (ожидание: assistant ~20 MiB, inference ~20 MiB — каждый профиль).
+- [x] RAM-замеры по ритуалу профилей (`docker stats`) → §2 `04-deploy-profiles.md` — сняты
+      2026-12-15 на живом FULL-стеке (21 контейнер, ~850 МБ idle; assistant 3.9 МБ,
+      inference 3.2 МБ — ожидания ~20 MiB перекрыты с запасом).
 - [x] k6 `load/assistant.js` — chat rate + p95 по тирам (деградированный режим и с LLM).
 - [x] Coverage: `make coverage` + `devst coverage` (зоны в devst.json — при необходимости
       include новых сервисов).

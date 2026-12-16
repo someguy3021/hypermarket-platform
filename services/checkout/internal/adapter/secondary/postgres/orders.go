@@ -214,8 +214,8 @@ func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string,
 	defer rows.Close()
 
 	orders := make([]order.Order, 0, limit)
-	var lastCreated time.Time
-	var lastID uuid.UUID
+	var lastCreated, prevCreated time.Time
+	var lastID, prevID uuid.UUID
 	for rows.Next() {
 		row, err := scanOrderRow(rows.Scan)
 		if err != nil {
@@ -226,6 +226,7 @@ func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string,
 			return nil, "", err
 		}
 		orders = append(orders, o)
+		prevCreated, prevID = lastCreated, lastID
 		lastCreated, lastID = row.created, row.id
 	}
 	if err := rows.Err(); err != nil {
@@ -235,7 +236,9 @@ func (r *OrderRepository) ListOrders(ctx context.Context, userID, cursor string,
 	var next string
 	if len(orders) > limit {
 		orders = orders[:limit]
-		next = encodeOrderCursor(lastCreated, lastID)
+		// The cursor anchors on the last RETURNED row (prev read), not on
+		// the extra limit+1 row — otherwise the next page skips that row.
+		next = encodeOrderCursor(prevCreated, prevID)
 	}
 	if err := r.loadItemsForPage(ctx, orders); err != nil {
 		return nil, "", err

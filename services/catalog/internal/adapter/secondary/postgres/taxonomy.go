@@ -113,11 +113,14 @@ func (r *ProductRepository) Categories(ctx context.Context) ([]taxonomy.Category
 	for i := range nodes {
 		byID[nodes[i].ID] = &nodes[i]
 	}
-	roots := make([]taxonomy.Category, 0, 8)
+	// Collect root indices first: a root's Category must be copied only
+	// after all its children are attached (a child sorted after its parent
+	// would otherwise vanish from the returned tree).
+	var rootIdx []int
 	for i := range nodes {
 		n := &nodes[i]
 		if n.parent == "" {
-			roots = append(roots, n.Category)
+			rootIdx = append(rootIdx, i)
 			continue
 		}
 		p, ok := byID[n.parent]
@@ -125,6 +128,10 @@ func (r *ProductRepository) Categories(ctx context.Context) ([]taxonomy.Category
 			return nil, fmt.Errorf("category %s: parent %s missing", n.ID, n.parent)
 		}
 		p.Children = append(p.Children, n.Category)
+	}
+	roots := make([]taxonomy.Category, 0, len(rootIdx))
+	for _, i := range rootIdx {
+		roots = append(roots, nodes[i].Category)
 	}
 	return roots, nil
 }
@@ -285,14 +292,16 @@ SELECT count(*) FROM products p WHERE ` + b.where()
 }
 
 // scoreExpr is the hybrid ranking expression; the text argument and the
-// optional query-vector argument are already bound by the caller.
+// optional query-vector argument are already bound by the caller. The vector
+// placeholder is cast at BOTH occurrences (a bare "$n IS NOT NULL" would
+// leave the parameter type undetermined — SQLSTATE 42P08).
 func scoreExpr(tqArg, vecArg string) string {
 	return fmt.Sprintf(`(
 		CASE WHEN %s <> '' THEN
 			%g * ts_rank(p.search_vector, websearch_to_tsquery('russian', %s))
 			+ %g * similarity(lower(p.title || ' ' || p.brand), lower(%s))
-			+ CASE WHEN p.embedding IS NOT NULL AND %s IS NOT NULL
-				THEN %g * (1 - (p.embedding <=> %s::vector))
+			+ CASE WHEN p.embedding IS NOT NULL AND (%s)::vector IS NOT NULL
+				THEN %g * (1 - (p.embedding <=> (%s)::vector))
 				ELSE 0 END
 		ELSE 0 END
 	)`, tqArg, weightLexical, tqArg, weightTrigram, tqArg, vecArg, weightSemantic, vecArg)

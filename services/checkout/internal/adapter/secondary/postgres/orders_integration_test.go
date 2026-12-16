@@ -9,6 +9,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -242,7 +243,7 @@ func TestIntegrationOrderListPagination(t *testing.T) {
 	}
 
 	// A malformed cursor is a client error, not an internal one.
-	if _, _, err := repo.ListOrders(ctx, "", "broken-cursor", 2); err != checkout.ErrInvalidQuery {
+	if _, _, err := repo.ListOrders(ctx, "", "broken-cursor", 2); !errors.Is(err, checkout.ErrInvalidQuery) {
 		t.Fatalf("bad cursor: want ErrInvalidQuery, got %v", err)
 	}
 }
