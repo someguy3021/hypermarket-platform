@@ -69,6 +69,26 @@ func translate(err error) error {
 	}
 }
 
+// statusDomain maps the proto enum to the saga's wire statuses the
+// storefront understands (pending/reserved/paid/cancelled/failed). The raw
+// enum string ("ORDER_STATUS_CANCELLED") would leak into the order page.
+func statusDomain(s checkoutv1.OrderStatus) string {
+	switch s {
+	case checkoutv1.OrderStatus_ORDER_STATUS_PENDING:
+		return "pending"
+	case checkoutv1.OrderStatus_ORDER_STATUS_RESERVED:
+		return "reserved"
+	case checkoutv1.OrderStatus_ORDER_STATUS_PAID:
+		return "paid"
+	case checkoutv1.OrderStatus_ORDER_STATUS_CANCELLED:
+		return "cancelled"
+	case checkoutv1.OrderStatus_ORDER_STATUS_FAILED:
+		return "failed"
+	default:
+		return "pending"
+	}
+}
+
 func toView(o *checkoutv1.Order) view.Order {
 	if o == nil {
 		return view.Order{}
@@ -76,7 +96,7 @@ func toView(o *checkoutv1.Order) view.Order {
 	price := o.GetTotal()
 	out := view.Order{
 		ID:            o.GetId(),
-		Status:        o.GetStatus().String(),
+		Status:        statusDomain(o.GetStatus()),
 		Total:         view.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
 		FailureReason: o.GetFailureReason(),
 		PaymentTxID:   o.GetPaymentTxId(),

@@ -17,16 +17,22 @@ async function register(page: import("@playwright/test").Page, username: string)
   await page.getByPlaceholder("Имя пользователя").fill(username);
   await page.getByPlaceholder("Пароль (8+ символов)").fill("password123");
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page.getByText(/Аккаунт создан/)).toBeVisible();
+  // Registration flips the page back to the login mode.
+  await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
+}
+
+async function login(page: import("@playwright/test").Page, username: string) {
+  await page.goto("/login");
+  await page.getByPlaceholder("Имя пользователя").fill(username);
+  await page.getByPlaceholder("Пароль (8+ символов)").fill("password123");
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(page.getByText(/Вход выполнен/)).toBeVisible();
 }
 
 test("register then login stores the access token (snake_case contract)", async ({ page }) => {
   const user = newUser();
   await register(page, user);
-  // Return to the login mode and sign in.
-  await page.getByRole("button", { name: "У меня уже есть аккаунт" }).click();
-  await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(page.getByText(/Вход выполнен/)).toBeVisible();
+  await login(page, user);
 
   const token = await page.evaluate(() => localStorage.getItem("hm_access"));
   expect(token).toBeTruthy();
@@ -37,6 +43,7 @@ test("register then login stores the access token (snake_case contract)", async 
 test("login with wrong password surfaces the error", async ({ page }) => {
   const user = newUser();
   await register(page, user);
+  await page.goto("/login");
   await page.getByPlaceholder("Имя пользователя").fill(user);
   await page.getByPlaceholder("Пароль (8+ символов)").fill("wrong-password");
   await page.getByRole("button", { name: "Войти", exact: true }).click();
@@ -48,34 +55,33 @@ test("sign-in merges the guest cart into the user cart", async ({ page }) => {
   await register(page, user);
 
   // Guest session: one item added BEFORE sign-in.
-  await page.addInitScript(() => {
-    localStorage.removeItem("hm_access");
-  });
   await page.goto("/search");
   await page.getByRole("button", { name: "В корзину" }).first().click();
-  await expect(page.getByRole("button", { name: /В корзине/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /В корзин/ }).first(),
+  ).toBeVisible();
 
-  // Sign-in fires the merge (the login page posts /cart/merge).
-  await page.goto("/login");
-  await page.getByPlaceholder("Имя пользователя").fill(user);
-  await page.getByPlaceholder("Пароль (8+ символов)").fill("password123");
-  // Return to the login mode and sign in.
-  await page.getByRole("button", { name: "У меня уже есть аккаунт" }).click();
-  await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(page.getByText(/Вход выполнен/)).toBeVisible();
+  await login(page, user);
 
-  // The user cart now owns the former guest item: cart API with the token.
-  const token = await page.evaluate(() => localStorage.getItem("hm_access"));
-  const res = await page.request.get(`${GATEWAY}/api/v1/cart`, {
-    headers: { Authorization: `Bearer ${token}` },
+  // The login page also fires the merge; re-check the user cart through a
+  // browser-side fetch — the same request path the real frontend uses.
+  const cart = await page.evaluate(async () => {
+    const token = localStorage.getItem("hm_access");
+    const res = await fetch("http://localhost:8090/api/v1/cart", {
+      headers: {
+        "X-Session-Id": localStorage.getItem("hm_session_id") ?? "",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return res.json();
   });
-  const cart = await res.json();
-  expect(cart.items.length).toBeGreaterThan(0);
+  expect(cart.items?.length ?? 0).toBeGreaterThan(0);
 });
 
 test("order history lists the just-checked-out order", async ({ page }) => {
   const user = newUser();
   await register(page, user);
+  await login(page, user);
 
   // Signed-in checkout: the JWT makes the order owned.
   await page.goto("/search");

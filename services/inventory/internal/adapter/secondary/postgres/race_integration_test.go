@@ -46,10 +46,12 @@ func oversellSeededRepo(t *testing.T, units int32) *Repository {
 	t.Helper()
 	repo := newTestRepo(t)
 	ctx := context.Background()
+	// Wipe only the test SKU and its reservations: the same database serves
+	// the live stack, so seeded product stock must survive test runs.
 	for _, q := range []string{
-		`DELETE FROM reservation_items`,
+		`DELETE FROM reservation_items WHERE sku = 'HM-TEST-HOT'`,
 		`DELETE FROM reservations`,
-		`DELETE FROM stock`,
+		`DELETE FROM stock WHERE sku = 'HM-TEST-HOT'`,
 	} {
 		if _, err := repo.pool.Exec(ctx, q); err != nil {
 			t.Fatalf("reset: %v: %v", q, err)

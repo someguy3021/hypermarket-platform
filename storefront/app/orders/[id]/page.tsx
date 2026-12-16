@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { formatPrice } from "@/lib/money";
 import type { Money } from "@/lib/api";
@@ -73,17 +74,7 @@ export default async function OrderPage({
   const order = await fetchOrder(id).catch(() => null);
 
   if (order === undefined) {
-    return (
-      <div className="mx-auto max-w-xl py-16 text-center">
-        <h1 className="text-xl font-bold">Заказ не найден</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Проверьте ссылку — номер заказа выглядит как UUID.
-        </p>
-        <Link href="/" className="mt-4 inline-block text-sm text-[#005bff] hover:underline">
-          ← На главную
-        </Link>
-      </div>
-    );
+    notFound();
   }
   if (!order) {
     return (
