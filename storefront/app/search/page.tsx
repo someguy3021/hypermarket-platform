@@ -88,8 +88,8 @@ function renderTree(categories: Category[], query: SearchQuery): React.ReactNode
         >
           {cat.title}
         </Link>
-        {cat.children.length > 0 ? (
-          <ul className="ml-3 border-l border-slate-200">{renderTree(cat.children, query)}</ul>
+        {(cat.children?.length ?? 0) > 0 ? (
+          <ul className="ml-3 border-l border-slate-200">{renderTree(cat.children ?? [], query)}</ul>
         ) : null}
       </li>
     );
@@ -144,7 +144,7 @@ export default async function SearchPage({
             </section>
           ) : null}
 
-          {result && result.facets.length > 0 ? (
+          {result && (result.facets?.length ?? 0) > 0 ? (
             result.facets.map((facet) => (
               <section
                 key={facet.key}
@@ -178,7 +178,7 @@ export default async function SearchPage({
         </aside>
 
         <section>
-          {result && result.items.length > 0 ? (
+          {result && (result.items?.length ?? 0) > 0 ? (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {result.items.map((product) => (

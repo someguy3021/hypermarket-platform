@@ -28,6 +28,11 @@ type fakePort struct {
 	searchCalls int
 }
 
+
+func (f *fakePort) Categories(_ context.Context) ([]view.Category, error) {
+	return []view.Category{{ID: "c-1", Slug: "headphones", Title: "Наушники"}}, nil
+}
+
 func (f *fakePort) ListProducts(_ context.Context, _ viewcatalog.Query) (viewcatalog.Page, error) {
 	f.listCalls++
 	return f.page, f.err

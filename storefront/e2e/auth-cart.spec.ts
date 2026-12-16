@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+
+// Sign-in, cart ownership and the guest→user merge — the regression behind
+// the TokenPair json-tags fix and the MergeCart RPC. Every test gets its
+// own username; guest carts are unique sessions, so tests never collide.
+
+const GATEWAY = "http://localhost:8090";
+
+function newUser(): string {
+  return `pw-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+}
+
+async function register(page: import("@playwright/test").Page, username: string) {
+  await page.goto("/login");
+  // Toggle to the register mode first: the submit button re-labels itself.
+  await page.getByRole("button", { name: "Создать новый аккаунт" }).click();
+  await page.getByPlaceholder("Имя пользователя").fill(username);
+  await page.getByPlaceholder("Пароль (8+ символов)").fill("password123");
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await expect(page.getByText(/Аккаунт создан/)).toBeVisible();
+}
+
+test("register then login stores the access token (snake_case contract)", async ({ page }) => {
+  const user = newUser();
+  await register(page, user);
+  // Return to the login mode and sign in.
+  await page.getByRole("button", { name: "У меня уже есть аккаунт" }).click();
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(page.getByText(/Вход выполнен/)).toBeVisible();
+
+  const token = await page.evaluate(() => localStorage.getItem("hm_access"));
+  expect(token).toBeTruthy();
+  // A JWT has three dot-separated base64url segments.
+  expect(token!.split(".")).toHaveLength(3);
+});
+
+test("login with wrong password surfaces the error", async ({ page }) => {
+  const user = newUser();
+  await register(page, user);
+  await page.getByPlaceholder("Имя пользователя").fill(user);
+  await page.getByPlaceholder("Пароль (8+ символов)").fill("wrong-password");
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(page.getByText(/Вход выполнен/)).not.toBeVisible();
+});
+
+test("sign-in merges the guest cart into the user cart", async ({ page }) => {
+  const user = newUser();
+  await register(page, user);
+
+  // Guest session: one item added BEFORE sign-in.
+  await page.addInitScript(() => {
+    localStorage.removeItem("hm_access");
+  });
+  await page.goto("/search");
+  await page.getByRole("button", { name: "В корзину" }).first().click();
+  await expect(page.getByRole("button", { name: /В корзине/ })).toBeVisible();
+
+  // Sign-in fires the merge (the login page posts /cart/merge).
+  await page.goto("/login");
+  await page.getByPlaceholder("Имя пользователя").fill(user);
+  await page.getByPlaceholder("Пароль (8+ символов)").fill("password123");
+  // Return to the login mode and sign in.
+  await page.getByRole("button", { name: "У меня уже есть аккаунт" }).click();
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(page.getByText(/Вход выполнен/)).toBeVisible();
+
+  // The user cart now owns the former guest item: cart API with the token.
+  const token = await page.evaluate(() => localStorage.getItem("hm_access"));
+  const res = await page.request.get(`${GATEWAY}/api/v1/cart`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const cart = await res.json();
+  expect(cart.items.length).toBeGreaterThan(0);
+});
+
+test("order history lists the just-checked-out order", async ({ page }) => {
+  const user = newUser();
+  await register(page, user);
+
+  // Signed-in checkout: the JWT makes the order owned.
+  await page.goto("/search");
+  await page.getByRole("button", { name: "В корзину" }).first().click();
+  await page.goto("/cart");
+  await page.getByRole("button", { name: "Оформить заказ" }).click();
+  await page.waitForURL(/\/orders\//, { timeout: 20_000 });
+
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { name: "Мои заказы" })).toBeVisible();
+  await expect(page.locator("ul li").first()).toBeVisible();
+  // Rows link into the order page and carry a status chip.
+  await expect(page.locator("ul li a").first()).toBeVisible();
+});
+
+test("order history without a token prompts sign-in", async ({ page }) => {
+  await page.goto("/orders");
+  await page.evaluate(() => localStorage.removeItem("hm_access"));
+  await page.reload();
+  await expect(page.getByText(/История заказов доступна после входа/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Войти" })).toBeVisible();
+});

@@ -192,3 +192,36 @@ func fromProtoValue(v *catalogv1.AttributeValue) view.Value {
 }
 
 var _ viewcatalog.CatalogPort = (*Client)(nil)
+
+// Categories implements viewcatalog.CatalogPort: the whole category tree.
+func (c *Client) Categories(ctx context.Context) ([]view.Category, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.ListCategories(ctx, &catalogv1.ListCategoriesRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("cataloggrpc: categories: %w", err)
+	}
+	out := make([]view.Category, 0, len(resp.GetCategories()))
+	for _, cat := range resp.GetCategories() {
+		out = append(out, toViewCategory(cat))
+	}
+	return out, nil
+}
+
+func toViewCategory(c *catalogv1.Category) view.Category {
+	if c == nil {
+		return view.Category{}
+	}
+	children := make([]view.Category, 0, len(c.GetChildren()))
+	for _, ch := range c.GetChildren() {
+		children = append(children, toViewCategory(ch))
+	}
+	return view.Category{
+		ID:       c.GetId(),
+		ParentID: c.GetParentId(),
+		Slug:     c.GetSlug(),
+		Title:    c.GetTitle(),
+		Children: children,
+	}
+}

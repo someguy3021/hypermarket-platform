@@ -62,15 +62,23 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		chatTurnTimeout: assistantCfg.TurnTimeout, log: log}
 
 	return func(r chi.Router) {
-		// The storefront's browser calls hit the gateway cross-origin.
-		r.Use(cors.Handler(cors.Options{
+		corsOptions := cors.Options{
 			AllowedOrigins:   cfg.CORSOrigins,
 			AllowedMethods:   []string{"GET", "POST", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Content-Type", "X-Session-Id", "Authorization"},
 			AllowCredentials: false,
-		}))
+		}
+		// The storefront's browser calls hit the gateway cross-origin.
+		r.Use(cors.Handler(corsOptions))
 		r.Use(middleware.Throttle(cfg.MaxConcurrent))
 		r.Use(middleware.Timeout(cfg.RequestTimeout))
+		// chi answers method-mismatched requests (405) before the middleware
+		// chain can intercept a CORS preflight, leaving it header-less — the
+		// browser then reports "Failed to fetch" on every POST. An explicit
+		// OPTIONS arm (after all Use calls — chi panics otherwise) runs
+		// preflights through the same cors middleware.
+		preflight := cors.Handler(corsOptions)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+		r.Options("/*", http.HandlerFunc(preflight.ServeHTTP))
 
 		// Identity (proxied to hm.auth.v1).
 		if authView != nil {
@@ -80,6 +88,7 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		}
 
 		// Reads: catalog views with degradation.
+		r.Get("/api/v1/categories", h.categories)
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
 		// Reviews: attached to the product's SKU; the card page knows it.

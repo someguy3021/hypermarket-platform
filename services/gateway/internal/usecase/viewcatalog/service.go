@@ -98,3 +98,12 @@ func (s *Service) Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 	}
 	return page, nil
 }
+
+// Categories exposes the catalog's category tree for the storefront
+// sidebar and the search empty-state hints.
+func (s *Service) Categories(ctx context.Context) ([]view.Category, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.Categories")
+	defer done()
+
+	return s.catalog.Categories(ctx)
+}

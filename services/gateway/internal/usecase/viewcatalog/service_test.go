@@ -23,6 +23,11 @@ func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, err
 	return f.getProd, f.getErr
 }
 
+
+func (f *fakeCatalog) Categories(_ context.Context) ([]view.Category, error) {
+	return []view.Category{{ID: "c-1", Slug: "headphones", Title: "Наушники"}}, nil
+}
+
 func (f *fakeCatalog) Search(_ context.Context, _ SearchQuery) (SearchPage, error) {
 	if f.listErr != nil {
 		return SearchPage{}, f.listErr

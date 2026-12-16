@@ -56,4 +56,6 @@ type CatalogPort interface {
 	GetProduct(ctx context.Context, id string) (view.Product, error)
 	// Search runs one hybrid faceted search page.
 	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
+	// Categories returns the whole category tree (roots nested).
+	Categories(ctx context.Context) ([]view.Category, error)
 }
