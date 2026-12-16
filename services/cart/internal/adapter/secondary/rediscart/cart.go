@@ -44,7 +44,9 @@ func (r *Repository) Load(ctx context.Context, sessionID string) (cart.Cart, err
 }
 
 func (r *Repository) Save(ctx context.Context, c cart.Cart) error {
-	raw, err := json.Marshal(c.Items)
+	// Marshal the whole document, not just Items: Load unmarshals back into
+	// cart.Cart — a mismatched shape made every Load "corrupt" and empty.
+	raw, err := json.Marshal(c)
 	if err != nil {
 		return fmt.Errorf("marshal cart: %w", err)
 	}
