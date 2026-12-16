@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Оперативная память — HM-RM-003">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#g)"/>
+  <circle cx="560" cy="80" r="120" fill="#ffffff" opacity="0.10"/>
+  <circle cx="60" cy="560" r="90" fill="#ffffff" opacity="0.12"/>
+  <rect x="140" y="258" width="360" height="112" rx="10" fill="#ffffff"/><rect x="172" y="290" width="82" height="42" rx="6" fill="#a855f7"/><rect x="274" y="290" width="82" height="42" rx="6" fill="#a855f7"/><rect x="376" y="290" width="82" height="42" rx="6" fill="#a855f7"/><path d="M154 392 H486" stroke="#a855f7" stroke-width="12" stroke-linecap="round"/>
+  <text x="320" y="600" text-anchor="middle" font-family="ui-monospace, monospace" font-size="24" fill="#ffffff" opacity="0.75">HM-RM-003</text>
+</svg>

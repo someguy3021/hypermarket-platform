@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Ноутбуки — HM-NB-002">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#g)"/>
+  <circle cx="560" cy="80" r="120" fill="#ffffff" opacity="0.10"/>
+  <circle cx="60" cy="560" r="90" fill="#ffffff" opacity="0.12"/>
+  <rect x="150" y="200" width="340" height="210" rx="14" fill="#ffffff"/><rect x="172" y="222" width="296" height="166" rx="6" fill="#6366f1"/><path d="M110 440 L530 440 L560 480 L80 480 Z" fill="#ffffff"/>
+  <text x="320" y="600" text-anchor="middle" font-family="ui-monospace, monospace" font-size="24" fill="#ffffff" opacity="0.75">HM-NB-002</text>
+</svg>

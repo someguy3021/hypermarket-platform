@@ -57,6 +57,18 @@ type Category struct {
 	Children []Category
 }
 
+// ProductAttribute is the display form of one product attribute: the
+// definition key, its localized title, the type, the typed value and the
+// storefront-ready display string (value formatted with its unit).
+type ProductAttribute struct {
+	Key     string
+	Title   string
+	Type    AttributeType
+	Unit    string
+	Value   AttributeValue
+	Display string
+}
+
 // AttributeDef is a template attribute attached to one category node and
 // inherited by the node's subtree.
 type AttributeDef struct {

@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
 )
 
@@ -126,13 +127,19 @@ func (r *ProductRepository) Get(ctx context.Context, id string) (product.Product
 	if err != nil {
 		return product.Product{}, fmt.Errorf("get product: %w", err)
 	}
-	// Enrich with taxonomy attributes (assistant tools render them).
+	// Enrich with taxonomy attributes (assistant tools render the keyed map,
+	// the storefront renders the display list).
 	attrs, err := r.GetProductAttributes(ctx, p.ID)
 	if err != nil {
 		return product.Product{}, err
 	}
 	if len(attrs) > 0 {
-		p.Attributes = attrs
+		keyed := make(map[string]taxonomy.AttributeValue, len(attrs))
+		for _, a := range attrs {
+			keyed[a.Key] = a.Value
+		}
+		p.Attributes = keyed
+		p.AttributeList = attrs
 	}
 	return p, nil
 }

@@ -32,6 +32,10 @@ type Product struct {
 	// Attributes holds category-scoped taxonomy values keyed by attribute
 	// definition key; nil means the product carries no attributes.
 	Attributes map[string]taxonomy.AttributeValue
+	// AttributeList is the display form of the same attributes: definition
+	// titles and units attached, ordered for the storefront. Filled by the
+	// read path; the write path keeps only the keyed map.
+	AttributeList []taxonomy.ProductAttribute
 }
 
 // WithAttributes attaches taxonomy values to the product and enforces the

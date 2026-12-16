@@ -6,14 +6,18 @@ import (
 )
 
 func toProtoProduct(p product.Product) *catalogv1.Product {
-	var attrs map[string]*catalogv1.AttributeValue
-	if len(p.Attributes) > 0 {
-		attrs = make(map[string]*catalogv1.AttributeValue, len(p.Attributes))
-		for key, v := range p.Attributes {
-			if pv := toProtoValue(v); pv != nil {
-				attrs[key] = pv
-			}
+	attrs := make([]*catalogv1.ProductAttribute, 0, len(p.AttributeList))
+	for _, a := range p.AttributeList {
+		pv := toProtoValue(a.Value)
+		if pv == nil {
+			continue
 		}
+		attrs = append(attrs, &catalogv1.ProductAttribute{
+			Key:          a.Key,
+			Title:        a.Title,
+			Value:        pv,
+			ValueDisplay: a.Display,
+		})
 	}
 	return &catalogv1.Product{
 		Id:          p.ID,

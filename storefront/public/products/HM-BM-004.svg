@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Коврики для ванной — HM-BM-004">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06b6d4"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#g)"/>
+  <circle cx="560" cy="80" r="120" fill="#ffffff" opacity="0.10"/>
+  <circle cx="60" cy="560" r="90" fill="#ffffff" opacity="0.12"/>
+  <rect x="170" y="220" width="300" height="200" rx="44" fill="#ffffff"/><rect x="204" y="252" width="232" height="14" rx="7" fill="#38bdf8"/><rect x="204" y="286" width="232" height="14" rx="7" fill="#38bdf8"/><rect x="204" y="320" width="232" height="14" rx="7" fill="#38bdf8"/><rect x="204" y="354" width="232" height="14" rx="7" fill="#38bdf8"/>
+  <text x="320" y="600" text-anchor="middle" font-family="ui-monospace, monospace" font-size="24" fill="#ffffff" opacity="0.75">HM-BM-004</text>
+</svg>

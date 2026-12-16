@@ -148,9 +148,10 @@ type Product struct {
 	Category    string                 `protobuf:"bytes,6,opt,name=category,proto3" json:"category,omitempty"`
 	Price       *Money                 `protobuf:"bytes,7,opt,name=price,proto3" json:"price,omitempty"`
 	ImageUrl    string                 `protobuf:"bytes,8,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
-	// Category-scoped attributes (Ozon-style taxonomy), keyed by attribute
-	// definition key; absent when the product has none.
-	Attributes    map[string]*AttributeValue `protobuf:"bytes,9,rep,name=attributes,proto3" json:"attributes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Category-scoped attributes (Ozon-style taxonomy) with human-readable
+	// titles from the category's attribute definitions; absent when the
+	// product has none.
+	Attributes    []*ProductAttribute `protobuf:"bytes,9,rep,name=attributes,proto3" json:"attributes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -241,11 +242,82 @@ func (x *Product) GetImageUrl() string {
 	return ""
 }
 
-func (x *Product) GetAttributes() map[string]*AttributeValue {
+func (x *Product) GetAttributes() []*ProductAttribute {
 	if x != nil {
 		return x.Attributes
 	}
 	return nil
+}
+
+// ProductAttribute is one display attribute of a product: the definition
+// key, its localized title, the typed value and a storefront-ready display
+// form (typed value formatted with its measurement unit).
+type ProductAttribute struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Value         *AttributeValue        `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	ValueDisplay  string                 `protobuf:"bytes,4,opt,name=value_display,json=valueDisplay,proto3" json:"value_display,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductAttribute) Reset() {
+	*x = ProductAttribute{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductAttribute) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductAttribute) ProtoMessage() {}
+
+func (x *ProductAttribute) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductAttribute.ProtoReflect.Descriptor instead.
+func (*ProductAttribute) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ProductAttribute) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ProductAttribute) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ProductAttribute) GetValue() *AttributeValue {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *ProductAttribute) GetValueDisplay() string {
+	if x != nil {
+		return x.ValueDisplay
+	}
+	return ""
 }
 
 // AttributeValue is a typed attribute value; exactly one field is set.
@@ -263,7 +335,7 @@ type AttributeValue struct {
 
 func (x *AttributeValue) Reset() {
 	*x = AttributeValue{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -275,7 +347,7 @@ func (x *AttributeValue) String() string {
 func (*AttributeValue) ProtoMessage() {}
 
 func (x *AttributeValue) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[2]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -288,7 +360,7 @@ func (x *AttributeValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttributeValue.ProtoReflect.Descriptor instead.
 func (*AttributeValue) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{2}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AttributeValue) GetValue() isAttributeValue_Value {
@@ -362,7 +434,7 @@ type Category struct {
 
 func (x *Category) Reset() {
 	*x = Category{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -374,7 +446,7 @@ func (x *Category) String() string {
 func (*Category) ProtoMessage() {}
 
 func (x *Category) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[3]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -387,7 +459,7 @@ func (x *Category) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Category.ProtoReflect.Descriptor instead.
 func (*Category) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{3}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Category) GetId() string {
@@ -433,7 +505,7 @@ type ListCategoriesRequest struct {
 
 func (x *ListCategoriesRequest) Reset() {
 	*x = ListCategoriesRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[4]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +517,7 @@ func (x *ListCategoriesRequest) String() string {
 func (*ListCategoriesRequest) ProtoMessage() {}
 
 func (x *ListCategoriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[4]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +530,7 @@ func (x *ListCategoriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCategoriesRequest.ProtoReflect.Descriptor instead.
 func (*ListCategoriesRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{4}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{5}
 }
 
 type ListCategoriesResponse struct {
@@ -471,7 +543,7 @@ type ListCategoriesResponse struct {
 
 func (x *ListCategoriesResponse) Reset() {
 	*x = ListCategoriesResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[5]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +555,7 @@ func (x *ListCategoriesResponse) String() string {
 func (*ListCategoriesResponse) ProtoMessage() {}
 
 func (x *ListCategoriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[5]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +568,7 @@ func (x *ListCategoriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCategoriesResponse.ProtoReflect.Descriptor instead.
 func (*ListCategoriesResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{5}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListCategoriesResponse) GetCategories() []*Category {
@@ -519,7 +591,7 @@ type Facet struct {
 
 func (x *Facet) Reset() {
 	*x = Facet{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -531,7 +603,7 @@ func (x *Facet) String() string {
 func (*Facet) ProtoMessage() {}
 
 func (x *Facet) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[6]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -544,7 +616,7 @@ func (x *Facet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Facet.ProtoReflect.Descriptor instead.
 func (*Facet) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{6}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Facet) GetKey() string {
@@ -580,7 +652,7 @@ type FacetValue struct {
 
 func (x *FacetValue) Reset() {
 	*x = FacetValue{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -592,7 +664,7 @@ func (x *FacetValue) String() string {
 func (*FacetValue) ProtoMessage() {}
 
 func (x *FacetValue) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[7]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -605,7 +677,7 @@ func (x *FacetValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FacetValue.ProtoReflect.Descriptor instead.
 func (*FacetValue) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{7}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *FacetValue) GetValue() *AttributeValue {
@@ -652,7 +724,7 @@ type SearchProductsRequest struct {
 
 func (x *SearchProductsRequest) Reset() {
 	*x = SearchProductsRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[8]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +736,7 @@ func (x *SearchProductsRequest) String() string {
 func (*SearchProductsRequest) ProtoMessage() {}
 
 func (x *SearchProductsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[8]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +749,7 @@ func (x *SearchProductsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchProductsRequest.ProtoReflect.Descriptor instead.
 func (*SearchProductsRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{8}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SearchProductsRequest) GetQuery() string {
@@ -750,7 +822,7 @@ type SearchProductsResponse struct {
 
 func (x *SearchProductsResponse) Reset() {
 	*x = SearchProductsResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[9]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -762,7 +834,7 @@ func (x *SearchProductsResponse) String() string {
 func (*SearchProductsResponse) ProtoMessage() {}
 
 func (x *SearchProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[9]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -775,7 +847,7 @@ func (x *SearchProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchProductsResponse.ProtoReflect.Descriptor instead.
 func (*SearchProductsResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{9}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SearchProductsResponse) GetProducts() []*Product {
@@ -820,7 +892,7 @@ type ListProductsRequest struct {
 
 func (x *ListProductsRequest) Reset() {
 	*x = ListProductsRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[10]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -832,7 +904,7 @@ func (x *ListProductsRequest) String() string {
 func (*ListProductsRequest) ProtoMessage() {}
 
 func (x *ListProductsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[10]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -845,7 +917,7 @@ func (x *ListProductsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProductsRequest.ProtoReflect.Descriptor instead.
 func (*ListProductsRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{10}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListProductsRequest) GetPageSize() int32 {
@@ -880,7 +952,7 @@ type ListProductsResponse struct {
 
 func (x *ListProductsResponse) Reset() {
 	*x = ListProductsResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[11]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +964,7 @@ func (x *ListProductsResponse) String() string {
 func (*ListProductsResponse) ProtoMessage() {}
 
 func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[11]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +977,7 @@ func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProductsResponse.ProtoReflect.Descriptor instead.
 func (*ListProductsResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{11}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListProductsResponse) GetProducts() []*Product {
@@ -931,7 +1003,7 @@ type GetProductRequest struct {
 
 func (x *GetProductRequest) Reset() {
 	*x = GetProductRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[12]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1015,7 @@ func (x *GetProductRequest) String() string {
 func (*GetProductRequest) ProtoMessage() {}
 
 func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[12]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1028,7 @@ func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductRequest.ProtoReflect.Descriptor instead.
 func (*GetProductRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{12}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetProductRequest) GetId() string {
@@ -975,7 +1047,7 @@ type GetProductResponse struct {
 
 func (x *GetProductResponse) Reset() {
 	*x = GetProductResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[13]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -987,7 +1059,7 @@ func (x *GetProductResponse) String() string {
 func (*GetProductResponse) ProtoMessage() {}
 
 func (x *GetProductResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[13]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1000,7 +1072,7 @@ func (x *GetProductResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductResponse.ProtoReflect.Descriptor instead.
 func (*GetProductResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{13}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetProductResponse) GetProduct() *Product {
@@ -1019,7 +1091,7 @@ type GetProductsBySkusRequest struct {
 
 func (x *GetProductsBySkusRequest) Reset() {
 	*x = GetProductsBySkusRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[14]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1031,7 +1103,7 @@ func (x *GetProductsBySkusRequest) String() string {
 func (*GetProductsBySkusRequest) ProtoMessage() {}
 
 func (x *GetProductsBySkusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[14]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1044,7 +1116,7 @@ func (x *GetProductsBySkusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductsBySkusRequest.ProtoReflect.Descriptor instead.
 func (*GetProductsBySkusRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{14}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetProductsBySkusRequest) GetSkus() []string {
@@ -1064,7 +1136,7 @@ type GetProductsBySkusResponse struct {
 
 func (x *GetProductsBySkusResponse) Reset() {
 	*x = GetProductsBySkusResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[15]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1076,7 +1148,7 @@ func (x *GetProductsBySkusResponse) String() string {
 func (*GetProductsBySkusResponse) ProtoMessage() {}
 
 func (x *GetProductsBySkusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[15]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1089,7 +1161,7 @@ func (x *GetProductsBySkusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProductsBySkusResponse.ProtoReflect.Descriptor instead.
 func (*GetProductsBySkusResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{15}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetProductsBySkusResponse) GetProducts() []*Product {
@@ -1107,7 +1179,7 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x05Money\x12\x1f\n" +
 	"\vminor_units\x18\x01 \x01(\x03R\n" +
 	"minorUnits\x12#\n" +
-	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"\x84\x03\n" +
+	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"\x9f\x02\n" +
 	"\aProduct\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x14\n" +
@@ -1116,13 +1188,15 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x05brand\x18\x05 \x01(\tR\x05brand\x12\x1a\n" +
 	"\bcategory\x18\x06 \x01(\tR\bcategory\x12*\n" +
 	"\x05price\x18\a \x01(\v2\x14.hm.catalog.v1.MoneyR\x05price\x12\x1b\n" +
-	"\timage_url\x18\b \x01(\tR\bimageUrl\x12F\n" +
+	"\timage_url\x18\b \x01(\tR\bimageUrl\x12?\n" +
 	"\n" +
-	"attributes\x18\t \x03(\v2&.hm.catalog.v1.Product.AttributesEntryR\n" +
-	"attributes\x1a\\\n" +
-	"\x0fAttributesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x123\n" +
-	"\x05value\x18\x02 \x01(\v2\x1d.hm.catalog.v1.AttributeValueR\x05value:\x028\x01\"\x84\x01\n" +
+	"attributes\x18\t \x03(\v2\x1f.hm.catalog.v1.ProductAttributeR\n" +
+	"attributes\"\x94\x01\n" +
+	"\x10ProductAttribute\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x123\n" +
+	"\x05value\x18\x03 \x01(\v2\x1d.hm.catalog.v1.AttributeValueR\x05value\x12#\n" +
+	"\rvalue_display\x18\x04 \x01(\tR\fvalueDisplay\"\x84\x01\n" +
 	"\x0eAttributeValue\x12#\n" +
 	"\fstring_value\x18\x01 \x01(\tH\x00R\vstringValue\x12#\n" +
 	"\fnumber_value\x18\x02 \x01(\x01H\x00R\vnumberValue\x12\x1f\n" +
@@ -1217,51 +1291,51 @@ var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(Sort)(0),                         // 0: hm.catalog.v1.Sort
 	(*Money)(nil),                     // 1: hm.catalog.v1.Money
 	(*Product)(nil),                   // 2: hm.catalog.v1.Product
-	(*AttributeValue)(nil),            // 3: hm.catalog.v1.AttributeValue
-	(*Category)(nil),                  // 4: hm.catalog.v1.Category
-	(*ListCategoriesRequest)(nil),     // 5: hm.catalog.v1.ListCategoriesRequest
-	(*ListCategoriesResponse)(nil),    // 6: hm.catalog.v1.ListCategoriesResponse
-	(*Facet)(nil),                     // 7: hm.catalog.v1.Facet
-	(*FacetValue)(nil),                // 8: hm.catalog.v1.FacetValue
-	(*SearchProductsRequest)(nil),     // 9: hm.catalog.v1.SearchProductsRequest
-	(*SearchProductsResponse)(nil),    // 10: hm.catalog.v1.SearchProductsResponse
-	(*ListProductsRequest)(nil),       // 11: hm.catalog.v1.ListProductsRequest
-	(*ListProductsResponse)(nil),      // 12: hm.catalog.v1.ListProductsResponse
-	(*GetProductRequest)(nil),         // 13: hm.catalog.v1.GetProductRequest
-	(*GetProductResponse)(nil),        // 14: hm.catalog.v1.GetProductResponse
-	(*GetProductsBySkusRequest)(nil),  // 15: hm.catalog.v1.GetProductsBySkusRequest
-	(*GetProductsBySkusResponse)(nil), // 16: hm.catalog.v1.GetProductsBySkusResponse
-	nil,                               // 17: hm.catalog.v1.Product.AttributesEntry
+	(*ProductAttribute)(nil),          // 3: hm.catalog.v1.ProductAttribute
+	(*AttributeValue)(nil),            // 4: hm.catalog.v1.AttributeValue
+	(*Category)(nil),                  // 5: hm.catalog.v1.Category
+	(*ListCategoriesRequest)(nil),     // 6: hm.catalog.v1.ListCategoriesRequest
+	(*ListCategoriesResponse)(nil),    // 7: hm.catalog.v1.ListCategoriesResponse
+	(*Facet)(nil),                     // 8: hm.catalog.v1.Facet
+	(*FacetValue)(nil),                // 9: hm.catalog.v1.FacetValue
+	(*SearchProductsRequest)(nil),     // 10: hm.catalog.v1.SearchProductsRequest
+	(*SearchProductsResponse)(nil),    // 11: hm.catalog.v1.SearchProductsResponse
+	(*ListProductsRequest)(nil),       // 12: hm.catalog.v1.ListProductsRequest
+	(*ListProductsResponse)(nil),      // 13: hm.catalog.v1.ListProductsResponse
+	(*GetProductRequest)(nil),         // 14: hm.catalog.v1.GetProductRequest
+	(*GetProductResponse)(nil),        // 15: hm.catalog.v1.GetProductResponse
+	(*GetProductsBySkusRequest)(nil),  // 16: hm.catalog.v1.GetProductsBySkusRequest
+	(*GetProductsBySkusResponse)(nil), // 17: hm.catalog.v1.GetProductsBySkusResponse
 	nil,                               // 18: hm.catalog.v1.SearchProductsRequest.FiltersEntry
 }
 var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	1,  // 0: hm.catalog.v1.Product.price:type_name -> hm.catalog.v1.Money
-	17, // 1: hm.catalog.v1.Product.attributes:type_name -> hm.catalog.v1.Product.AttributesEntry
-	4,  // 2: hm.catalog.v1.Category.children:type_name -> hm.catalog.v1.Category
-	4,  // 3: hm.catalog.v1.ListCategoriesResponse.categories:type_name -> hm.catalog.v1.Category
-	8,  // 4: hm.catalog.v1.Facet.values:type_name -> hm.catalog.v1.FacetValue
-	3,  // 5: hm.catalog.v1.FacetValue.value:type_name -> hm.catalog.v1.AttributeValue
-	18, // 6: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
-	1,  // 7: hm.catalog.v1.SearchProductsRequest.price_min:type_name -> hm.catalog.v1.Money
-	1,  // 8: hm.catalog.v1.SearchProductsRequest.price_max:type_name -> hm.catalog.v1.Money
-	0,  // 9: hm.catalog.v1.SearchProductsRequest.sort:type_name -> hm.catalog.v1.Sort
-	2,  // 10: hm.catalog.v1.SearchProductsResponse.products:type_name -> hm.catalog.v1.Product
-	7,  // 11: hm.catalog.v1.SearchProductsResponse.facets:type_name -> hm.catalog.v1.Facet
-	2,  // 12: hm.catalog.v1.ListProductsResponse.products:type_name -> hm.catalog.v1.Product
-	2,  // 13: hm.catalog.v1.GetProductResponse.product:type_name -> hm.catalog.v1.Product
-	2,  // 14: hm.catalog.v1.GetProductsBySkusResponse.products:type_name -> hm.catalog.v1.Product
-	3,  // 15: hm.catalog.v1.Product.AttributesEntry.value:type_name -> hm.catalog.v1.AttributeValue
-	3,  // 16: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
-	11, // 17: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
-	13, // 18: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
-	15, // 19: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
-	5,  // 20: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
-	9,  // 21: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
-	12, // 22: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
-	14, // 23: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
-	16, // 24: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
-	6,  // 25: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
-	10, // 26: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
+	3,  // 1: hm.catalog.v1.Product.attributes:type_name -> hm.catalog.v1.ProductAttribute
+	4,  // 2: hm.catalog.v1.ProductAttribute.value:type_name -> hm.catalog.v1.AttributeValue
+	5,  // 3: hm.catalog.v1.Category.children:type_name -> hm.catalog.v1.Category
+	5,  // 4: hm.catalog.v1.ListCategoriesResponse.categories:type_name -> hm.catalog.v1.Category
+	9,  // 5: hm.catalog.v1.Facet.values:type_name -> hm.catalog.v1.FacetValue
+	4,  // 6: hm.catalog.v1.FacetValue.value:type_name -> hm.catalog.v1.AttributeValue
+	18, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	1,  // 8: hm.catalog.v1.SearchProductsRequest.price_min:type_name -> hm.catalog.v1.Money
+	1,  // 9: hm.catalog.v1.SearchProductsRequest.price_max:type_name -> hm.catalog.v1.Money
+	0,  // 10: hm.catalog.v1.SearchProductsRequest.sort:type_name -> hm.catalog.v1.Sort
+	2,  // 11: hm.catalog.v1.SearchProductsResponse.products:type_name -> hm.catalog.v1.Product
+	8,  // 12: hm.catalog.v1.SearchProductsResponse.facets:type_name -> hm.catalog.v1.Facet
+	2,  // 13: hm.catalog.v1.ListProductsResponse.products:type_name -> hm.catalog.v1.Product
+	2,  // 14: hm.catalog.v1.GetProductResponse.product:type_name -> hm.catalog.v1.Product
+	2,  // 15: hm.catalog.v1.GetProductsBySkusResponse.products:type_name -> hm.catalog.v1.Product
+	4,  // 16: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
+	12, // 17: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
+	14, // 18: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
+	16, // 19: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
+	6,  // 20: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
+	10, // 21: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
+	13, // 22: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
+	15, // 23: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
+	17, // 24: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
+	7,  // 25: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
+	11, // 26: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
 	22, // [22:27] is the sub-list for method output_type
 	17, // [17:22] is the sub-list for method input_type
 	17, // [17:17] is the sub-list for extension type_name
@@ -1274,7 +1348,7 @@ func file_hm_catalog_v1_catalog_proto_init() {
 	if File_hm_catalog_v1_catalog_proto != nil {
 		return
 	}
-	file_hm_catalog_v1_catalog_proto_msgTypes[2].OneofWrappers = []any{
+	file_hm_catalog_v1_catalog_proto_msgTypes[3].OneofWrappers = []any{
 		(*AttributeValue_StringValue)(nil),
 		(*AttributeValue_NumberValue)(nil),
 		(*AttributeValue_BoolValue)(nil),

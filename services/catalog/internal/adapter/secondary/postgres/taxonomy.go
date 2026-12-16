@@ -534,42 +534,62 @@ WHERE pa.product_id = ANY($1)`, ids)
 }
 
 // GetProductAttributes loads one product's attributes (used by Get).
-func (r *ProductRepository) GetProductAttributes(ctx context.Context, productID string) (map[string]taxonomy.AttributeValue, error) {
-	attrs := map[string]taxonomy.AttributeValue{}
+// GetProductAttributes returns the product's attributes in display form:
+// definition titles and units attached, ordered by title. Display strings
+// format the typed value with its unit ("6.7\u2033", "16 ГБ", "да").
+func (r *ProductRepository) GetProductAttributes(ctx context.Context, productID string) ([]taxonomy.ProductAttribute, error) {
 	rows, err := r.pool.Query(ctx, `
-SELECT d.key, d.type, pa.value_string, pa.value_number, pa.value_bool
+SELECT d.key, d.title, d.type, d.unit, pa.value_string, pa.value_number, pa.value_bool
 FROM product_attributes pa
 JOIN attribute_defs d ON d.id = pa.attribute_def_id
-WHERE pa.product_id = $1`, productID)
+WHERE pa.product_id = $1
+ORDER BY d.title`, productID)
 	if err != nil {
 		return nil, fmt.Errorf("load attributes: %w", err)
 	}
 	defer rows.Close()
+
+	attrs := make([]taxonomy.ProductAttribute, 0, 8)
 	for rows.Next() {
 		var (
-			key string
-			t   string
-			s   *string
-			n   *float64
-			bl  *bool
+			key, title, t, unit string
+			s                   *string
+			n                   *float64
+			bl                  *bool
 		)
-		if err := rows.Scan(&key, &t, &s, &n, &bl); err != nil {
+		if err := rows.Scan(&key, &title, &t, &unit, &s, &n, &bl); err != nil {
 			return nil, fmt.Errorf("scan attribute: %w", err)
 		}
-		switch taxonomy.AttributeType(t) {
+		kind := taxonomy.AttributeType(t)
+		var v taxonomy.AttributeValue
+		display := ""
+		switch kind {
 		case taxonomy.TypeString, taxonomy.TypeEnum:
 			if s != nil {
-				attrs[key] = taxonomy.NewStringValue(*s)
+				v = taxonomy.NewStringValue(*s)
+				display = *s
 			}
 		case taxonomy.TypeNumber:
 			if n != nil {
-				attrs[key] = taxonomy.NewNumberValue(*n)
+				v = taxonomy.NewNumberValue(*n)
+				display = strconv.FormatFloat(*n, 'f', -1, 64)
+				if unit != "" {
+					display += " " + unit
+				}
 			}
 		case taxonomy.TypeBool:
 			if bl != nil {
-				attrs[key] = taxonomy.NewBoolValue(*bl)
+				v = taxonomy.NewBoolValue(*bl)
+				if *bl {
+					display = "да"
+				} else {
+					display = "нет"
+				}
 			}
 		}
+		attrs = append(attrs, taxonomy.ProductAttribute{
+			Key: key, Title: title, Type: kind, Unit: unit, Value: v, Display: display,
+		})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("load attributes: %w", err)

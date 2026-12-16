@@ -22,9 +22,20 @@ message Product {
   string category = 6;
   Money price = 7;
   string image_url = 8;
-  // Category-scoped attributes (Ozon-style taxonomy), keyed by attribute
-  // definition key; absent when the product has none.
-  map<string, AttributeValue> attributes = 9;
+  // Category-scoped attributes (Ozon-style taxonomy) with human-readable
+  // titles from the category's attribute definitions; absent when the
+  // product has none.
+  repeated ProductAttribute attributes = 9;
+}
+
+// ProductAttribute is one display attribute of a product: the definition
+// key, its localized title, the typed value and a storefront-ready display
+// form (typed value formatted with its measurement unit).
+message ProductAttribute {
+  string key = 1;
+  string title = 2;
+  AttributeValue value = 3;
+  string value_display = 4;
 }
 
 // AttributeValue is a typed attribute value; exactly one field is set.
