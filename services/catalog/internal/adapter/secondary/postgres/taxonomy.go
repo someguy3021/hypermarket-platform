@@ -214,11 +214,16 @@ func (r *ProductRepository) buildScope(ctx context.Context, q catalog.SearchQuer
 	}
 
 	// Free text: full-text match OR trigram similarity (typo tolerance).
+	// The tsquery binds words with OR: a marketplace query is conversational
+	// ("какие есть в продаже коврики для ванны") and must not require every
+	// word; ts_rank ordering keeps multi-word hits ahead. websearch_to_tsquery
+	// tolerates garbage tokens, so joining raw words with " or " is safe.
 	if strings.TrimSpace(q.Query) != "" {
 		tq := b.addArg(q.Query)
+		tqOr := b.addArg(strings.Join(strings.Fields(q.Query), " or "))
 		b.cond = append(b.cond, fmt.Sprintf(
 			"(p.search_vector @@ websearch_to_tsquery('russian', %s) OR lower(p.title || ' ' || p.brand) %% lower(%s))",
-			tq, tq))
+			tqOr, tq))
 	}
 	return b, nil
 }
