@@ -1,8 +1,8 @@
 {
  "version": 1,
- "generatedAt": "2026-12-16T10:07:20.227Z",
- "lamport": 223,
- "events": 223,
+ "generatedAt": "2026-12-16T10:09:55.161Z",
+ "lamport": 245,
+ "events": 245,
  "seq": {
   "task": 9,
   "pending": 0,
@@ -11,7 +11,7 @@
  "tasks": [
   {
    "kind": "work",
-   "status": "in_work",
+   "status": "solved",
    "title": "Витрина: изображения товаров — сиды 00005 + SVG + ProductCard",
    "body": "",
    "urgency": 0,
@@ -21,9 +21,11 @@
    "created_at": "2026-12-16",
    "started_at": "2026-12-16",
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
-   "tags": [],
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
+   "tags": [
+    "health-findings"
+   ],
    "verify_level": null,
    "verify_date": null,
    "verify_actor": null,
@@ -31,13 +33,13 @@
    "num": 1,
    "stable": "t_cef73a76c5747817",
    "lw": [
-    213,
+    226,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: карточка товара /product/[id] с атрибутами",
    "body": "",
    "urgency": 0,
@@ -45,10 +47,10 @@
    "source": "чат 2026-12-16",
    "wait_note": "",
    "created_at": "2026-12-16",
-   "started_at": null,
+   "started_at": "2026-12-16",
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "e3d158f",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -57,13 +59,13 @@
    "num": 2,
    "stable": "t_52e5277838c2e25f",
    "lw": [
-    205,
+    229,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: страница заказа /orders/[id] + redirect из корзины",
    "body": "",
    "urgency": 0,
@@ -71,10 +73,10 @@
    "source": "чат 2026-12-16",
    "wait_note": "",
    "created_at": "2026-12-16",
-   "started_at": null,
+   "started_at": "2026-12-16",
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -83,13 +85,13 @@
    "num": 3,
    "stable": "t_b9d1e46e5f19f2da",
    "lw": [
-    206,
+    232,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: «Мои заказы» покупателя (список по JWT)",
    "body": "",
    "urgency": 0,
@@ -99,8 +101,8 @@
    "created_at": "2026-12-16",
    "started_at": null,
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -109,13 +111,13 @@
    "num": 4,
    "stable": "t_f1919e5b91ce9ca0",
    "lw": [
-    207,
+    234,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: отзывы на карточке товара (reviews → gateway → UI)",
    "body": "",
    "urgency": 0,
@@ -125,8 +127,8 @@
    "created_at": "2026-12-16",
    "started_at": null,
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -135,7 +137,7 @@
    "num": 5,
    "stable": "t_cb4f70e232f76776",
    "lw": [
-    208,
+    236,
     "r-21b27b39"
    ]
   },
@@ -167,7 +169,7 @@
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: SEO — metadata/OG, sitemap, robots",
    "body": "",
    "urgency": 0,
@@ -177,8 +179,8 @@
    "created_at": "2026-12-16",
    "started_at": null,
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -187,13 +189,13 @@
    "num": 7,
    "stable": "t_f838ce62fcc10928",
    "lw": [
-    210,
+    238,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: пустые состояния поиска и 404 товара",
    "body": "",
    "urgency": 0,
@@ -203,8 +205,8 @@
    "created_at": "2026-12-16",
    "started_at": null,
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "0c6330c",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -213,13 +215,13 @@
    "num": 8,
    "stable": "t_8b2f4257e0d06300",
    "lw": [
-    211,
+    240,
     "r-21b27b39"
    ]
   },
   {
    "kind": "work",
-   "status": "open",
+   "status": "solved",
    "title": "Витрина: lazy-loading картинок + финальный смоук",
    "body": "",
    "urgency": 0,
@@ -229,8 +231,8 @@
    "created_at": "2026-12-16",
    "started_at": null,
    "updated_at": "2026-12-16",
-   "closed_at": null,
-   "closed_commit": null,
+   "closed_at": "2026-12-16",
+   "closed_commit": "e3d158f",
    "tags": [],
    "verify_level": null,
    "verify_date": null,
@@ -239,7 +241,7 @@
    "num": 9,
    "stable": "t_8ca262617fa2f1bc",
    "lw": [
-    212,
+    242,
     "r-21b27b39"
    ]
   }
