@@ -19,6 +19,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewreviews"
 )
 
 // Config holds edge limits (filled from service configuration).
@@ -39,6 +40,7 @@ type handlers struct {
 	promos   promosResolver
 	checkout *viewcheckout.Service
 	cart     *viewcart.Service
+	reviews  *viewreviews.Service
 	authView *viewauth.Service
 	admin    *viewadmin.Service
 	// assistant is optional: nil disables the chat surface (the storefront
@@ -53,8 +55,8 @@ type handlers struct {
 // authView and admin are optional: nil authView disables the identity
 // routes; nil admin (or no validator) disables the admin surface; nil
 // assistant disables the chat surface.
-func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, assistant *viewassistant.Service, assistantCfg AssistantConfig, log *slog.Logger) func(chi.Router) {
-	h := &handlers{svc: catalog, checkout: orders, cart: cart, authView: authView, admin: admin,
+func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, assistant *viewassistant.Service, reviews *viewreviews.Service, assistantCfg AssistantConfig, log *slog.Logger) func(chi.Router) {
+	h := &handlers{svc: catalog, checkout: orders, cart: cart, reviews: reviews, authView: authView, admin: admin,
 		promos: promosResolver{admin: admin}, assistantSvc: assistant,
 		chatLimiter: newSessionLimiter(chatWindow, chatRounds),
 		chatTurnTimeout: assistantCfg.TurnTimeout, log: log}
@@ -80,6 +82,10 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		// Reads: catalog views with degradation.
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
+		// Reviews: attached to the product's SKU; the card page knows it.
+		r.Get("/api/v1/reviews", h.productReviews)
+		r.Post("/api/v1/reviews", h.addReview)
+		r.Get("/api/v1/rating", h.productRating)
 		// Chat consultant: SSE stream, optional (nil assistant disables it).
 		if assistant != nil {
 			r.Post("/api/v1/assistant/chat", h.assistantChat)
@@ -87,6 +93,8 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		}
 		// Writes: the checkout saga, no degradation.
 		r.Post("/api/v1/orders", h.createOrder)
+		// Order history for the signed-in customer (Bearer token).
+		r.Get("/api/v1/orders", h.myOrders)
 		r.Get("/api/v1/orders/{id}", h.getOrder)
 		// Cart: anonymous sessions via X-Session-Id (auth upgrades them to
 		// user carts in a later stage).

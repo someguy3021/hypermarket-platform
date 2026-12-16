@@ -42,3 +42,11 @@ func (s *Service) Get(ctx context.Context, id string) (view.Order, error) {
 	}
 	return s.checkout.GetOrder(ctx, id)
 }
+
+// List returns one page of the user's order history, newest first.
+func (s *Service) List(ctx context.Context, userID, cursor string, limit int) (OrderPage, error) {
+	if userID == "" {
+		return OrderPage{}, ErrInvalidQuery
+	}
+	return s.checkout.ListOrders(ctx, userID, cursor, limit)
+}

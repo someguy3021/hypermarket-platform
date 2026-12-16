@@ -53,6 +53,10 @@ type fakeCheckoutPort struct {
 	err   error
 }
 
+func (f *fakeCheckoutPort) ListOrders(_ context.Context, _, _ string, _ int) (viewcheckout.OrderPage, error) {
+	return viewcheckout.OrderPage{Orders: []view.Order{f.order}}, f.err
+}
+
 func (f *fakeCheckoutPort) CreateOrder(_ context.Context, _ viewcheckout.CreateCmd) (view.Order, error) {
 	return f.order, f.err
 }
@@ -88,7 +92,7 @@ func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewchec
 		viewcatalog.NewService(port, log),
 		viewcheckout.NewService(checkout),
 		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
-		nil, nil, nil, AssistantConfig{}, log)(r)
+		nil, nil, nil, nil, AssistantConfig{}, log)(r)
 	return r
 }
 

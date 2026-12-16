@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -81,6 +82,15 @@ func (h *handlers) createOrder(w http.ResponseWriter, r *http.Request) {
 		items = append(items, view.ItemQuantity{SKU: it.SKU, Quantity: it.Quantity})
 	}
 
+	// The access token is the only trustworthy source of ownership: when a
+	// signed-in customer checks out, the JWT subject overrides any
+	// client-supplied user_id. Guest orders keep an empty owner.
+	if h.authView != nil {
+		if id, idErr := h.authView.IdentityFrom(r.Context(), bearer(r)); idErr == nil && id.UserID != "" {
+			req.UserID = id.UserID
+		}
+	}
+
 	o, err := h.checkout.Create(r.Context(), viewcheckout.CreateCmd{
 		UserID:         req.UserID,
 		Items:          items,
@@ -115,4 +125,46 @@ func (h *handlers) getOrder(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, http.StatusOK, toOrderDTO(o))
 	}
+}
+
+
+// myOrders serves the signed-in customer's order history (keyset pages,
+// newest first). Unlike the admin surface it needs no role — any valid
+// access token identifies the user whose orders are listed.
+func (h *handlers) myOrders(w http.ResponseWriter, r *http.Request) {
+	if h.authView == nil {
+		writeJSON(w, http.StatusNotImplemented, errorResponse{Error: "order history disabled (no JWT secret configured)"})
+		return
+	}
+	id, err := h.authView.IdentityFrom(r.Context(), bearer(r))
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "invalid or missing access token"})
+		return
+	}
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil && r.URL.Query().Get("limit") != "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "limit must be an integer"})
+		return
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	page, err := h.checkout.List(r.Context(), id.UserID, r.URL.Query().Get("cursor"), limit)
+	if errors.Is(err, viewcheckout.ErrInvalidQuery) {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
+		return
+	}
+	if err != nil {
+		h.log.Error("order history failed", "error", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
+		return
+	}
+	items := make([]orderDTO, 0, len(page.Orders))
+	for _, o := range page.Orders {
+		items = append(items, toOrderDTO(o))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"orders":      items,
+		"next_cursor": page.NextCursor,
+	})
 }

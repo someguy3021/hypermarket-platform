@@ -4,6 +4,8 @@ const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8080"
 
 export type Money = { minor_units: number; currency: string };
 
+export type ProductAttribute = { key: string; title: string; display: string };
+
 export type Product = {
   id: string;
   sku: string;
@@ -14,6 +16,7 @@ export type Product = {
   price: Money;
   image_url: string;
   discount_percent?: number;
+  attributes?: ProductAttribute[];
 };
 
 export type ListResponse = {
@@ -33,4 +36,22 @@ export async function fetchProducts(cursor?: string): Promise<ListResponse> {
     throw new Error(`gateway responded ${res.status}`);
   }
   return (await res.json()) as ListResponse;
+}
+
+// fetchProduct loads one product card; null when the gateway is unreachable
+// (callers render their degraded fallback) and undefined when the product
+// genuinely does not exist (callers render 404).
+export async function fetchProduct(
+  id: string,
+): Promise<Product | null | undefined> {
+  const res = await fetch(`${GATEWAY_BASE_URL}/api/v1/products/${id}`, {
+    next: { revalidate: 15 },
+  });
+  if (res.status === 404) {
+    return undefined;
+  }
+  if (!res.ok) {
+    return null;
+  }
+  return (await res.json()) as Product;
 }

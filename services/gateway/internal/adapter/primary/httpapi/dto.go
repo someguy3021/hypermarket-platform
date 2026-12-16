@@ -12,15 +12,26 @@ type moneyDTO struct {
 }
 
 type productDTO struct {
-	ID              string   `json:"id"`
-	SKU             string   `json:"sku"`
-	Title           string   `json:"title"`
-	Description     string   `json:"description"`
-	Brand           string   `json:"brand"`
-	Category        string   `json:"category"`
-	Price           moneyDTO `json:"price"`
-	ImageURL        string   `json:"image_url"`
-	DiscountPercent int32    `json:"discount_percent,omitempty"`
+	ID              string              `json:"id"`
+	SKU             string              `json:"sku"`
+	Title           string              `json:"title"`
+	Description     string              `json:"description"`
+	Brand           string              `json:"brand"`
+	Category        string              `json:"category"`
+	Price           moneyDTO            `json:"price"`
+	ImageURL        string              `json:"image_url"`
+	DiscountPercent int32               `json:"discount_percent,omitempty"`
+	// Attributes are filled only by the single-product read (GetProduct);
+	// list responses keep them out to stay lean.
+	Attributes []productAttributeDTO `json:"attributes,omitempty"`
+}
+
+// productAttributeDTO is one display attribute: localized title plus the
+// storefront-ready value string.
+type productAttributeDTO struct {
+	Key     string `json:"key"`
+	Title   string `json:"title"`
+	Display string `json:"display"`
 }
 
 type listResponse struct {
@@ -32,6 +43,10 @@ type listResponse struct {
 }
 
 func toProductDTO(p view.Product) productDTO {
+	attrs := make([]productAttributeDTO, 0, len(p.Attributes))
+	for _, a := range p.Attributes {
+		attrs = append(attrs, productAttributeDTO{Key: a.Key, Title: a.Title, Display: a.Display})
+	}
 	return productDTO{
 		ID:          p.ID,
 		SKU:         p.SKU,
@@ -41,6 +56,7 @@ func toProductDTO(p view.Product) productDTO {
 		Category:    p.Category,
 		Price:       moneyDTO{MinorUnits: p.Price.MinorUnits, Currency: p.Price.Currency},
 		ImageURL:    p.ImageURL,
+		Attributes:  attrs,
 	}
 }
 

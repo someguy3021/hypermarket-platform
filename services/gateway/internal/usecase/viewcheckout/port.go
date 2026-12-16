@@ -20,8 +20,15 @@ type CreateCmd struct {
 	IdempotencyKey string
 }
 
+// OrderPage is one keyset page of the user's order history.
+type OrderPage struct {
+	Orders     []view.Order
+	NextCursor string
+}
+
 // CheckoutPort is the driven port for the checkout service.
 type CheckoutPort interface {
 	CreateOrder(ctx context.Context, cmd CreateCmd) (view.Order, error)
 	GetOrder(ctx context.Context, id string) (view.Order, error)
+	ListOrders(ctx context.Context, userID, cursor string, limit int) (OrderPage, error)
 }

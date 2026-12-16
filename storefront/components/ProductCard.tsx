@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Product } from "@/lib/api";
 import { formatPrice, hueFromString } from "@/lib/money";
 
@@ -21,10 +22,20 @@ export function ProductCard({ product }: { product: Product }) {
           } 70% 76%))`,
         }}
       >
-        {/* Real imagery arrives with the media/upload service. */}
-        <span className="absolute inset-0 flex select-none items-center justify-center text-3xl font-black text-white/85">
-          {product.brand.slice(0, 2).toUpperCase()}
-        </span>
+        {/* Seeded category artwork; real photos replace it via media/upload. */}
+        {product.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={product.image_url}
+            alt={product.title}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <span className="absolute inset-0 flex select-none items-center justify-center text-3xl font-black text-white/85">
+            {product.brand.slice(0, 2).toUpperCase()}
+          </span>
+        )}
         <span className="absolute bottom-2 left-2 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
           {product.category}
         </span>
@@ -36,7 +47,14 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-xs text-slate-400">{product.brand}</p>
-        <h2 className="line-clamp-2 text-sm leading-snug">{product.title}</h2>
+        <h2 className="line-clamp-2 text-sm leading-snug">
+          <Link
+            href={`/product/${product.id}`}
+            className="transition hover:text-[#005bff]"
+          >
+            {product.title}
+          </Link>
+        </h2>
         <p className="mt-auto pt-2 text-lg font-bold text-slate-900">
           {product.discount_percent ? (
             <>
@@ -54,7 +72,15 @@ export function ProductCard({ product }: { product: Product }) {
             formatPrice(product.price)
           )}
         </p>
-        <AddToCartButton sku={product.sku} />
+        <div className="flex items-center gap-2">
+          <AddToCartButton sku={product.sku} />
+          <Link
+            href={`/product/${product.id}`}
+            className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:border-[#005bff] hover:text-[#005bff]"
+          >
+            Подробнее
+          </Link>
+        </div>
       </div>
     </article>
   );

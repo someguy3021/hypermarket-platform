@@ -101,3 +101,24 @@ func toView(o *checkoutv1.Order) view.Order {
 }
 
 var _ viewcheckout.CheckoutPort = (*Client)(nil)
+
+// ListOrders implements viewcheckout.CheckoutPort: one keyset page of the
+// user's order history.
+func (c *Client) ListOrders(ctx context.Context, userID, cursor string, limit int) (viewcheckout.OrderPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.ListOrders(ctx, &checkoutv1.ListOrdersRequest{
+		UserId:    userID,
+		PageToken: cursor,
+		PageSize:  int32(limit),
+	})
+	if err != nil {
+		return viewcheckout.OrderPage{}, translate(err)
+	}
+	page := viewcheckout.OrderPage{NextCursor: resp.GetNextPageToken()}
+	for _, o := range resp.GetOrders() {
+		page.Orders = append(page.Orders, toView(o))
+	}
+	return page, nil
+}

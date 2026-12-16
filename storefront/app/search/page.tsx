@@ -3,6 +3,7 @@
 // /search?q=…&category_id=…&sort=…&filter.<key>=….
 
 import Link from "next/link";
+import type { Metadata } from "next";
 import { fetchSearch, fetchCategories, SearchParams, Category } from "@/lib/search";
 import { ProductCard } from "@/components/ProductCard";
 import { DegradedBanner } from "@/components/DegradedBanner";
@@ -15,6 +16,19 @@ type SearchQuery = {
   cursor?: string;
   [key: string]: string | string[] | undefined;
 };
+
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchQuery;
+}): Promise<Metadata> {
+  const q = typeof searchParams.q === "string" ? searchParams.q : "";
+  return {
+    title: q ? `«${q}» — поиск — Hypermarket` : "Каталог — Hypermarket",
+    robots: { index: Boolean(q || searchParams.category_id) },
+  };
+}
 
 function readFilters(query: SearchQuery): Record<string, string> {
   const filters: Record<string, string> = {};
@@ -189,8 +203,24 @@ export default async function SearchPage({
               ) : null}
             </>
           ) : result ? (
-            <div className="rounded-xl bg-white p-6 text-center text-slate-500 shadow-sm ring-1 ring-slate-100">
-              По запросу ничего не нашлось. Попробуйте изменить запрос или сбросить фильтры.
+            <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+              <p className="text-center text-slate-500">
+                По запросу ничего не нашлось. Попробуйте изменить запрос или сбросить фильтры.
+              </p>
+              <p className="mt-3 text-center text-xs uppercase tracking-wide text-slate-400">
+                Может, вы искали:
+              </p>
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {(categoriesResp?.categories ?? []).slice(0, 8).map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/search?q=${encodeURIComponent(cat.title)}`}
+                    className="rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 transition hover:bg-[#005bff]/10 hover:text-[#005bff]"
+                  >
+                    {cat.title}
+                  </Link>
+                ))}
+              </div>
             </div>
           ) : null}
         </section>

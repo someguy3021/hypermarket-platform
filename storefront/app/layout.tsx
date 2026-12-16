@@ -5,9 +5,18 @@ import { SearchBox } from "@/components/SearchBox";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hypermarket — интернет-магазин",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "Hypermarket — интернет-магазин",
+    template: "%s",
+  },
   description:
     "Учебный маркетплейс: Go-микросервисы, gRPC, Kubernetes. Демо-данные.",
+  openGraph: {
+    siteName: "Hypermarket",
+    type: "website",
+    locale: "ru_RU",
+  },
 };
 
 export default function RootLayout({
@@ -26,6 +35,12 @@ export default function RootLayout({
             <div className="flex-1">
               <SearchBox />
             </div>
+            <Link
+              href="/orders"
+              className="rounded-lg bg-white/15 px-4 py-2 text-sm font-medium transition hover:bg-white/25"
+            >
+              Заказы
+            </Link>
             <Link
               href="/cart"
               className="rounded-lg bg-white/15 px-4 py-2 text-sm font-medium transition hover:bg-white/25"

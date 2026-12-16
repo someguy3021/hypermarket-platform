@@ -84,6 +84,14 @@ func toView(p *catalogv1.Product) view.Product {
 		return view.Product{}
 	}
 	m := p.GetPrice()
+	attrs := make([]view.ProductAttribute, 0, len(p.GetAttributes()))
+	for _, a := range p.GetAttributes() {
+		attrs = append(attrs, view.ProductAttribute{
+			Key:     a.GetKey(),
+			Title:   a.GetTitle(),
+			Display: a.GetValueDisplay(),
+		})
+	}
 	return view.Product{
 		ID:          p.GetId(),
 		SKU:         p.GetSku(),
@@ -93,6 +101,7 @@ func toView(p *catalogv1.Product) view.Product {
 		Category:    p.GetCategory(),
 		Price:       view.Money{MinorUnits: m.GetMinorUnits(), Currency: m.GetCurrencyCode()},
 		ImageURL:    p.GetImageUrl(),
+		Attributes:  attrs,
 	}
 }
 

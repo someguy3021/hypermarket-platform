@@ -21,6 +21,16 @@ type Product struct {
 	Category    string
 	Price       Money
 	ImageURL    string
+	// Attributes carries the product's display attributes with localized
+	// titles and a storefront-ready value string; empty on list responses.
+	Attributes []ProductAttribute
+}
+
+// ProductAttribute is one taxonomy attribute of a product ready for display.
+type ProductAttribute struct {
+	Key     string
+	Title   string
+	Display string
 }
 
 // ErrNotFound means the requested product does not exist upstream.

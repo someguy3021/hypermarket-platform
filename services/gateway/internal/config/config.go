@@ -16,6 +16,7 @@ type Config struct {
 	CartAddr      string   `env:"CART_GRPC_ADDR" envDefault:"localhost:50055"`
 	AuthAddr      string   `env:"AUTH_GRPC_ADDR" envDefault:"localhost:50056"`
 	AdminAddr     string   `env:"ADMIN_GRPC_ADDR" envDefault:"localhost:50059"`
+	ReviewsAddr   string   `env:"REVIEWS_GRPC_ADDR" envDefault:"localhost:50058"`
 	AssistantAddr string   `env:"GATEWAY_ASSISTANT_ADDR" envDefault:"localhost:50061"`
 	CORSOrigins   []string `env:"CORS_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000,http://localhost:3001"`
 

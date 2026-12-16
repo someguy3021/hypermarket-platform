@@ -1,21 +1,19 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { getSessionId } from "@/lib/session";
-import { formatPrice } from "@/lib/money";
-import type { Money } from "@/lib/api";
 
 const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 type CartItem = { sku: string; quantity: number };
-type Order = { id: string; status: string; total: Money };
+type Order = { id: string };
 
 export default function CartPage() {
+  const router = useRouter();
   const [items, setItems] = useState<CartItem[] | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,12 +33,17 @@ export default function CartPage() {
     setBusy(true);
     setError("");
     try {
+      const token = localStorage.getItem("hm_access");
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "X-Session-Id": getSessionId(),
+      };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
       const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/orders`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Session-Id": getSessionId(),
-        },
+        headers,
         body: JSON.stringify({
           idempotency_key: getSessionId() + "-" + Date.now(),
           items: items,
@@ -51,33 +54,19 @@ export default function CartPage() {
         throw new Error(body.error ?? `gateway ${res.status}`);
       }
       const order: Order = await res.json();
-      setOrder(order);
       await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
         method: "DELETE",
         headers: { "X-Session-Id": getSessionId() },
       });
       setItems([]);
+      // The order page renders the saga status; it polls nothing — refresh
+      // shows the settled state (paid) once the saga lands.
+      router.push(`/orders/${order.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "checkout failed");
     } finally {
       setBusy(false);
     }
-  }
-
-  if (order) {
-    return (
-      <div className="space-y-3">
-        <h1 className="text-xl font-bold">Заказ оформлен</h1>
-        <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 ring-1 ring-emerald-200">
-          Заказ <b>{order.id.slice(0, 8)}</b>: статус{" "}
-          <b>{order.status}</b>, к оплате {formatPrice(order.total)}.
-          Оплата прошла через сагу: резерв → платеж → событие в Kafka.
-        </div>
-        <Link href="/" className="text-sm text-[#005bff] hover:underline">
-          ← Продолжить покупки
-        </Link>
-      </div>
-    );
   }
 
   return (

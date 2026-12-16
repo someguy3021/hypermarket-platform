@@ -26,6 +26,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/authjwt"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cartgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/cataloggrpc"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/reviewsgrpc"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/adapter/secondary/checkoutgrpc"
 	gatewaycfg "github.com/someguy3021/hypermarket-platform/services/gateway/internal/config"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewadmin"
@@ -34,6 +35,7 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewreviews"
 )
 
 func main() {
@@ -105,6 +107,16 @@ func run() error {
 	defer cartConn.Close()
 	cartSvc := viewcart.NewService(cartgrpc.New(cartConn, cfg.UpstreamTimeout))
 
+	reviewsConn, err := grpc.NewClient(cfg.ReviewsAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()), // cluster-internal
+		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+	)
+	if err != nil {
+		return err
+	}
+	defer reviewsConn.Close()
+	reviewsSvc := viewreviews.NewService(reviewsgrpc.New(reviewsConn, cfg.UpstreamTimeout))
+
 	// Identity + admin surface: enabled only with the shared JWT secret.
 	var authSvc *viewauth.Service
 	var adminClient *viewadmin.Service
@@ -136,7 +148,7 @@ func run() error {
 		RequestTimeout: cfg.RequestTimeout,
 		MaxConcurrent:  cfg.MaxConcurrent,
 		CORSOrigins:    cfg.CORSOrigins,
-	}, viewSvc, checkoutSvc, cartSvc, authSvc, adminClient, assistantSvc,
+	}, viewSvc, checkoutSvc, cartSvc, authSvc, adminClient, assistantSvc, reviewsSvc,
 		httpapi.AssistantConfig{TurnTimeout: cfg.AssistantTurnTimeout}, log)
 
 	// No Readiness probes on purpose: the gateway is designed to serve
