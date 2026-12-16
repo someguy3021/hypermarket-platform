@@ -26,44 +26,55 @@ func New(conn *grpc.ClientConn, timeout time.Duration) *Client {
 	return &Client{cart: cartv1.NewCartServiceClient(conn), timeout: timeout}
 }
 
-func (c *Client) AddItem(ctx context.Context, sessionID, sku string, quantity int32) (view.Cart, error) {
+func (c *Client) AddItem(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	_, err := c.cart.AddItem(ctx, &cartv1.AddItemRequest{
-		SessionId: sessionID, Sku: sku, Quantity: quantity,
+		SessionId: sessionID, UserId: userID, Sku: sku, Quantity: quantity,
 	})
 	if err != nil {
 		return view.Cart{}, translate(err)
 	}
-	return c.Get(ctx, sessionID)
+	return c.Get(ctx, sessionID, userID)
 }
 
-func (c *Client) Get(ctx context.Context, sessionID string) (view.Cart, error) {
+func (c *Client) Get(ctx context.Context, sessionID, userID string) (view.Cart, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	resp, err := c.cart.GetCart(ctx, &cartv1.GetCartRequest{SessionId: sessionID})
+	resp, err := c.cart.GetCart(ctx, &cartv1.GetCartRequest{SessionId: sessionID, UserId: userID})
 	if err != nil {
 		return view.Cart{}, translate(err)
 	}
 	return toView(resp.GetCart()), nil
 }
 
-func (c *Client) RemoveItem(ctx context.Context, sessionID, sku string) (view.Cart, error) {
+func (c *Client) RemoveItem(ctx context.Context, sessionID, userID, sku string) (view.Cart, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	if _, err := c.cart.RemoveItem(ctx, &cartv1.RemoveItemRequest{SessionId: sessionID, Sku: sku}); err != nil {
+	if _, err := c.cart.RemoveItem(ctx, &cartv1.RemoveItemRequest{SessionId: sessionID, UserId: userID, Sku: sku}); err != nil {
 		return view.Cart{}, translate(err)
 	}
-	return c.Get(ctx, sessionID)
+	return c.Get(ctx, sessionID, userID)
 }
 
-func (c *Client) Clear(ctx context.Context, sessionID string) error {
+func (c *Client) Clear(ctx context.Context, sessionID, userID string) error {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	if _, err := c.cart.ClearCart(ctx, &cartv1.ClearCartRequest{SessionId: sessionID}); err != nil {
+	if _, err := c.cart.ClearCart(ctx, &cartv1.ClearCartRequest{SessionId: sessionID, UserId: userID}); err != nil {
 		return translate(err)
 	}
 	return nil
+}
+
+// Merge flows the guest cart into the user's cart (login flow).
+func (c *Client) Merge(ctx context.Context, sessionID, userID string) (view.Cart, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	resp, err := c.cart.MergeCart(ctx, &cartv1.MergeCartRequest{SessionId: sessionID, UserId: userID})
+	if err != nil {
+		return view.Cart{}, translate(err)
+	}
+	return toView(resp.GetCart()), nil
 }
 
 func translate(err error) error {

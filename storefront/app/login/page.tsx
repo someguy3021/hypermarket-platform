@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { getSessionId } from "@/lib/session";
+
 const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 export default function LoginPage() {
@@ -24,6 +26,15 @@ export default function LoginPage() {
         localStorage.setItem("hm_access", body.access_token);
         localStorage.setItem("hm_refresh", body.refresh_token);
         localStorage.setItem("hm_role", body.role);
+        // Flow the guest cart into the user's cart right after sign-in.
+        await fetch(`${GATEWAY}/api/v1/cart/merge`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Session-Id": getSessionId(),
+            Authorization: `Bearer ${body.access_token}`,
+          },
+        }).catch(() => undefined);
       } else {
         setError(`Аккаунт создан (${body.user_id.slice(0, 8)}). Теперь войдите.`);
         setMode("login");

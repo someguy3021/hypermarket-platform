@@ -82,3 +82,36 @@ func (s *Service) Clear(ctx context.Context, sessionID string) error {
 	}
 	return s.repo.Delete(ctx, sessionID)
 }
+
+// Merge flows the anonymous session cart into the user's cart and wipes
+// the session one. Used right after sign-in; safe on an empty guest cart.
+func (s *Service) Merge(ctx context.Context, sessionID, userID string) (cart.Cart, error) {
+	ctx, done := obs.Span(ctx, "cart.Merge")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return cart.Cart{}, err
+	}
+	if err := validateSession(userID); err != nil {
+		return cart.Cart{}, err
+	}
+	if sessionID == userID {
+		return s.repo.Load(ctx, userID)
+	}
+	guest, err := s.repo.Load(ctx, sessionID)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("load guest cart: %w", err)
+	}
+	user, err := s.repo.Load(ctx, userID)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("load user cart: %w", err)
+	}
+	merged := user.MergeFrom(guest)
+	if err := s.repo.Save(ctx, merged); err != nil {
+		return cart.Cart{}, fmt.Errorf("save merged cart: %w", err)
+	}
+	if err := s.repo.Delete(ctx, sessionID); err != nil {
+		return cart.Cart{}, fmt.Errorf("delete guest cart: %w", err)
+	}
+	return merged, nil
+}

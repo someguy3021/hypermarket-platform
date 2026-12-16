@@ -26,14 +26,15 @@ func NewServer(svc *cartbasket.Service, log *slog.Logger) *Server {
 }
 
 func (s *Server) AddItem(ctx context.Context, req *cartv1.AddItemRequest) (*cartv1.AddItemResponse, error) {
-	if _, err := s.svc.AddItem(ctx, req.GetSessionId(), req.GetSku(), req.GetQuantity()); err != nil {
+	owner := resolveCartOwner(req.GetSessionId(), req.GetUserId())
+	if _, err := s.svc.AddItem(ctx, owner, req.GetSku(), req.GetQuantity()); err != nil {
 		return nil, mapError(s.log, err)
 	}
 	return &cartv1.AddItemResponse{}, nil
 }
 
 func (s *Server) GetCart(ctx context.Context, req *cartv1.GetCartRequest) (*cartv1.GetCartResponse, error) {
-	c, err := s.svc.Get(ctx, req.GetSessionId())
+	c, err := s.svc.Get(ctx, resolveCartOwner(req.GetSessionId(), req.GetUserId()))
 	if err != nil {
 		return nil, mapError(s.log, err)
 	}
@@ -41,14 +42,16 @@ func (s *Server) GetCart(ctx context.Context, req *cartv1.GetCartRequest) (*cart
 }
 
 func (s *Server) RemoveItem(ctx context.Context, req *cartv1.RemoveItemRequest) (*cartv1.RemoveItemResponse, error) {
-	if _, err := s.svc.Remove(ctx, req.GetSessionId(), req.GetSku()); err != nil {
+	owner := resolveCartOwner(req.GetSessionId(), req.GetUserId())
+	if _, err := s.svc.Remove(ctx, owner, req.GetSku()); err != nil {
 		return nil, mapError(s.log, err)
 	}
 	return &cartv1.RemoveItemResponse{}, nil
 }
 
 func (s *Server) ClearCart(ctx context.Context, req *cartv1.ClearCartRequest) (*cartv1.ClearCartResponse, error) {
-	if err := s.svc.Clear(ctx, req.GetSessionId()); err != nil {
+	owner := resolveCartOwner(req.GetSessionId(), req.GetUserId())
+	if err := s.svc.Clear(ctx, owner); err != nil {
 		return nil, mapError(s.log, err)
 	}
 	return &cartv1.ClearCartResponse{}, nil
@@ -72,4 +75,22 @@ func mapError(log *slog.Logger, err error) error {
 		log.Error("internal error", "error", err)
 		return status.Error(codes.Internal, "internal error")
 	}
+}
+
+// MergeCart flows the guest cart into the user's cart (login flow).
+func (s *Server) MergeCart(ctx context.Context, req *cartv1.MergeCartRequest) (*cartv1.MergeCartResponse, error) {
+	merged, err := s.svc.Merge(ctx, req.GetSessionId(), req.GetUserId())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &cartv1.MergeCartResponse{Cart: toProto(merged)}, nil
+}
+
+// resolveCartOwner picks the cart owner: the signed-in user's id wins over
+// the anonymous session id (see hm.cart.v1 MergeCart).
+func resolveCartOwner(sessionID, userID string) string {
+	if userID != "" {
+		return userID
+	}
+	return sessionID
 }

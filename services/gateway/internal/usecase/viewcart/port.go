@@ -13,10 +13,12 @@ import (
 // ErrInvalidQuery signals malformed cart input.
 var ErrInvalidQuery = errors.New("viewcart: invalid query")
 
-// CartPort is the driven port for the cart service.
+// CartPort is the driven port for the cart service. userID wins over
+// sessionID when set: a signed-in customer owns the user-keyed cart.
 type CartPort interface {
-	AddItem(ctx context.Context, sessionID, sku string, quantity int32) (view.Cart, error)
-	Get(ctx context.Context, sessionID string) (view.Cart, error)
-	RemoveItem(ctx context.Context, sessionID, sku string) (view.Cart, error)
-	Clear(ctx context.Context, sessionID string) error
+	AddItem(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error)
+	Get(ctx context.Context, sessionID, userID string) (view.Cart, error)
+	RemoveItem(ctx context.Context, sessionID, userID, sku string) (view.Cart, error)
+	Clear(ctx context.Context, sessionID, userID string) error
+	Merge(ctx context.Context, sessionID, userID string) (view.Cart, error)
 }

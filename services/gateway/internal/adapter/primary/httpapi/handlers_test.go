@@ -70,19 +70,23 @@ type fakeCartPort struct {
 	err  error
 }
 
-func (f *fakeCartPort) AddItem(_ context.Context, _, _ string, _ int32) (view.Cart, error) {
+func (f *fakeCartPort) AddItem(_ context.Context, _, _, _ string, _ int32) (view.Cart, error) {
 	return f.cart, f.err
 }
 
-func (f *fakeCartPort) Get(_ context.Context, _ string) (view.Cart, error) {
+func (f *fakeCartPort) Get(_ context.Context, _, _ string) (view.Cart, error) {
 	return f.cart, f.err
 }
 
-func (f *fakeCartPort) RemoveItem(_ context.Context, _, _ string) (view.Cart, error) {
+func (f *fakeCartPort) RemoveItem(_ context.Context, _, _, _ string) (view.Cart, error) {
 	return f.cart, f.err
 }
 
-func (f *fakeCartPort) Clear(_ context.Context, _ string) error { return f.err }
+func (f *fakeCartPort) Clear(_ context.Context, _, _ string) error { return f.err }
+
+func (f *fakeCartPort) Merge(_ context.Context, _, _ string) (view.Cart, error) {
+	return f.cart, f.err
+}
 
 func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewcheckout.CheckoutPort) http.Handler {
 	t.Helper()

@@ -18,8 +18,13 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
+    const headers: Record<string, string> = { "X-Session-Id": getSessionId() };
+    const token = localStorage.getItem("hm_access");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
     const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
-      headers: { "X-Session-Id": getSessionId() },
+      headers,
     });
     const data = await res.json();
     setItems(data.items ?? []);
@@ -56,7 +61,12 @@ export default function CartPage() {
       const order: Order = await res.json();
       await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
         method: "DELETE",
-        headers: { "X-Session-Id": getSessionId() },
+        headers: {
+          "X-Session-Id": getSessionId(),
+          ...(localStorage.getItem("hm_access")
+            ? { Authorization: `Bearer ${localStorage.getItem("hm_access")}` }
+            : {}),
+        },
       });
       setItems([]);
       // The order page renders the saga status; it polls nothing — refresh

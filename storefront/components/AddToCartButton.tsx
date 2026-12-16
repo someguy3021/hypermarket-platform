@@ -20,6 +20,11 @@ export function AddToCartButton({ sku }: { sku: string }) {
         headers: {
           "Content-Type": "application/json",
           "X-Session-Id": getSessionId(),
+          // Signed-in customers own the user-keyed cart; guests stay on the
+          // session-keyed one (the gateway resolves ownership).
+          ...(localStorage.getItem("hm_access")
+            ? { Authorization: `Bearer ${localStorage.getItem("hm_access")}` }
+            : {}),
         },
         body: JSON.stringify({ sku, quantity: 1 }),
       });

@@ -54,6 +54,29 @@ func (c Cart) AddItem(sku string, quantity int32) (Cart, error) {
 	return Cart{SessionID: c.SessionID, Items: items}, nil
 }
 
+
+// MergeFrom flows the guest cart's lines into c: quantities sum, the
+// per-line cap of 100 applies. Used by the login flow — the anonymous
+// session cart flows into the user's cart and the session cart is wiped.
+func (c Cart) MergeFrom(src Cart) Cart {
+	sums := map[string]int32{}
+	for _, it := range c.Items {
+		sums[it.SKU] += it.Quantity
+	}
+	for _, it := range src.Items {
+		sums[it.SKU] += it.Quantity
+	}
+	items := make([]Item, 0, len(sums))
+	for sku, q := range sums {
+		if q > 100 {
+			q = 100
+		}
+		items = append(items, Item{SKU: sku, Quantity: q})
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].SKU < items[j].SKU })
+	return Cart{SessionID: c.SessionID, Items: items}
+}
+
 // RemoveItem returns the cart without the given SKU (no-op if absent).
 func (c Cart) RemoveItem(sku string) Cart {
 	items := make([]Item, 0, len(c.Items))

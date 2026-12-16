@@ -102,6 +102,8 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/cart", h.getCart)
 		r.Delete("/api/v1/cart/items", h.removeCartItem)
 		r.Delete("/api/v1/cart", h.clearCart)
+		// Sign-in flow: move the guest cart into the user's cart.
+		r.Post("/api/v1/cart/merge", h.mergeCart)
 
 		// Admin: a valid JWT with the admin role.
 		if authView != nil && admin != nil {
