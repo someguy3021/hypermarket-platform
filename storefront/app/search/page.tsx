@@ -21,12 +21,13 @@ type SearchQuery = {
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: SearchQuery;
+  searchParams: Promise<SearchQuery>;
 }): Promise<Metadata> {
-  const q = typeof searchParams.q === "string" ? searchParams.q : "";
+  const resolved = await searchParams;
+  const q = typeof resolved.q === "string" ? resolved.q : "";
   return {
     title: q ? `«${q}» — поиск — Hypermarket` : "Каталог — Hypermarket",
-    robots: { index: Boolean(q || searchParams.category_id) },
+    robots: { index: Boolean(q || resolved.category_id) },
   };
 }
 
@@ -98,15 +99,16 @@ function renderTree(categories: Category[], query: SearchQuery): React.ReactNode
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: SearchQuery;
+  searchParams: Promise<SearchQuery>;
 }) {
-  const q = typeof searchParams.q === "string" ? searchParams.q : "";
+  const query = await searchParams;
+  const q = typeof query.q === "string" ? query.q : "";
   const params: SearchParams = {
     q,
-    category_id: typeof searchParams.category_id === "string" ? searchParams.category_id : undefined,
-    sort: typeof searchParams.sort === "string" ? searchParams.sort : undefined,
-    cursor: typeof searchParams.cursor === "string" ? searchParams.cursor : undefined,
-    filters: readFilters(searchParams),
+    category_id: typeof query.category_id === "string" ? query.category_id : undefined,
+    sort: typeof query.sort === "string" ? query.sort : undefined,
+    cursor: typeof query.cursor === "string" ? query.cursor : undefined,
+    filters: readFilters(query),
     limit: 24,
   };
 
@@ -138,7 +140,7 @@ export default async function SearchPage({
               <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 Категории
               </h2>
-              <ul>{renderTree(categoriesResp.categories, searchParams)}</ul>
+              <ul>{renderTree(categoriesResp.categories, query)}</ul>
             </section>
           ) : null}
 
@@ -158,7 +160,7 @@ export default async function SearchPage({
                     return (
                       <li key={raw}>
                         <Link
-                          href={facetHref(searchParams, facet.key, raw)}
+                          href={facetHref(query, facet.key, raw)}
                           className={`flex items-center justify-between rounded px-2 py-1 text-sm transition hover:bg-slate-100 ${
                             active ? "bg-[#005bff]/10 font-medium text-[#005bff]" : "text-slate-600"
                           }`}
