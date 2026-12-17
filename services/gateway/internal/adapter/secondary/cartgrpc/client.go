@@ -97,3 +97,21 @@ func toView(c *cartv1.Cart) view.Cart {
 }
 
 var _ viewcart.CartPort = (*Client)(nil)
+
+// SetQuantity sets an exact line quantity in the owner's cart (0 removes).
+func (c *Client) SetQuantity(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	_, err := c.cart.SetItemQuantity(ctx, &cartv1.SetItemQuantityRequest{
+		SessionId: sessionID,
+		UserId:    userID,
+		Sku:       sku,
+		Quantity:  quantity,
+	})
+	if err != nil {
+		return view.Cart{}, fmt.Errorf("cartgrpc: set quantity: %w", err)
+	}
+	// The mutation response is empty; read the cart back for the UI.
+	return c.Get(ctx, sessionID, userID)
+}

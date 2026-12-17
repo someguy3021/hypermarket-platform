@@ -28,6 +28,7 @@ const (
 	CheckoutService_CreateOrder_FullMethodName        = "/hm.checkout.v1.CheckoutService/CreateOrder"
 	CheckoutService_GetOrder_FullMethodName           = "/hm.checkout.v1.CheckoutService/GetOrder"
 	CheckoutService_ListOrders_FullMethodName         = "/hm.checkout.v1.CheckoutService/ListOrders"
+	CheckoutService_CancelOrder_FullMethodName        = "/hm.checkout.v1.CheckoutService/CancelOrder"
 	CheckoutService_FrequentlyTogether_FullMethodName = "/hm.checkout.v1.CheckoutService/FrequentlyTogether"
 )
 
@@ -38,6 +39,9 @@ type CheckoutServiceClient interface {
 	CreateOrder(ctx context.Context, in *CreateOrderRequest, opts ...grpc.CallOption) (*CreateOrderResponse, error)
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*GetOrderResponse, error)
 	ListOrders(ctx context.Context, in *ListOrdersRequest, opts ...grpc.CallOption) (*ListOrdersResponse, error)
+	// CancelOrder runs the compensation branch (release reservation) and
+	// settles the order as cancelled.
+	CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error)
 	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
 	// of SKUs across past orders.
 	FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error)
@@ -81,6 +85,16 @@ func (c *checkoutServiceClient) ListOrders(ctx context.Context, in *ListOrdersRe
 	return out, nil
 }
 
+func (c *checkoutServiceClient) CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelOrderResponse)
+	err := c.cc.Invoke(ctx, CheckoutService_CancelOrder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *checkoutServiceClient) FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(FrequentlyTogetherResponse)
@@ -98,6 +112,9 @@ type CheckoutServiceServer interface {
 	CreateOrder(context.Context, *CreateOrderRequest) (*CreateOrderResponse, error)
 	GetOrder(context.Context, *GetOrderRequest) (*GetOrderResponse, error)
 	ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error)
+	// CancelOrder runs the compensation branch (release reservation) and
+	// settles the order as cancelled.
+	CancelOrder(context.Context, *CancelOrderRequest) (*CancelOrderResponse, error)
 	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
 	// of SKUs across past orders.
 	FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error)
@@ -119,6 +136,9 @@ func (UnimplementedCheckoutServiceServer) GetOrder(context.Context, *GetOrderReq
 }
 func (UnimplementedCheckoutServiceServer) ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOrders not implemented")
+}
+func (UnimplementedCheckoutServiceServer) CancelOrder(context.Context, *CancelOrderRequest) (*CancelOrderResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelOrder not implemented")
 }
 func (UnimplementedCheckoutServiceServer) FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FrequentlyTogether not implemented")
@@ -198,6 +218,24 @@ func _CheckoutService_ListOrders_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CheckoutService_CancelOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CheckoutServiceServer).CancelOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CheckoutService_CancelOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CheckoutServiceServer).CancelOrder(ctx, req.(*CancelOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CheckoutService_FrequentlyTogether_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(FrequentlyTogetherRequest)
 	if err := dec(in); err != nil {
@@ -234,6 +272,10 @@ var CheckoutService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOrders",
 			Handler:    _CheckoutService_ListOrders_Handler,
+		},
+		{
+			MethodName: "CancelOrder",
+			Handler:    _CheckoutService_CancelOrder_Handler,
 		},
 		{
 			MethodName: "FrequentlyTogether",

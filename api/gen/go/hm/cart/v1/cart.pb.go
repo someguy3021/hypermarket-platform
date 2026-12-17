@@ -328,6 +328,112 @@ func (x *GetCartResponse) GetCart() *Cart {
 	return nil
 }
 
+// SetItemQuantityRequest sets an exact line quantity (0 = remove the
+// line). The owner resolution matches AddItemRequest.
+type SetItemQuantityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	Sku           string                 `protobuf:"bytes,2,opt,name=sku,proto3" json:"sku,omitempty"`
+	Quantity      int32                  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	UserId        string                 `protobuf:"bytes,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetItemQuantityRequest) Reset() {
+	*x = SetItemQuantityRequest{}
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetItemQuantityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetItemQuantityRequest) ProtoMessage() {}
+
+func (x *SetItemQuantityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetItemQuantityRequest.ProtoReflect.Descriptor instead.
+func (*SetItemQuantityRequest) Descriptor() ([]byte, []int) {
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetItemQuantityRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *SetItemQuantityRequest) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *SetItemQuantityRequest) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *SetItemQuantityRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type SetItemQuantityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetItemQuantityResponse) Reset() {
+	*x = SetItemQuantityResponse{}
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetItemQuantityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetItemQuantityResponse) ProtoMessage() {}
+
+func (x *SetItemQuantityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetItemQuantityResponse.ProtoReflect.Descriptor instead.
+func (*SetItemQuantityResponse) Descriptor() ([]byte, []int) {
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{7}
+}
+
 type RemoveItemRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -339,7 +445,7 @@ type RemoveItemRequest struct {
 
 func (x *RemoveItemRequest) Reset() {
 	*x = RemoveItemRequest{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[6]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -351,7 +457,7 @@ func (x *RemoveItemRequest) String() string {
 func (*RemoveItemRequest) ProtoMessage() {}
 
 func (x *RemoveItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[6]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -364,7 +470,7 @@ func (x *RemoveItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveItemRequest.ProtoReflect.Descriptor instead.
 func (*RemoveItemRequest) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{6}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RemoveItemRequest) GetSessionId() string {
@@ -396,7 +502,7 @@ type RemoveItemResponse struct {
 
 func (x *RemoveItemResponse) Reset() {
 	*x = RemoveItemResponse{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[7]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -408,7 +514,7 @@ func (x *RemoveItemResponse) String() string {
 func (*RemoveItemResponse) ProtoMessage() {}
 
 func (x *RemoveItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[7]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -421,7 +527,7 @@ func (x *RemoveItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveItemResponse.ProtoReflect.Descriptor instead.
 func (*RemoveItemResponse) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{7}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{9}
 }
 
 type ClearCartRequest struct {
@@ -434,7 +540,7 @@ type ClearCartRequest struct {
 
 func (x *ClearCartRequest) Reset() {
 	*x = ClearCartRequest{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[8]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -446,7 +552,7 @@ func (x *ClearCartRequest) String() string {
 func (*ClearCartRequest) ProtoMessage() {}
 
 func (x *ClearCartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[8]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -459,7 +565,7 @@ func (x *ClearCartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearCartRequest.ProtoReflect.Descriptor instead.
 func (*ClearCartRequest) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{8}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ClearCartRequest) GetSessionId() string {
@@ -484,7 +590,7 @@ type ClearCartResponse struct {
 
 func (x *ClearCartResponse) Reset() {
 	*x = ClearCartResponse{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[9]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +602,7 @@ func (x *ClearCartResponse) String() string {
 func (*ClearCartResponse) ProtoMessage() {}
 
 func (x *ClearCartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[9]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +615,7 @@ func (x *ClearCartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearCartResponse.ProtoReflect.Descriptor instead.
 func (*ClearCartResponse) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{9}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{11}
 }
 
 // MergeCart flows the anonymous session's cart into the signed-in user's
@@ -524,7 +630,7 @@ type MergeCartRequest struct {
 
 func (x *MergeCartRequest) Reset() {
 	*x = MergeCartRequest{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[10]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -536,7 +642,7 @@ func (x *MergeCartRequest) String() string {
 func (*MergeCartRequest) ProtoMessage() {}
 
 func (x *MergeCartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[10]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -549,7 +655,7 @@ func (x *MergeCartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeCartRequest.ProtoReflect.Descriptor instead.
 func (*MergeCartRequest) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{10}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MergeCartRequest) GetSessionId() string {
@@ -575,7 +681,7 @@ type MergeCartResponse struct {
 
 func (x *MergeCartResponse) Reset() {
 	*x = MergeCartResponse{}
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[11]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -587,7 +693,7 @@ func (x *MergeCartResponse) String() string {
 func (*MergeCartResponse) ProtoMessage() {}
 
 func (x *MergeCartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_cart_v1_cart_proto_msgTypes[11]
+	mi := &file_hm_cart_v1_cart_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -600,7 +706,7 @@ func (x *MergeCartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeCartResponse.ProtoReflect.Descriptor instead.
 func (*MergeCartResponse) Descriptor() ([]byte, []int) {
-	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{11}
+	return file_hm_cart_v1_cart_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MergeCartResponse) GetCart() *Cart {
@@ -633,7 +739,14 @@ const file_hm_cart_v1_cart_proto_rawDesc = "" +
 	"\x04Cart\x12*\n" +
 	"\x05items\x18\x01 \x03(\v2\x14.hm.cart.v1.CartItemR\x05items\"7\n" +
 	"\x0fGetCartResponse\x12$\n" +
-	"\x04cart\x18\x01 \x01(\v2\x10.hm.cart.v1.CartR\x04cart\"]\n" +
+	"\x04cart\x18\x01 \x01(\v2\x10.hm.cart.v1.CartR\x04cart\"~\n" +
+	"\x16SetItemQuantityRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x10\n" +
+	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x1a\n" +
+	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12\x17\n" +
+	"\auser_id\x18\x04 \x01(\tR\x06userId\"\x19\n" +
+	"\x17SetItemQuantityResponse\"]\n" +
 	"\x11RemoveItemRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x10\n" +
@@ -650,10 +763,11 @@ const file_hm_cart_v1_cart_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\"9\n" +
 	"\x11MergeCartResponse\x12$\n" +
-	"\x04cart\x18\x01 \x01(\v2\x10.hm.cart.v1.CartR\x04cart2\xf6\x02\n" +
+	"\x04cart\x18\x01 \x01(\v2\x10.hm.cart.v1.CartR\x04cart2\xd2\x03\n" +
 	"\vCartService\x12B\n" +
 	"\aAddItem\x12\x1a.hm.cart.v1.AddItemRequest\x1a\x1b.hm.cart.v1.AddItemResponse\x12B\n" +
-	"\aGetCart\x12\x1a.hm.cart.v1.GetCartRequest\x1a\x1b.hm.cart.v1.GetCartResponse\x12K\n" +
+	"\aGetCart\x12\x1a.hm.cart.v1.GetCartRequest\x1a\x1b.hm.cart.v1.GetCartResponse\x12Z\n" +
+	"\x0fSetItemQuantity\x12\".hm.cart.v1.SetItemQuantityRequest\x1a#.hm.cart.v1.SetItemQuantityResponse\x12K\n" +
 	"\n" +
 	"RemoveItem\x12\x1d.hm.cart.v1.RemoveItemRequest\x1a\x1e.hm.cart.v1.RemoveItemResponse\x12H\n" +
 	"\tClearCart\x12\x1c.hm.cart.v1.ClearCartRequest\x1a\x1d.hm.cart.v1.ClearCartResponse\x12H\n" +
@@ -674,20 +788,22 @@ func file_hm_cart_v1_cart_proto_rawDescGZIP() []byte {
 	return file_hm_cart_v1_cart_proto_rawDescData
 }
 
-var file_hm_cart_v1_cart_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_hm_cart_v1_cart_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_hm_cart_v1_cart_proto_goTypes = []any{
-	(*AddItemRequest)(nil),     // 0: hm.cart.v1.AddItemRequest
-	(*AddItemResponse)(nil),    // 1: hm.cart.v1.AddItemResponse
-	(*GetCartRequest)(nil),     // 2: hm.cart.v1.GetCartRequest
-	(*CartItem)(nil),           // 3: hm.cart.v1.CartItem
-	(*Cart)(nil),               // 4: hm.cart.v1.Cart
-	(*GetCartResponse)(nil),    // 5: hm.cart.v1.GetCartResponse
-	(*RemoveItemRequest)(nil),  // 6: hm.cart.v1.RemoveItemRequest
-	(*RemoveItemResponse)(nil), // 7: hm.cart.v1.RemoveItemResponse
-	(*ClearCartRequest)(nil),   // 8: hm.cart.v1.ClearCartRequest
-	(*ClearCartResponse)(nil),  // 9: hm.cart.v1.ClearCartResponse
-	(*MergeCartRequest)(nil),   // 10: hm.cart.v1.MergeCartRequest
-	(*MergeCartResponse)(nil),  // 11: hm.cart.v1.MergeCartResponse
+	(*AddItemRequest)(nil),          // 0: hm.cart.v1.AddItemRequest
+	(*AddItemResponse)(nil),         // 1: hm.cart.v1.AddItemResponse
+	(*GetCartRequest)(nil),          // 2: hm.cart.v1.GetCartRequest
+	(*CartItem)(nil),                // 3: hm.cart.v1.CartItem
+	(*Cart)(nil),                    // 4: hm.cart.v1.Cart
+	(*GetCartResponse)(nil),         // 5: hm.cart.v1.GetCartResponse
+	(*SetItemQuantityRequest)(nil),  // 6: hm.cart.v1.SetItemQuantityRequest
+	(*SetItemQuantityResponse)(nil), // 7: hm.cart.v1.SetItemQuantityResponse
+	(*RemoveItemRequest)(nil),       // 8: hm.cart.v1.RemoveItemRequest
+	(*RemoveItemResponse)(nil),      // 9: hm.cart.v1.RemoveItemResponse
+	(*ClearCartRequest)(nil),        // 10: hm.cart.v1.ClearCartRequest
+	(*ClearCartResponse)(nil),       // 11: hm.cart.v1.ClearCartResponse
+	(*MergeCartRequest)(nil),        // 12: hm.cart.v1.MergeCartRequest
+	(*MergeCartResponse)(nil),       // 13: hm.cart.v1.MergeCartResponse
 }
 var file_hm_cart_v1_cart_proto_depIdxs = []int32{
 	3,  // 0: hm.cart.v1.Cart.items:type_name -> hm.cart.v1.CartItem
@@ -695,16 +811,18 @@ var file_hm_cart_v1_cart_proto_depIdxs = []int32{
 	4,  // 2: hm.cart.v1.MergeCartResponse.cart:type_name -> hm.cart.v1.Cart
 	0,  // 3: hm.cart.v1.CartService.AddItem:input_type -> hm.cart.v1.AddItemRequest
 	2,  // 4: hm.cart.v1.CartService.GetCart:input_type -> hm.cart.v1.GetCartRequest
-	6,  // 5: hm.cart.v1.CartService.RemoveItem:input_type -> hm.cart.v1.RemoveItemRequest
-	8,  // 6: hm.cart.v1.CartService.ClearCart:input_type -> hm.cart.v1.ClearCartRequest
-	10, // 7: hm.cart.v1.CartService.MergeCart:input_type -> hm.cart.v1.MergeCartRequest
-	1,  // 8: hm.cart.v1.CartService.AddItem:output_type -> hm.cart.v1.AddItemResponse
-	5,  // 9: hm.cart.v1.CartService.GetCart:output_type -> hm.cart.v1.GetCartResponse
-	7,  // 10: hm.cart.v1.CartService.RemoveItem:output_type -> hm.cart.v1.RemoveItemResponse
-	9,  // 11: hm.cart.v1.CartService.ClearCart:output_type -> hm.cart.v1.ClearCartResponse
-	11, // 12: hm.cart.v1.CartService.MergeCart:output_type -> hm.cart.v1.MergeCartResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
+	6,  // 5: hm.cart.v1.CartService.SetItemQuantity:input_type -> hm.cart.v1.SetItemQuantityRequest
+	8,  // 6: hm.cart.v1.CartService.RemoveItem:input_type -> hm.cart.v1.RemoveItemRequest
+	10, // 7: hm.cart.v1.CartService.ClearCart:input_type -> hm.cart.v1.ClearCartRequest
+	12, // 8: hm.cart.v1.CartService.MergeCart:input_type -> hm.cart.v1.MergeCartRequest
+	1,  // 9: hm.cart.v1.CartService.AddItem:output_type -> hm.cart.v1.AddItemResponse
+	5,  // 10: hm.cart.v1.CartService.GetCart:output_type -> hm.cart.v1.GetCartResponse
+	7,  // 11: hm.cart.v1.CartService.SetItemQuantity:output_type -> hm.cart.v1.SetItemQuantityResponse
+	9,  // 12: hm.cart.v1.CartService.RemoveItem:output_type -> hm.cart.v1.RemoveItemResponse
+	11, // 13: hm.cart.v1.CartService.ClearCart:output_type -> hm.cart.v1.ClearCartResponse
+	13, // 14: hm.cart.v1.CartService.MergeCart:output_type -> hm.cart.v1.MergeCartResponse
+	9,  // [9:15] is the sub-list for method output_type
+	3,  // [3:9] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -721,7 +839,7 @@ func file_hm_cart_v1_cart_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_cart_v1_cart_proto_rawDesc), len(file_hm_cart_v1_cart_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

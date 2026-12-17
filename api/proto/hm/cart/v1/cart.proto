@@ -39,6 +39,17 @@ message GetCartResponse {
   Cart cart = 1;
 }
 
+// SetItemQuantityRequest sets an exact line quantity (0 = remove the
+// line). The owner resolution matches AddItemRequest.
+message SetItemQuantityRequest {
+  string session_id = 1;
+  string sku = 2;
+  int32 quantity = 3;
+  string user_id = 4;
+}
+
+message SetItemQuantityResponse {}
+
 message RemoveItemRequest {
   string session_id = 1;
   string sku = 2;
@@ -68,6 +79,7 @@ message MergeCartResponse {
 service CartService {
   rpc AddItem(AddItemRequest) returns (AddItemResponse);
   rpc GetCart(GetCartRequest) returns (GetCartResponse);
+  rpc SetItemQuantity(SetItemQuantityRequest) returns (SetItemQuantityResponse);
   rpc RemoveItem(RemoveItemRequest) returns (RemoveItemResponse);
   rpc ClearCart(ClearCartRequest) returns (ClearCartResponse);
   rpc MergeCart(MergeCartRequest) returns (MergeCartResponse);

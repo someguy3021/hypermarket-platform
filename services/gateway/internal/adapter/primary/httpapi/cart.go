@@ -142,3 +142,31 @@ func (h *handlers) mergeCart(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, cart)
 	}
 }
+
+// setCartQuantity implements PATCH /api/v1/cart/items: exact line
+// quantity, 0 removes the line.
+func (h *handlers) setCartQuantity(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		SKU      string `json:"sku"`
+		Quantity int32  `json:"quantity"`
+	}
+	if err := jsonDecode(r, &req); err != nil || req.SKU == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON body"})
+		return
+	}
+	sid, uid, ok := h.cartOwner(r)
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "X-Session-Id header is required"})
+		return
+	}
+	cart, err := h.cart.SetQuantity(r.Context(), sid, uid, req.SKU, req.Quantity)
+	switch {
+	case errors.Is(err, viewcart.ErrInvalidQuery):
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+	case err != nil:
+		h.log.Error("set cart quantity failed", "error", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "cart unavailable"})
+	default:
+		writeJSON(w, http.StatusOK, cart)
+	}
+}

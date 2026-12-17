@@ -19,6 +19,17 @@ func NewService(checkout CheckoutPort) *Service {
 
 // Create passes the order request downstream. Errors are real failures:
 // writes never degrade into fake success.
+// Cancel cancels a pending/reserved order; errors surface to the transport.
+func (s *Service) Cancel(ctx context.Context, id string) (view.Order, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.Cancel")
+	defer done()
+
+	if id == "" {
+		return view.Order{}, fmt.Errorf("%w: id is required", ErrInvalidQuery)
+	}
+	return s.checkout.Cancel(ctx, id)
+}
+
 // FrequentlyOrderedWith returns SKUs most often co-ordered with the anchor.
 // Degradation contract: checkout trouble yields an empty list.
 func (s *Service) FrequentlyOrderedWith(ctx context.Context, sku string, limit int) ([]string, error) {

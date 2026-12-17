@@ -56,6 +56,14 @@ func (s *Service) Remove(ctx context.Context, sessionID, userID, sku string) (vi
 	return s.cart.RemoveItem(ctx, sessionID, userID, sku)
 }
 
+// SetQuantity sets an exact line quantity in the owner's cart (0 removes).
+func (s *Service) SetQuantity(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error) {
+	if sku == "" {
+		return view.Cart{}, fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	return s.cart.SetQuantity(ctx, sessionID, userID, sku, quantity)
+}
+
 // Clear wipes the session cart.
 func (s *Service) Clear(ctx context.Context, sessionID, userID string) error {
 	ctx, done := obs.Span(ctx, "viewcart.Clear")

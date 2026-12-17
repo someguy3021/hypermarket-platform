@@ -964,6 +964,96 @@ func (x *FrequentlyTogetherResponse) GetItems() []*SkuCount {
 	return nil
 }
 
+// CancelOrderRequest cancels a pending/reserved order: the compensation
+// releases the reservation. Paid orders must go through refunds instead.
+type CancelOrderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelOrderRequest) Reset() {
+	*x = CancelOrderRequest{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelOrderRequest) ProtoMessage() {}
+
+func (x *CancelOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelOrderRequest.ProtoReflect.Descriptor instead.
+func (*CancelOrderRequest) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CancelOrderRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type CancelOrderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Order         *Order                 `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelOrderResponse) Reset() {
+	*x = CancelOrderResponse{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelOrderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelOrderResponse) ProtoMessage() {}
+
+func (x *CancelOrderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelOrderResponse.ProtoReflect.Descriptor instead.
+func (*CancelOrderResponse) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CancelOrderResponse) GetOrder() *Order {
+	if x != nil {
+		return x.Order
+	}
+	return nil
+}
+
 var File_hm_checkout_v1_checkout_proto protoreflect.FileDescriptor
 
 const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
@@ -1032,19 +1122,24 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x16\n" +
 	"\x06orders\x18\x02 \x01(\x03R\x06orders\"L\n" +
 	"\x1aFrequentlyTogetherResponse\x12.\n" +
-	"\x05items\x18\x01 \x03(\v2\x18.hm.checkout.v1.SkuCountR\x05items*\xac\x01\n" +
+	"\x05items\x18\x01 \x03(\v2\x18.hm.checkout.v1.SkuCountR\x05items\"$\n" +
+	"\x12CancelOrderRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"B\n" +
+	"\x13CancelOrderResponse\x12+\n" +
+	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order*\xac\x01\n" +
 	"\vOrderStatus\x12\x1c\n" +
 	"\x18ORDER_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ORDER_STATUS_PENDING\x10\x01\x12\x15\n" +
 	"\x11ORDER_STATUS_PAID\x10\x02\x12\x1a\n" +
 	"\x16ORDER_STATUS_CANCELLED\x10\x03\x12\x17\n" +
 	"\x13ORDER_STATUS_FAILED\x10\x04\x12\x19\n" +
-	"\x15ORDER_STATUS_RESERVED\x10\x052\xfa\x02\n" +
+	"\x15ORDER_STATUS_RESERVED\x10\x052\xd2\x03\n" +
 	"\x0fCheckoutService\x12V\n" +
 	"\vCreateOrder\x12\".hm.checkout.v1.CreateOrderRequest\x1a#.hm.checkout.v1.CreateOrderResponse\x12M\n" +
 	"\bGetOrder\x12\x1f.hm.checkout.v1.GetOrderRequest\x1a .hm.checkout.v1.GetOrderResponse\x12S\n" +
 	"\n" +
-	"ListOrders\x12!.hm.checkout.v1.ListOrdersRequest\x1a\".hm.checkout.v1.ListOrdersResponse\x12k\n" +
+	"ListOrders\x12!.hm.checkout.v1.ListOrdersRequest\x1a\".hm.checkout.v1.ListOrdersResponse\x12V\n" +
+	"\vCancelOrder\x12\".hm.checkout.v1.CancelOrderRequest\x1a#.hm.checkout.v1.CancelOrderResponse\x12k\n" +
 	"\x12FrequentlyTogether\x12).hm.checkout.v1.FrequentlyTogetherRequest\x1a*.hm.checkout.v1.FrequentlyTogetherResponseB\xcf\x01\n" +
 	"\x12com.hm.checkout.v1B\rCheckoutProtoP\x01ZPgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1;checkoutv1\xa2\x02\x03HCX\xaa\x02\x0eHm.Checkout.V1\xca\x02\x0eHm\\Checkout\\V1\xe2\x02\x1aHm\\Checkout\\V1\\GPBMetadata\xea\x02\x10Hm::Checkout::V1b\x06proto3"
 
@@ -1061,7 +1156,7 @@ func file_hm_checkout_v1_checkout_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_checkout_v1_checkout_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(OrderStatus)(0),                   // 0: hm.checkout.v1.OrderStatus
 	(*Money)(nil),                      // 1: hm.checkout.v1.Money
@@ -1078,6 +1173,8 @@ var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(*FrequentlyTogetherRequest)(nil),  // 12: hm.checkout.v1.FrequentlyTogetherRequest
 	(*SkuCount)(nil),                   // 13: hm.checkout.v1.SkuCount
 	(*FrequentlyTogetherResponse)(nil), // 14: hm.checkout.v1.FrequentlyTogetherResponse
+	(*CancelOrderRequest)(nil),         // 15: hm.checkout.v1.CancelOrderRequest
+	(*CancelOrderResponse)(nil),        // 16: hm.checkout.v1.CancelOrderResponse
 }
 var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	1,  // 0: hm.checkout.v1.OrderItem.unit_price:type_name -> hm.checkout.v1.Money
@@ -1090,19 +1187,22 @@ var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	4,  // 7: hm.checkout.v1.GetOrderResponse.order:type_name -> hm.checkout.v1.Order
 	4,  // 8: hm.checkout.v1.ListOrdersResponse.orders:type_name -> hm.checkout.v1.Order
 	13, // 9: hm.checkout.v1.FrequentlyTogetherResponse.items:type_name -> hm.checkout.v1.SkuCount
-	6,  // 10: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
-	8,  // 11: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
-	10, // 12: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
-	12, // 13: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
-	7,  // 14: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
-	9,  // 15: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
-	11, // 16: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
-	14, // 17: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	4,  // 10: hm.checkout.v1.CancelOrderResponse.order:type_name -> hm.checkout.v1.Order
+	6,  // 11: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
+	8,  // 12: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
+	10, // 13: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
+	15, // 14: hm.checkout.v1.CheckoutService.CancelOrder:input_type -> hm.checkout.v1.CancelOrderRequest
+	12, // 15: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
+	7,  // 16: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
+	9,  // 17: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
+	11, // 18: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
+	16, // 19: hm.checkout.v1.CheckoutService.CancelOrder:output_type -> hm.checkout.v1.CancelOrderResponse
+	14, // 20: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_hm_checkout_v1_checkout_proto_init() }
@@ -1116,7 +1216,7 @@ func file_hm_checkout_v1_checkout_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_checkout_v1_checkout_proto_rawDesc), len(file_hm_checkout_v1_checkout_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

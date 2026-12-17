@@ -19,6 +19,8 @@ type CartPort interface {
 	AddItem(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error)
 	Get(ctx context.Context, sessionID, userID string) (view.Cart, error)
 	RemoveItem(ctx context.Context, sessionID, userID, sku string) (view.Cart, error)
+	// SetQuantity sets an exact line quantity (0 removes the line).
+	SetQuantity(ctx context.Context, sessionID, userID, sku string, quantity int32) (view.Cart, error)
 	Clear(ctx context.Context, sessionID, userID string) error
 	Merge(ctx context.Context, sessionID, userID string) (view.Cart, error)
 }

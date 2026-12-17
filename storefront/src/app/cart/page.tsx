@@ -1,9 +1,13 @@
 "use client";
 
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import RemoveIcon from "@mui/icons-material/Remove";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
@@ -34,9 +38,32 @@ function authHeaders(contentType?: string): Record<string, string> {
   return headers;
 }
 
+async function mutateQty(sku: string, quantity: number) {
+  await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart/items`, {
+    method: "PATCH",
+    headers: authHeaders("application/json"),
+    body: JSON.stringify({ sku, quantity }),
+  });
+}
+
+async function removeLine(sku: string) {
+  await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart/items`, {
+    method: "DELETE",
+    headers: authHeaders("application/json"),
+    body: JSON.stringify({ sku }),
+  });
+}
+
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [error, setError] = useState("");
+
+  const reload = () => {
+    setItems(null);
+    setLoadTick((t) => t + 1);
+  };
+
+  const [loadTick, setLoadTick] = useState(0);
 
   useEffect(() => {
     // Client-side cart fetch: the session/bearer headers live in the
@@ -84,12 +111,44 @@ export default function CartPage() {
             {items.map((it) => (
               <ListItem
                 key={it.sku}
-                secondaryAction={
-                  <Typography variant="body2" color="text.secondary">
-                    × {it.quantity}
-                  </Typography>
-                }
                 divider
+                secondaryAction={
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <IconButton
+                      size="small"
+                      aria-label={`Убрать одну единицу ${it.sku}`}
+                      onClick={async () => {
+                        await mutateQty(it.sku, it.quantity - 1);
+                        reload();
+                      }}
+                    >
+                      <RemoveIcon fontSize="small" />
+                    </IconButton>
+                    <Typography variant="body2" sx={{ minWidth: 24, textAlign: "center" }}>
+                      {it.quantity}
+                    </Typography>
+                    <IconButton
+                      size="small"
+                      aria-label={`Добавить одну единицу ${it.sku}`}
+                      onClick={async () => {
+                        await mutateQty(it.sku, it.quantity + 1);
+                        reload();
+                      }}
+                    >
+                      <AddIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      aria-label={`Удалить ${it.sku}`}
+                      onClick={async () => {
+                        await removeLine(it.sku);
+                        reload();
+                      }}
+                    >
+                      <DeleteIcon fontSize="small" color="error" />
+                    </IconButton>
+                  </Box>
+                }
               >
                 <ListItemText primary={it.sku} slotProps={{ primary: { sx: { fontWeight: 500 } } }} />
               </ListItem>

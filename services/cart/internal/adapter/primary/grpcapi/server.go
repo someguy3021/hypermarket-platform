@@ -33,6 +33,15 @@ func (s *Server) AddItem(ctx context.Context, req *cartv1.AddItemRequest) (*cart
 	return &cartv1.AddItemResponse{}, nil
 }
 
+// SetItemQuantity sets an exact line quantity (0 = remove the line).
+func (s *Server) SetItemQuantity(ctx context.Context, req *cartv1.SetItemQuantityRequest) (*cartv1.SetItemQuantityResponse, error) {
+	owner := resolveCartOwner(req.GetSessionId(), req.GetUserId())
+	if _, err := s.svc.SetQuantity(ctx, owner, req.GetSku(), req.GetQuantity()); err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &cartv1.SetItemQuantityResponse{}, nil
+}
+
 func (s *Server) GetCart(ctx context.Context, req *cartv1.GetCartRequest) (*cartv1.GetCartResponse, error) {
 	c, err := s.svc.Get(ctx, resolveCartOwner(req.GetSessionId(), req.GetUserId()))
 	if err != nil {

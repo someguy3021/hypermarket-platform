@@ -166,3 +166,15 @@ func (c *Client) FrequentlyTogether(ctx context.Context, sku string, limit int) 
 	}
 	return out, nil
 }
+
+// Cancel cancels a pending/reserved order (compensation release).
+func (c *Client) Cancel(ctx context.Context, id string) (view.Order, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.CancelOrder(ctx, &checkoutv1.CancelOrderRequest{Id: id})
+	if err != nil {
+		return view.Order{}, translate(err)
+	}
+	return toView(resp.GetOrder()), nil
+}

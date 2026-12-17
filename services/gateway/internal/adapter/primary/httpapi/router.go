@@ -93,6 +93,8 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/products/{id}", h.get)
 		r.Get("/api/v1/products/{id}/similar", h.similar)
 		r.Get("/api/v1/products/{sku}/ordered-with", h.orderedWith)
+		// Phase C: cancel a pending/reserved order (compensation release).
+		r.Post("/api/v1/orders/{id}/cancel", h.cancelOrder)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)
@@ -112,6 +114,8 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Post("/api/v1/cart/items", h.addToCart)
 		r.Get("/api/v1/cart", h.getCart)
 		r.Delete("/api/v1/cart/items", h.removeCartItem)
+		// Phase C: exact quantity control for a cart line.
+		r.Patch("/api/v1/cart/items", h.setCartQuantity)
 		r.Delete("/api/v1/cart", h.clearCart)
 		// Sign-in flow: move the guest cart into the user's cart.
 		r.Post("/api/v1/cart/merge", h.mergeCart)

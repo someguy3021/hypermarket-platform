@@ -70,6 +70,10 @@ func (f *fakeCheckoutPort) FrequentlyTogether(_ context.Context, _ string, _ int
 	return nil, nil
 }
 
+func (f *fakeCheckoutPort) Cancel(_ context.Context, _ string) (view.Order, error) {
+	return view.Order{}, nil
+}
+
 func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
 	return f.order, f.err
 }
@@ -89,6 +93,10 @@ func (f *fakeCartPort) Get(_ context.Context, _, _ string) (view.Cart, error) {
 
 func (f *fakeCartPort) RemoveItem(_ context.Context, _, _, _ string) (view.Cart, error) {
 	return f.cart, f.err
+}
+
+func (f *fakeCartPort) SetQuantity(_ context.Context, _, _, _ string, _ int32) (view.Cart, error) {
+	return view.Cart{}, nil
 }
 
 func (f *fakeCartPort) Clear(_ context.Context, _, _ string) error { return f.err }

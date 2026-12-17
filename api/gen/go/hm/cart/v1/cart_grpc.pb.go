@@ -27,11 +27,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CartService_AddItem_FullMethodName    = "/hm.cart.v1.CartService/AddItem"
-	CartService_GetCart_FullMethodName    = "/hm.cart.v1.CartService/GetCart"
-	CartService_RemoveItem_FullMethodName = "/hm.cart.v1.CartService/RemoveItem"
-	CartService_ClearCart_FullMethodName  = "/hm.cart.v1.CartService/ClearCart"
-	CartService_MergeCart_FullMethodName  = "/hm.cart.v1.CartService/MergeCart"
+	CartService_AddItem_FullMethodName         = "/hm.cart.v1.CartService/AddItem"
+	CartService_GetCart_FullMethodName         = "/hm.cart.v1.CartService/GetCart"
+	CartService_SetItemQuantity_FullMethodName = "/hm.cart.v1.CartService/SetItemQuantity"
+	CartService_RemoveItem_FullMethodName      = "/hm.cart.v1.CartService/RemoveItem"
+	CartService_ClearCart_FullMethodName       = "/hm.cart.v1.CartService/ClearCart"
+	CartService_MergeCart_FullMethodName       = "/hm.cart.v1.CartService/MergeCart"
 )
 
 // CartServiceClient is the client API for CartService service.
@@ -40,6 +41,7 @@ const (
 type CartServiceClient interface {
 	AddItem(ctx context.Context, in *AddItemRequest, opts ...grpc.CallOption) (*AddItemResponse, error)
 	GetCart(ctx context.Context, in *GetCartRequest, opts ...grpc.CallOption) (*GetCartResponse, error)
+	SetItemQuantity(ctx context.Context, in *SetItemQuantityRequest, opts ...grpc.CallOption) (*SetItemQuantityResponse, error)
 	RemoveItem(ctx context.Context, in *RemoveItemRequest, opts ...grpc.CallOption) (*RemoveItemResponse, error)
 	ClearCart(ctx context.Context, in *ClearCartRequest, opts ...grpc.CallOption) (*ClearCartResponse, error)
 	MergeCart(ctx context.Context, in *MergeCartRequest, opts ...grpc.CallOption) (*MergeCartResponse, error)
@@ -67,6 +69,16 @@ func (c *cartServiceClient) GetCart(ctx context.Context, in *GetCartRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetCartResponse)
 	err := c.cc.Invoke(ctx, CartService_GetCart_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *cartServiceClient) SetItemQuantity(ctx context.Context, in *SetItemQuantityRequest, opts ...grpc.CallOption) (*SetItemQuantityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetItemQuantityResponse)
+	err := c.cc.Invoke(ctx, CartService_SetItemQuantity_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -109,6 +121,7 @@ func (c *cartServiceClient) MergeCart(ctx context.Context, in *MergeCartRequest,
 type CartServiceServer interface {
 	AddItem(context.Context, *AddItemRequest) (*AddItemResponse, error)
 	GetCart(context.Context, *GetCartRequest) (*GetCartResponse, error)
+	SetItemQuantity(context.Context, *SetItemQuantityRequest) (*SetItemQuantityResponse, error)
 	RemoveItem(context.Context, *RemoveItemRequest) (*RemoveItemResponse, error)
 	ClearCart(context.Context, *ClearCartRequest) (*ClearCartResponse, error)
 	MergeCart(context.Context, *MergeCartRequest) (*MergeCartResponse, error)
@@ -127,6 +140,9 @@ func (UnimplementedCartServiceServer) AddItem(context.Context, *AddItemRequest) 
 }
 func (UnimplementedCartServiceServer) GetCart(context.Context, *GetCartRequest) (*GetCartResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCart not implemented")
+}
+func (UnimplementedCartServiceServer) SetItemQuantity(context.Context, *SetItemQuantityRequest) (*SetItemQuantityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetItemQuantity not implemented")
 }
 func (UnimplementedCartServiceServer) RemoveItem(context.Context, *RemoveItemRequest) (*RemoveItemResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveItem not implemented")
@@ -190,6 +206,24 @@ func _CartService_GetCart_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CartServiceServer).GetCart(ctx, req.(*GetCartRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CartService_SetItemQuantity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetItemQuantityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CartServiceServer).SetItemQuantity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CartService_SetItemQuantity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CartServiceServer).SetItemQuantity(ctx, req.(*SetItemQuantityRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -262,6 +296,10 @@ var CartService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCart",
 			Handler:    _CartService_GetCart_Handler,
+		},
+		{
+			MethodName: "SetItemQuantity",
+			Handler:    _CartService_SetItemQuantity_Handler,
 		},
 		{
 			MethodName: "RemoveItem",

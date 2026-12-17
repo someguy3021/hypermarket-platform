@@ -72,6 +72,31 @@ func (s *Service) Remove(ctx context.Context, sessionID, sku string) (cart.Cart,
 	return next, nil
 }
 
+// SetQuantity sets an exact line quantity (0 = remove the line).
+func (s *Service) SetQuantity(ctx context.Context, sessionID, sku string, quantity int32) (cart.Cart, error) {
+	ctx, done := obs.Span(ctx, "cart.SetQuantity")
+	defer done()
+
+	if err := validateSession(sessionID); err != nil {
+		return cart.Cart{}, err
+	}
+	if sku == "" {
+		return cart.Cart{}, fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	current, err := s.repo.Load(ctx, sessionID)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("load cart: %w", err)
+	}
+	next, err := current.SetQuantity(sku, quantity)
+	if err != nil {
+		return cart.Cart{}, fmt.Errorf("%w: %s", ErrInvalidQuery, err)
+	}
+	if err := s.repo.Save(ctx, next); err != nil {
+		return cart.Cart{}, fmt.Errorf("save cart: %w", err)
+	}
+	return next, nil
+}
+
 // Clear wipes the session's cart.
 func (s *Service) Clear(ctx context.Context, sessionID string) error {
 	ctx, done := obs.Span(ctx, "cart.Clear")

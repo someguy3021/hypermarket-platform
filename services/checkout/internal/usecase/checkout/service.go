@@ -369,6 +369,33 @@ func (s *Service) ListOrders(ctx context.Context, userID, cursor string, limit i
 	return s.orders.ListOrders(ctx, userID, cursor, limit)
 }
 
+// Cancel cancels a pending/reserved order: the compensation releases the
+// reservation and the order settles as cancelled. Paid orders must go
+// through refunds — cancelling them is invalid.
+func (s *Service) Cancel(ctx context.Context, id string) (order.Order, error) {
+	ctx, done := obs.Span(ctx, "checkout.Cancel")
+	defer done()
+
+	if id == "" {
+		return order.Order{}, fmt.Errorf("%w: id is required", ErrInvalidQuery)
+	}
+	o, err := s.orders.Get(ctx, id)
+	if err != nil {
+		return order.Order{}, err
+	}
+	if o.Status != order.StatusPending && o.Status != order.StatusReserved {
+		return order.Order{}, fmt.Errorf("%w: order in status %q cannot be cancelled", order.ErrTransition, o.Status)
+	}
+	// Idempotent compensation: release is safe to repeat.
+	if _, err := s.inventory.Release(ctx, o.ID); err != nil {
+		return order.Order{}, fmt.Errorf("release reservation: %w", err)
+	}
+	if err := o.ToCancelled("", nil); err != nil {
+		return order.Order{}, err
+	}
+	return s.finishTerminal(ctx, o, EventOrderCancelled)
+}
+
 // FrequentlyTogether returns the SKUs most often co-ordered with the anchor
 // (the storefront "often ordered with" block).
 func (s *Service) FrequentlyTogether(ctx context.Context, sku string, limit int) ([]SkuCount, error) {

@@ -78,6 +78,30 @@ func (c Cart) MergeFrom(src Cart) Cart {
 }
 
 // RemoveItem returns the cart without the given SKU (no-op if absent).
+// SetQuantity sets an exact line quantity; 0 removes the line. Keeps
+// clamping semantics consistent with AddItem.
+func (c Cart) SetQuantity(sku string, quantity int32) (Cart, error) {
+	if sku == "" {
+		return Cart{}, ErrInvalid
+	}
+	if quantity == 0 {
+		return c.RemoveItem(sku), nil
+	}
+	items := make([]CartItem, 0, len(c.Items)+1)
+	for _, it := range c.Items {
+		if it.SKU == sku {
+			items = append(items, CartItem{SKU: sku, Quantity: quantity})
+			continue
+		}
+		items = append(items, it)
+	}
+	if len(items) == len(c.Items) {
+		// The line did not exist: treat as an add.
+		items = append(items, CartItem{SKU: sku, Quantity: quantity})
+	}
+	return Cart{Items: items}, nil
+}
+
 func (c Cart) RemoveItem(sku string) Cart {
 	items := make([]Item, 0, len(c.Items))
 	for _, it := range c.Items {

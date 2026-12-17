@@ -16,6 +16,7 @@ import StepLabel from "@mui/material/StepLabel";
 import Stepper from "@mui/material/Stepper";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
+import { OrderActions } from "@/app/orders/[id]/OrderActions";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -215,6 +216,11 @@ export default async function OrderPage({
         ) : null}
       </Paper>
 
+      <OrderActions
+        id={order.id}
+        status={order.status}
+        items={order.items.map((it) => ({ sku: it.sku, quantity: it.quantity }))}
+      />
       <Button component={NextLink} href="/" color="inherit" sx={{ alignSelf: "flex-start" }}>
         ← Продолжить покупки
       </Button>

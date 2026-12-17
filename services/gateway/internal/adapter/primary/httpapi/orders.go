@@ -183,3 +183,19 @@ func (h *handlers) myOrders(w http.ResponseWriter, r *http.Request) {
 		"next_cursor": page.NextCursor,
 	})
 }
+
+// cancelOrder implements POST /api/v1/orders/{id}/cancel.
+func (h *handlers) cancelOrder(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	o, err := h.checkout.Cancel(r.Context(), id)
+	switch {
+	case errors.Is(err, view.ErrOrderNotFound):
+		writeJSON(w, http.StatusNotFound, errorResponse{Error: "order not found"})
+	case errors.Is(err, viewcheckout.ErrInvalidQuery):
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+	case err != nil:
+		writeJSON(w, http.StatusConflict, errorResponse{Error: err.Error()})
+	default:
+		writeJSON(w, http.StatusOK, toOrderDTO(o))
+	}
+}

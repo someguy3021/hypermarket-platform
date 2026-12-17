@@ -132,10 +132,23 @@ message FrequentlyTogetherResponse {
   repeated SkuCount items = 1;
 }
 
+// CancelOrderRequest cancels a pending/reserved order: the compensation
+// releases the reservation. Paid orders must go through refunds instead.
+message CancelOrderRequest {
+  string id = 1;
+}
+
+message CancelOrderResponse {
+  Order order = 1;
+}
+
 service CheckoutService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  // CancelOrder runs the compensation branch (release reservation) and
+  // settles the order as cancelled.
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
   // FrequentlyTogether powers the "often ordered with" block: co-occurrence
   // of SKUs across past orders.
   rpc FrequentlyTogether(FrequentlyTogetherRequest) returns (FrequentlyTogetherResponse);
