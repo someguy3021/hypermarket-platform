@@ -4,6 +4,7 @@ import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { ProductCard } from "@/widgets/product-card";
 import { RecentlyViewed } from "@/widgets/recently-viewed";
+import { PromoCarousel } from "@/widgets/promo-carousel";
 import { DegradedBanner } from "@/shared/ui";
 import { fetchProducts } from "@/entities/product";
 
@@ -33,6 +34,7 @@ export default async function CatalogPage({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+      <PromoCarousel />
       {data.degraded ? (
         <DegradedBanner>
           Каталог сейчас недоступен — показываем пустую витрину вместо ошибки.

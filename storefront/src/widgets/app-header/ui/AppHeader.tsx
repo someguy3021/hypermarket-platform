@@ -3,6 +3,7 @@
 // Sticky application bar: brand, search, theme toggle and account links.
 // On phones it collapses to a burger drawer + a full-width search row
 // (the bottom tab bar takes over the main navigation).
+import FavoriteIcon from "@mui/icons-material/Favorite";
 import MenuIcon from "@mui/icons-material/Menu";
 import PersonIcon from "@mui/icons-material/Person";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
@@ -222,10 +223,17 @@ export function AppHeader() {
           })}
           <IconButton
             component={NextLink}
+            href="/favorites"
+            color="inherit"
+            aria-label="Избранное"
+          >
+            <FavoriteIcon />
+          </IconButton>
+          <IconButton
+            component={NextLink}
             href="/login"
             color="inherit"
             aria-label="Профиль"
-            sx={{ display: { md: "none" } }}
           >
             <PersonIcon />
           </IconButton>

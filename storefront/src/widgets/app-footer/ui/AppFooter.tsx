@@ -17,6 +17,15 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
     ],
   },
   {
+    title: "Акции",
+    links: [
+      { label: "Скидки дня", href: "/sale" },
+      { label: "Premium", href: "/premium" },
+      { label: "Избранное", href: "/favorites" },
+      { label: "Сравнение", href: "/compare" },
+    ],
+  },
+  {
     title: "Аккаунт",
     links: [
       { label: "Войти", href: "/login" },

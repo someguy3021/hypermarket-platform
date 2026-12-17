@@ -145,6 +145,18 @@ export default async function ProductPage({
             <AddToCartButton sku={product.sku} />
           </Box>
 
+          {/* Phase F lite: single-merchant storefront. A merchant entity
+              with per-seller ratings arrives with the multi-merchant stage. */}
+          <Paper variant="outlined" sx={{ borderRadius: 3, p: 1.5, mt: 1 }}>
+            <Typography variant="body2">
+              Продавец: <Box component="strong">Hypermarket</Box> — официальный
+              магазин проекта
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Возврат 14 дней · Гарантия качества · Работает с 2025 года
+            </Typography>
+          </Paper>
+
           {product.description ? (
             <Typography variant="body2" color="text.secondary" sx={{ pt: 1, lineHeight: 1.7 }}>
               {product.description}
