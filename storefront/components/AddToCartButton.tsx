@@ -1,5 +1,6 @@
 "use client";
 
+import Button from "@mui/material/Button";
 import { useState } from "react";
 
 import { getSessionId } from "@/lib/session";
@@ -36,18 +37,18 @@ export function AddToCartButton({ sku }: { sku: string }) {
   }
 
   return (
-    <button
+    <Button
       onClick={add}
-      disabled={state === "busy"}
-      className="mt-2 w-full rounded-lg bg-[#005bff] py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+      variant="contained"
+      fullWidth
+      loading={state === "busy"}
+      sx={{ mt: 1 }}
     >
-      {state === "busy"
-        ? "Добавляем…"
-        : state === "done"
-          ? "В корзине ✓"
-          : state === "error"
-            ? "Ошибка, попробуйте ещё"
-            : "В корзину"}
-    </button>
+      {state === "done"
+        ? "В корзине ✓"
+        : state === "error"
+          ? "Ошибка, попробуйте ещё"
+          : "В корзину"}
+    </Button>
   );
 }

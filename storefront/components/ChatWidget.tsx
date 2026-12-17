@@ -8,6 +8,14 @@
  * brain power a turn may spend: «быстро» = поиск без модели, «умно» = LLM-тир.
  */
 
+import Box from "@mui/material/Box";
+import Fab from "@mui/material/Fab";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Select from "@mui/material/Select";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import Typography from "@mui/material/Typography";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/api";
 import { formatPrice } from "@/lib/money";
@@ -160,102 +168,168 @@ export function ChatWidget() {
   return (
     <>
       {/* Floating launcher */}
-      <button
-        type="button"
+      <Fab
+        color="primary"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "Закрыть чат с ассистентом" : "Открыть чат с ассистентом"}
-        className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#005bff] text-2xl text-white shadow-lg transition hover:scale-105 hover:shadow-xl"
+        sx={{ position: "fixed", bottom: 20, right: 20, zIndex: 50 }}
       >
-        {open ? "✕" : "💬"}
-      </button>
+        <Box component="span" sx={{ fontSize: 22 }}>
+          {open ? "✕" : "💬"}
+        </Box>
+      </Fab>
 
       {open ? (
-        <section
+        <Paper
+          component="section"
           aria-label="Чат с ассистентом"
-          className="fixed bottom-24 right-5 z-50 flex h-[560px] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200"
+          elevation={8}
+          sx={{
+            position: "fixed",
+            bottom: 96,
+            right: 20,
+            zIndex: 50,
+            height: 560,
+            width: { xs: "calc(100vw - 2.5rem)", sm: 400 },
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            borderRadius: 4,
+          }}
         >
-          <header className="flex items-center gap-2 bg-[#005bff] px-4 py-3 text-white">
-            <div className="flex-1">
-              <p className="text-sm font-bold">Ассистент Hypermarket</p>
-              <p className="text-xs text-white/70">Подберёт товар и ответит на вопросы</p>
-            </div>
-            <select
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, bgcolor: "primary.main", px: 2, py: 1.5, color: "primary.contrastText" }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                Ассистент Hypermarket
+              </Typography>
+              <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.7)" }}>
+                Подберёт товар и ответит на вопросы
+              </Typography>
+            </Box>
+            <Select
               aria-label="Режим ассистента"
               value={tier}
               onChange={(e) => setTier(e.target.value as TierChoice)}
-              className="rounded-lg bg-white/15 px-2 py-1 text-xs outline-none"
+              size="small"
+              variant="outlined"
+              sx={{
+                fontSize: 12,
+                bgcolor: "rgba(255,255,255,0.15)",
+                borderRadius: 2,
+                "& .MuiOutlinedInput-notchedOutline": { border: "none" },
+                "& .MuiSelect-select": { py: 0.5, px: 1, color: "inherit" },
+              }}
             >
               {(Object.keys(TIER_LABELS) as TierChoice[]).map((t) => (
-                <option key={t} value={t} className="text-slate-800">
+                <MenuItem key={t} value={t} sx={{ fontSize: 12 }}>
                   {TIER_LABELS[t]}
-                </option>
+                </MenuItem>
               ))}
-            </select>
-          </header>
+            </Select>
+          </Box>
 
-          <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-3">
+          <Box
+            ref={scrollRef}
+            sx={{ flex: 1, overflowY: "auto", bgcolor: "background.default", p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}
+          >
             {messages.length === 0 ? (
-              <div className="space-y-1 rounded-xl bg-white p-3 text-sm text-slate-500 ring-1 ring-slate-100">
-                <p className="font-medium text-slate-700">Здравствуйте! 👋</p>
-                <p>Спросите, например: «какие есть в продаже коврики для ванны» или «подбери мне части для ПК».</p>
-              </div>
+              <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}>
+                <Typography variant="body2" sx={{ fontWeight: 500, mb: 0.5 }}>
+                  Здравствуйте! 👋
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Спросите, например: «какие есть в продаже коврики для ванны» или «подбери мне части для ПК».
+                </Typography>
+              </Paper>
             ) : (
               messages.map((m, i) => {
                 if (m.role === "user") {
                   return (
-                    <div key={i} className="flex justify-end">
-                      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-[#005bff] px-3 py-2 text-sm text-white">
+                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end" }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          maxWidth: "85%",
+                          whiteSpace: "pre-wrap",
+                          px: 1.5,
+                          py: 1,
+                          borderRadius: 4,
+                          borderBottomRightRadius: 1,
+                          bgcolor: "primary.main",
+                          color: "primary.contrastText",
+                        }}
+                      >
                         {m.text}
-                      </p>
-                    </div>
+                      </Typography>
+                    </Box>
                   );
                 }
                 if (m.role === "tool") {
                   return (
-                    <p key={i} className="text-center text-[11px] text-slate-400">
+                    <Typography key={i} variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
                       🔧 {m.tool}: {m.summary}
-                    </p>
+                    </Typography>
                   );
                 }
                 if (m.role === "cards") {
                   return (
-                    <div key={i} className="grid grid-cols-2 gap-2">
+                    <Box key={i} sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
                       {m.cards.slice(0, 6).map((p) => (
-                        <div key={p.id} className="rounded-xl bg-white p-2 ring-1 ring-slate-100">
-                          <p className="line-clamp-2 text-xs font-medium text-slate-800">{p.title}</p>
-                          <p className="mt-1 text-sm font-bold text-slate-900">{formatPrice(p.price)}</p>
-                          <p className="text-[10px] text-slate-400">{p.brand}</p>
-                        </div>
+                        <Paper key={p.id} variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
+                          <Typography variant="caption" sx={{ fontWeight: 500, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                            {p.title}
+                          </Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, mt: 0.5 }}>
+                            {formatPrice(p.price)}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {p.brand}
+                          </Typography>
+                        </Paper>
                       ))}
-                    </div>
+                    </Box>
                   );
                 }
                 return (
-                  <div key={i} className="flex justify-start">
-                    <p
-                      className={`max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-bl-sm px-3 py-2 text-sm ring-1 ${
-                        m.degraded
-                          ? "bg-amber-50 text-amber-900 ring-amber-200"
-                          : "bg-white text-slate-800 ring-slate-100"
-                      }`}
+                  <Box key={i} sx={{ display: "flex", justifyContent: "flex-start" }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        maxWidth: "85%",
+                        whiteSpace: "pre-wrap",
+                        px: 1.5,
+                        py: 1,
+                        borderRadius: 4,
+                        borderBottomLeftRadius: 1,
+                        bgcolor: m.degraded ? "warning.light" : "background.paper",
+                        color: m.degraded ? "warning.dark" : "text.primary",
+                        border: "1px solid",
+                        borderColor: m.degraded ? "warning.light" : "divider",
+                      }}
                     >
                       {m.text}
-                    </p>
-                  </div>
+                    </Typography>
+                  </Box>
                 );
               })
             )}
             {busy ? (
-              <p className="animate-pulse text-center text-xs text-slate-400">Ассистент печатает…</p>
+              <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
+                Ассистент печатает…
+              </Typography>
             ) : null}
-          </div>
+          </Box>
 
           {error ? (
-            <p className="bg-[#f91155]/10 px-3 py-2 text-xs text-[#f91155]">{error}</p>
+            <Typography variant="caption" sx={{ px: 1.5, py: 1, bgcolor: "error.main", color: "common.white", opacity: 0.9, display: "block" }}>
+              {error}
+            </Typography>
           ) : null}
 
-          <div className="flex gap-2 border-t border-slate-100 p-3">
-            <input
+          <Box sx={{ display: "flex", gap: 1, p: 1.5, borderTop: "1px solid", borderColor: "divider" }}>
+            <TextField
+              fullWidth
+              size="small"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -265,18 +339,17 @@ export function ChatWidget() {
                 }
               }}
               placeholder="Спросите что-нибудь…"
-              className="flex-1 rounded-xl bg-slate-100 px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-[#005bff]/40"
             />
-            <button
-              type="button"
+            <IconButton
               onClick={() => void send()}
               disabled={busy || !input.trim()}
-              className="rounded-xl bg-[#005bff] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#0049cc] disabled:opacity-40"
+              aria-label="Отправить"
+              color="primary"
             >
               ➤
-            </button>
-          </div>
-        </section>
+            </IconButton>
+          </Box>
+        </Paper>
       ) : null}
     </>
   );

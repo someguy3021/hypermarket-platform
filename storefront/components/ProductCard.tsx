@@ -1,4 +1,7 @@
 import Link from "next/link";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import Chip from "@mui/material/Chip";
 import type { Product } from "@/lib/api";
 import { formatPrice, hueFromString } from "@/lib/money";
 
@@ -13,7 +16,21 @@ import { AddToCartButton } from "@/components/AddToCartButton";
 export function ProductCard({ product }: { product: Product }) {
   const hue = hueFromString(product.sku);
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-100 transition hover:shadow-md">
+    <Card
+      component="article"
+      variant="outlined"
+      sx={[
+        {
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          borderColor: "divider",
+        },
+        {
+          "&:hover": { boxShadow: 4, borderColor: "primary.main" },
+        },
+      ]}
+    >
       <div
         className="relative aspect-square"
         style={{
@@ -36,13 +53,31 @@ export function ProductCard({ product }: { product: Product }) {
             {product.brand.slice(0, 2).toUpperCase()}
           </span>
         )}
-        <span className="absolute bottom-2 left-2 rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-          {product.category}
-        </span>
+        <Chip
+          size="small"
+          label={product.category}
+          sx={{
+            position: "absolute",
+            bottom: 8,
+            left: 8,
+            bgcolor: "rgba(255,255,255,0.85)",
+            height: 20,
+            "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 500 },
+          }}
+        />
         {product.discount_percent ? (
-          <span className="absolute right-2 top-2 rounded bg-[#f91155] px-1.5 py-0.5 text-[10px] font-bold text-white">
-            −{product.discount_percent}%
-          </span>
+          <Chip
+            size="small"
+            color="error"
+            label={`−${product.discount_percent}%`}
+            sx={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              height: 20,
+              "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 700 },
+            }}
+          />
         ) : null}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
@@ -74,14 +109,16 @@ export function ProductCard({ product }: { product: Product }) {
         </p>
         <div className="flex items-center gap-2">
           <AddToCartButton sku={product.sku} />
-          <Link
+          <Button
+            variant="outlined"
+            size="small"
             href={`/product/${product.id}`}
-            className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:border-[#005bff] hover:text-[#005bff]"
+            sx={{ flexShrink: 0, color: "text.secondary", borderColor: "divider" }}
           >
             Подробнее
-          </Link>
+          </Button>
         </div>
       </div>
-    </article>
+    </Card>
   );
 }

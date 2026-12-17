@@ -3,6 +3,10 @@
 // Review form on the product card page. Author is optional (guest reviews
 // render as «Гость») — identity-bound authors arrive with the auth stage.
 
+import Button from "@mui/material/Button";
+import Paper from "@mui/material/Paper";
+import Rating from "@mui/material/Rating";
+import TextField from "@mui/material/TextField";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -39,46 +43,42 @@ export function ReviewForm({ sku }: { sku: string }) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+    <Paper variant="outlined" sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2 }}>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <TextField
+          size="small"
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
           placeholder="Ваше имя (необязательно)"
-          className="w-48 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#005bff]"
+          sx={{ width: 200 }}
         />
-        <select
+        <Rating
+          name="review-rating"
           value={rating}
-          onChange={(e) => setRating(Number(e.target.value))}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#005bff]"
-        >
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {"★".repeat(n)} {n}
-            </option>
-          ))}
-        </select>
+          onChange={(_, value) => setRating(value ?? 5)}
+        />
       </div>
-      <textarea
+      <TextField
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Поделитесь впечатлениями о товаре…"
         rows={3}
-        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#005bff]"
+        multiline
       />
-      <button
-        onClick={submit}
-        disabled={state === "busy" || text.trim() === ""}
-        className="rounded-lg bg-[#005bff] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-      >
-        {state === "busy"
-          ? "Отправляем…"
-          : state === "done"
+      <div>
+        <Button
+          onClick={submit}
+          variant="contained"
+          loading={state === "busy"}
+          disabled={text.trim() === ""}
+        >
+          {state === "done"
             ? "Спасибо! Отзыв опубликован ✓"
             : state === "error"
               ? "Ошибка, попробуйте ещё"
               : "Оставить отзыв"}
-      </button>
-    </div>
+        </Button>
+      </div>
+    </Paper>
   );
 }
