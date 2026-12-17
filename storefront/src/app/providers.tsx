@@ -1,0 +1,21 @@
+"use client";
+
+// Client boundary that hosts the MUI runtime for the App Router: the Emotion
+// cache is hydrated on the server (no FOUC) and the theme is shared by every
+// component in the tree.
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
+
+import { theme } from "@/app/theme";
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <AppRouterCacheProvider options={{ key: "mui" }}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        {children}
+      </ThemeProvider>
+    </AppRouterCacheProvider>
+  );
+}
