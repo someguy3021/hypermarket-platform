@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "oxlint --config .oxlintrc.json ."
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
@@ -24,6 +25,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "oxlint": "^1.98.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

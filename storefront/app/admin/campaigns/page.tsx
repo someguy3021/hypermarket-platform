@@ -33,7 +33,24 @@ export default function CampaignsPage() {
   }
 
   useEffect(() => {
-    load().catch(() => setError("Кампании недоступны"));
+    // Admin data is client-side (bearer token lives in the browser).
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${GATEWAY}/api/v1/admin/campaigns`, { headers: headers() });
+        if (res.status === 403 || res.status === 401) {
+          if (!cancelled) setError("Нужен вход администратора (/login).");
+          return;
+        }
+        const data = (await res.json()).campaigns ?? [];
+        if (!cancelled) setCampaigns(data);
+      } catch {
+        if (!cancelled) setError("Кампании недоступны");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function create() {

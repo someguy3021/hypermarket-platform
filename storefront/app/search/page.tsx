@@ -7,7 +7,6 @@ import type { Metadata } from "next";
 import { fetchSearch, fetchCategories, SearchParams, Category } from "@/lib/search";
 import { ProductCard } from "@/components/ProductCard";
 import { DegradedBanner } from "@/components/DegradedBanner";
-import { SearchBox } from "@/components/SearchBox";
 
 type SearchQuery = {
   q?: string;

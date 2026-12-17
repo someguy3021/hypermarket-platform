@@ -44,16 +44,56 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("hm_access");
-    setHasToken(Boolean(token));
-    if (!token) {
-      return;
-    }
-    void load("", token);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Order history is client-side (the bearer token lives in the browser),
+    // so the RSC page cannot preload it.
+    let cancelled = false;
+    (async () => {
+      const token = localStorage.getItem("hm_access");
+      if (!cancelled) {
+        setHasToken(Boolean(token));
+      }
+      if (!token) {
+        return;
+      }
+      try {
+        const url = new URL(`${BROWSER_GATEWAY_URL}/api/v1/orders`);
+        url.searchParams.set("limit", "20");
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          // Stale token: the session is effectively signed out.
+          localStorage.removeItem("hm_access");
+          if (!cancelled) {
+            setHasToken(false);
+          }
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`gateway ${res.status}`);
+        }
+        const data = (await res.json()) as { orders: OrderRow[]; next_cursor?: string };
+        if (!cancelled) {
+          setOrders(data.orders);
+          setCursor(data.next_cursor ?? "");
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "orders unavailable");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  async function load(next: string, token: string) {
+  async function load(next: string) {
+    const token = localStorage.getItem("hm_access") ?? "";
     setLoading(true);
     setError("");
     try {
@@ -65,19 +105,11 @@ export default function OrdersPage() {
       const res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.status === 401) {
-        // Stale token: the session is effectively signed out.
-        localStorage.removeItem("hm_access");
-        setHasToken(false);
-        return;
-      }
       if (!res.ok) {
         throw new Error(`gateway ${res.status}`);
       }
       const data = (await res.json()) as { orders: OrderRow[]; next_cursor?: string };
-      setOrders((prev) =>
-        next ? [...(prev ?? []), ...data.orders] : data.orders,
-      );
+      setOrders((prev) => [...(prev ?? []), ...data.orders]);
       setCursor(data.next_cursor ?? "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "orders unavailable");
@@ -152,8 +184,7 @@ export default function OrdersPage() {
           {cursor ? (
             <button
               onClick={() => {
-                const token = localStorage.getItem("hm_access") ?? "";
-                void load(cursor, token);
+                void load(cursor);
               }}
               disabled={loading}
               className="w-full rounded-lg bg-white py-2.5 text-sm font-medium shadow-sm ring-1 ring-slate-200 hover:shadow-md disabled:opacity-50"

@@ -36,10 +36,10 @@ type ChatEvent = {
 };
 
 type ChatMessage =
-  | { role: "user"; text: string }
-  | { role: "assistant"; text: string; degraded?: boolean }
-  | { role: "tool"; tool: string; summary: string }
-  | { role: "cards"; cards: Product[] };
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; text: string; degraded?: boolean }
+  | { id: string; role: "tool"; tool: string; summary: string }
+  | { id: string; role: "cards"; cards: Product[] };
 
 type TierChoice = "auto" | "fast" | "standard";
 
@@ -49,11 +49,15 @@ const TIER_LABELS: Record<TierChoice, string> = {
   standard: "Умно",
 };
 
-function newSessionId(): string {
+function randomId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
   }
-  return `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function newSessionId(): string {
+  return randomId();
 }
 
 export function ChatWidget() {
@@ -68,6 +72,8 @@ export function ChatWidget() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    // Scrolling on busy too: the «печатает…» bubble changes the viewport.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [messages, busy]);
 
   async function send() {
@@ -78,7 +84,7 @@ export function ChatWidget() {
     setInput("");
     setError(null);
     setBusy(true);
-    setMessages((m) => [...m, { role: "user", text }]);
+    setMessages((m) => [...m, { id: randomId(), role: "user", text }]);
 
     try {
       const res = await fetch("/api/v1/assistant/chat", {
@@ -110,19 +116,19 @@ export function ChatWidget() {
                 { ...last, text: last.text + (ev.text ?? "") },
               ];
             }
-            return [...m, { role: "assistant", text: ev.text ?? "" }];
+            return [...m, { id: randomId(), role: "assistant", text: ev.text ?? "" }];
           });
         } else if (ev.kind === "tool_started" || ev.kind === "tool_finished") {
           setMessages((m) => [
             ...m,
-            { role: "tool", tool: ev.tool ?? "", summary: ev.tool_summary ?? "" },
+            { id: randomId(), role: "tool", tool: ev.tool ?? "", summary: ev.tool_summary ?? "" },
           ]);
         } else if (ev.kind === "cards" && ev.cards?.length) {
-          setMessages((m) => [...m, { role: "cards", cards: ev.cards ?? [] }]);
+          setMessages((m) => [...m, { id: randomId(), role: "cards", cards: ev.cards ?? [] }]);
         } else if (ev.kind === "tier" && ev.degraded) {
           setMessages((m) => [
             ...m,
-            { role: "assistant", text: "Модель временно недоступна — отвечаю поиском по каталогу.", degraded: true },
+            { id: randomId(), role: "assistant", text: "Модель временно недоступна — отвечаю поиском по каталогу.", degraded: true },
           ]);
         } else if (ev.kind === "error") {
           setError(ev.err_text || "Что-то пошло не так");
@@ -131,6 +137,8 @@ export function ChatWidget() {
 
       // Frames are separated by a blank line; each carries `event:` + `data:`.
       for (;;) {
+        // SSE streaming: one await per frame is the point of this loop.
+        // oxlint-disable-next-line no-await-in-loop
         const { done, value } = await reader.read();
         if (done) {
           break;
@@ -242,10 +250,10 @@ export function ChatWidget() {
                 </Typography>
               </Paper>
             ) : (
-              messages.map((m, i) => {
+              messages.map((m) => {
                 if (m.role === "user") {
                   return (
-                    <Box key={i} sx={{ display: "flex", justifyContent: "flex-end" }}>
+                    <Box key={m.id} sx={{ display: "flex", justifyContent: "flex-end" }}>
                       <Typography
                         variant="body2"
                         sx={{
@@ -266,14 +274,14 @@ export function ChatWidget() {
                 }
                 if (m.role === "tool") {
                   return (
-                    <Typography key={i} variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
+                    <Typography key={m.id} variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
                       🔧 {m.tool}: {m.summary}
                     </Typography>
                   );
                 }
                 if (m.role === "cards") {
                   return (
-                    <Box key={i} sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                    <Box key={m.id} sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
                       {m.cards.slice(0, 6).map((p) => (
                         <Paper key={p.id} variant="outlined" sx={{ p: 1, borderRadius: 3 }}>
                           <Typography variant="caption" sx={{ fontWeight: 500, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
@@ -291,7 +299,7 @@ export function ChatWidget() {
                   );
                 }
                 return (
-                  <Box key={i} sx={{ display: "flex", justifyContent: "flex-start" }}>
+                  <Box key={m.id} sx={{ display: "flex", justifyContent: "flex-start" }}>
                     <Typography
                       variant="body2"
                       sx={{

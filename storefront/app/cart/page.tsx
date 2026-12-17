@@ -11,44 +11,57 @@ const BROWSER_GATEWAY_URL =
 type CartItem = { sku: string; quantity: number };
 type Order = { id: string };
 
+// Session (and, for signed-in customers, bearer) headers for browser calls
+// into the gateway.
+function authHeaders(contentType?: string): Record<string, string> {
+  const headers: Record<string, string> = { "X-Session-Id": getSessionId() };
+  if (contentType) {
+    headers["Content-Type"] = contentType;
+  }
+  const token = localStorage.getItem("hm_access");
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export default function CartPage() {
   const router = useRouter();
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    const headers: Record<string, string> = { "X-Session-Id": getSessionId() };
-    const token = localStorage.getItem("hm_access");
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-    const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
-      headers,
-    });
-    const data = await res.json();
-    setItems(data.items ?? []);
-  }
-
   useEffect(() => {
-    load().catch(() => setError("Корзина недоступна"));
+    // Client-side cart fetch: the session/bearer headers live in the
+    // browser, so this cannot be an RSC fetch.
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
+          headers: authHeaders(),
+        });
+        const data = await res.json();
+        if (!cancelled) {
+          setItems(data.items ?? []);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Корзина недоступна");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function checkout() {
     setBusy(true);
     setError("");
     try {
-      const token = localStorage.getItem("hm_access");
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        "X-Session-Id": getSessionId(),
-      };
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
       const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/orders`, {
         method: "POST",
-        headers,
+        headers: authHeaders("application/json"),
         body: JSON.stringify({
           idempotency_key: getSessionId() + "-" + Date.now(),
           items: items,
@@ -61,12 +74,7 @@ export default function CartPage() {
       const order: Order = await res.json();
       await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
         method: "DELETE",
-        headers: {
-          "X-Session-Id": getSessionId(),
-          ...(localStorage.getItem("hm_access")
-            ? { Authorization: `Bearer ${localStorage.getItem("hm_access")}` }
-            : {}),
-        },
+        headers: authHeaders(),
       });
       setItems([]);
       // The order page renders the saga status; it polls nothing — refresh
