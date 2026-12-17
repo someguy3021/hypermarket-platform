@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import type { Product } from "@/entities/product";
 import { formatPrice, hueFromString } from "@/shared/lib/money";
+import { productHref } from "@/shared/lib/slug";
 
 function discountedMinor(price: Product["price"], percent: number): number {
   const base = price.minor_units;
@@ -104,7 +105,7 @@ export function ProductCard({ product }: { product: Product }) {
         </Typography>
         <Link
           component={NextLink}
-          href={`/product/${product.id}`}
+          href={productHref(product.id, product.title)}
           underline="hover"
           sx={{
             display: "-webkit-box",
@@ -144,7 +145,7 @@ export function ProductCard({ product }: { product: Product }) {
           <Button
             variant="outlined"
             size="small"
-            href={`/product/${product.id}`}
+            href={productHref(product.id, product.title)}
             sx={{ flexShrink: 0, color: "text.secondary", borderColor: "divider" }}
           >
             Подробнее

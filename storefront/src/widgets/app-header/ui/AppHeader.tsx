@@ -15,14 +15,17 @@ import Divider from "@mui/material/Divider";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
+import List from "@mui/material/List";
+import ListItemText from "@mui/material/ListItemText";
+import ListItemButton from "@mui/material/ListItemButton";
 import MenuList from "@mui/material/MenuList";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { SearchBox } from "@/features/search";
+import { SearchBox, type Category } from "@/features/search";
 import { ThemeToggle } from "@/shared/ui/theme-toggle/ThemeToggle";
 
 const NAV = [
@@ -30,12 +33,27 @@ const NAV = [
   { href: "/cart", label: "Корзина", icon: ShoppingBagIcon },
 ];
 
+const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
+
 export function AppHeader() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  // The drawer is the catalog entry point on phones: fetch the category
+  // tree once when it first opens.
+  useEffect(() => {
+    if (!drawerOpen || categories.length > 0) {
+      return;
+    }
+    fetch(`${GATEWAY}/api/v1/categories`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => setCategories(d.categories ?? []))
+      .catch(() => undefined);
+  }, [drawerOpen, categories.length]);
 
   const drawer = (
-    <Box sx={{ width: 260 }} role="presentation">
+    <Box sx={{ width: 280 }} role="presentation">
       <Box sx={{ px: 2, py: 2, display: "flex", alignItems: "center", gap: 1 }}>
         <StorefrontIcon color="primary" />
         <Typography variant="h6" sx={{ fontWeight: 900 }}>
@@ -65,6 +83,34 @@ export function AppHeader() {
           </NextLink>
         ))}
       </MenuList>
+      <Divider />
+      <Box sx={{ px: 2, py: 1 }}>
+        <Typography
+          variant="caption"
+          sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+        >
+          Категории
+        </Typography>
+        <List dense disablePadding>
+          {categories.map((cat) => (
+            <ListItemButton
+              key={cat.id}
+              component={NextLink}
+              href={`/search?category_id=${encodeURIComponent(cat.id)}`}
+              dense
+              sx={{ borderRadius: 2 }}
+              onClick={() => setDrawerOpen(false)}
+            >
+              <ListItemText slotProps={{ primary: { variant: "body2" } }} primary={cat.title} />
+            </ListItemButton>
+          ))}
+          {categories.length === 0 ? (
+            <ListItemButton dense disabled>
+              <ListItemText slotProps={{ primary: { variant: "body2" } }} primary="Загрузка…" />
+            </ListItemButton>
+          ) : null}
+        </List>
+      </Box>
     </Box>
   );
 

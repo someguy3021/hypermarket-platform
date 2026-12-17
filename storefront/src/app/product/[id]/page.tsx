@@ -14,9 +14,11 @@ import NextLink from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { fetchProduct, type Product } from "@/entities/product";
+import { fetchProductByParam, type Product } from "@/entities/product";
+import { ProductGallery } from "@/entities/product/ui/ProductGallery";
 import { fetchProductReviews, fetchProductRating } from "@/features/review";
 import { formatPrice } from "@/shared/lib/money";
+
 import { AddToCartButton } from "@/features/add-to-cart";
 import { ReviewForm } from "@/features/review";
 import { DegradedBanner } from "@/shared/ui";
@@ -34,7 +36,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const product = await fetchProduct(id).catch(() => null);
+  const product = await fetchProductByParam(id).catch(() => null);
   if (!product) {
     return { title: "Товар не найден — Hypermarket" };
   }
@@ -55,7 +57,7 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = await fetchProduct(id).catch(() => null);
+  const product = await fetchProductByParam(id).catch(() => null);
   if (product === undefined) {
     notFound();
   }
@@ -92,14 +94,9 @@ export default async function ProductPage({
       </Breadcrumbs>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3 }}>
-        <Paper sx={{ overflow: "hidden", borderRadius: 4 }} elevation={0} variant="outlined">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={product.image_url}
-            alt={product.title}
-            style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }}
-          />
-        </Paper>
+        {product.image_url ? (
+          <ProductGallery src={product.image_url} alt={product.title} />
+        ) : null}
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           <Typography variant="body2" color="text.secondary">
@@ -219,6 +216,36 @@ export default async function ProductPage({
         <Divider sx={{ my: 2.5 }} />
         <ReviewForm sku={product.sku} />
       </Paper>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: product.title,
+            description: product.description,
+            image: product.image_url,
+            brand: { "@type": "Brand", name: product.brand },
+            sku: product.sku,
+            ...(rating && rating.count > 0
+              ? {
+                  aggregateRating: {
+                    "@type": "AggregateRating",
+                    ratingValue: rating.average,
+                    reviewCount: rating.count,
+                  },
+                }
+              : {}),
+            offers: {
+              "@type": "Offer",
+              price: (discounted ?? product.price.minor_units) / 100,
+              priceCurrency: product.price.currency,
+              availability: "https://schema.org/InStock",
+            },
+          }),
+        }}
+      />
     </Box>
   );
 }

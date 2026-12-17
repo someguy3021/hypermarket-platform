@@ -48,6 +48,31 @@ function readFilters(query: SearchQuery): Record<string, string> {
   return filters;
 }
 
+const SORTS: { value: string; label: string }[] = [
+  { value: "", label: "По релевантности" },
+  { value: "price_asc", label: "Сначала дешевле" },
+  { value: "price_desc", label: "Сначала дороже" },
+  { value: "newest", label: "Новинки" },
+];
+
+function sortHref(query: SearchQuery, sort: string): string {
+  const params = new URLSearchParams();
+  if (query.q) {
+    params.set("q", query.q);
+  }
+  if (query.category_id) {
+    params.set("category_id", query.category_id);
+  }
+  if (sort) {
+    params.set("sort", sort);
+  }
+  for (const [key, value] of Object.entries(readFilters(query))) {
+    params.set(`filter.${key}`, value);
+  }
+  const qs = params.toString();
+  return qs ? `/search?${qs}` : "/search";
+}
+
 function facetHref(query: SearchQuery, key: string, rawValue: string): string {
   const params = new URLSearchParams();
   if (query.q) {
@@ -142,6 +167,23 @@ export default async function SearchPage({
         ) : (
           <DegradedBanner>Каталог сейчас недоступен — попробуйте обновить страницу позже.</DegradedBanner>
         )}
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+          {SORTS.map((s) => {
+            const active = (query.sort ?? "") === s.value;
+            return (
+              <Chip
+                key={s.value || "default"}
+                component={NextLink}
+                href={sortHref(query, s.value)}
+                label={s.label}
+                size="small"
+                color={active ? "primary" : "default"}
+                variant={active ? "filled" : "outlined"}
+                clickable
+              />
+            );
+          })}
+        </Box>
       </Paper>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "240px 1fr" }, gap: 3 }}>

@@ -1,6 +1,7 @@
 // Gateway REST client (server-side fetch in RSC).
 
 import type { Money } from "@/shared/lib/money";
+import { productIdFromParam } from "@/shared/lib/slug";
 
 const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8080";
 
@@ -41,6 +42,14 @@ export async function fetchProducts(cursor?: string): Promise<ListResponse> {
 // fetchProduct loads one product card; null when the gateway is unreachable
 // (callers render their degraded fallback) and undefined when the product
 // genuinely does not exist (callers render 404).
+// fetchProductByParam resolves "/product/<slug>-<uuid>" style params: the
+// uuid rides in the tail of the param (bare uuids keep working).
+export async function fetchProductByParam(
+  param: string,
+): Promise<Product | null | undefined> {
+  return fetchProduct(productIdFromParam(param));
+}
+
 export async function fetchProduct(
   id: string,
 ): Promise<Product | null | undefined> {
