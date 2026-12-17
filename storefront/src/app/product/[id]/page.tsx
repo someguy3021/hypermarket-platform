@@ -15,7 +15,7 @@ import { ProductCard } from "@/widgets/product-card";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { fetchProductByParam, fetchSimilar, fetchOrderedWith, type Product } from "@/entities/product";
+import { fetchProductByParam, fetchSimilar, fetchOrderedWith, TrackRecent, type Product } from "@/entities/product";
 import { ProductGallery } from "@/entities/product/ui/ProductGallery";
 import { fetchProductReviews, fetchProductRating } from "@/features/review";
 import { formatPrice } from "@/shared/lib/money";
@@ -87,6 +87,7 @@ export default async function ProductPage({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <TrackRecent product={product} />
       <Breadcrumbs aria-label="breadcrumb" sx={{ fontSize: 14 }}>
         <Link component={NextLink} href="/search" underline="hover" color="text.secondary">
           Каталог

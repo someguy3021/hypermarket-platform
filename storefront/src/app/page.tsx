@@ -3,6 +3,7 @@ import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { ProductCard } from "@/widgets/product-card";
+import { RecentlyViewed } from "@/widgets/recently-viewed";
 import { DegradedBanner } from "@/shared/ui";
 import { fetchProducts } from "@/entities/product";
 
@@ -58,6 +59,8 @@ export default async function CatalogPage({
           <ProductCard key={product.id} product={product} />
         ))}
       </Box>
+
+      <RecentlyViewed />
 
       {data.next_cursor ? (
         <Box sx={{ display: "flex", justifyContent: "center", pt: 1 }}>

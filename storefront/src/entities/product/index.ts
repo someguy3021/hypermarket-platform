@@ -4,3 +4,4 @@ export { ProductGallery } from "./ui/ProductGallery";
 export { fetchProductByParam } from "./api";
 export { fetchSimilar } from "./api";
 export { fetchOrderedWith } from "./api";
+export { TrackRecent } from "./ui/TrackRecent";

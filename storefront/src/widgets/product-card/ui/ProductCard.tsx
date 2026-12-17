@@ -16,6 +16,7 @@ function discountedMinor(price: Product["price"], percent: number): number {
   return base - discount;
 }
 import { AddToCartButton } from "@/features/add-to-cart";
+import { CardActions } from "@/widgets/product-card/ui/CardActions";
 
 export function ProductCard({ product }: { product: Product }) {
   const hue = hueFromString(product.sku);
@@ -45,6 +46,7 @@ export function ProductCard({ product }: { product: Product }) {
           } 70% 76%))`,
         }}
       >
+        <CardActions product={product} />
         {/* Seeded category artwork; real photos replace it via media/upload. */}
         {product.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -155,3 +157,6 @@ export function ProductCard({ product }: { product: Product }) {
     </Card>
   );
 }
+
+// NOTE: card-level favorite/compare toggles are wired in Phase C1
+// (see shared/lib/collections.ts) via a client-side overlay component.
