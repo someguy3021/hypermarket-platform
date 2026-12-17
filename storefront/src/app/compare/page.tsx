@@ -12,22 +12,15 @@ import TableContainer from "@mui/material/TableContainer";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import type { Product } from "@/entities/product";
 import { formatPrice } from "@/shared/lib/money";
-import { getCompare } from "@/shared/lib/collections";
+import { useCollection, COLLECTION_KEYS } from "@/shared/lib/collections";
 import { EmptyState } from "@/shared/ui/empty-state";
 
 export default function ComparePage() {
-  const [items, setItems] = useState<Product[]>([]);
-
-  useEffect(() => {
-    setItems(getCompare());
-    const sync = () => setItems(getCompare());
-    window.addEventListener("hm-collections", sync);
-    return () => window.removeEventListener("hm-collections", sync);
-  }, []);
+  const items = useCollection(COLLECTION_KEYS.compare);
 
   // Union of attribute keys across the compared products — the comparison
   // rows. Missing values render as a dash.

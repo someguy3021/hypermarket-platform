@@ -6,22 +6,13 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
 
-import type { Product } from "@/entities/product";
-import { getFavorites } from "@/shared/lib/collections";
+import { useCollection, COLLECTION_KEYS } from "@/shared/lib/collections";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ProductCard } from "@/widgets/product-card";
 
 export default function FavoritesPage() {
-  const [items, setItems] = useState<Product[] | null>(null);
-
-  useEffect(() => {
-    setItems(getFavorites());
-    const sync = () => setItems(getFavorites());
-    window.addEventListener("hm-collections", sync);
-    return () => window.removeEventListener("hm-collections", sync);
-  }, []);
+  const items = useCollection(COLLECTION_KEYS.favorites);
 
   return (
     <Box>
@@ -33,7 +24,7 @@ export default function FavoritesPage() {
           Сравнение
         </Button>
       </Box>
-      {items === null ? null : items.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           icon={<FavoriteIcon sx={{ fontSize: 56 }} />}
           title="В избранном пусто"

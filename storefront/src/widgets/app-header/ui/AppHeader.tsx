@@ -19,6 +19,8 @@ import List from "@mui/material/List";
 import ListItemText from "@mui/material/ListItemText";
 import ListItemButton from "@mui/material/ListItemButton";
 import MenuList from "@mui/material/MenuList";
+import Paper from "@mui/material/Paper";
+import Popper from "@mui/material/Popper";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
@@ -38,6 +40,7 @@ const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 export function AppHeader() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
 
   // The drawer is the catalog entry point on phones: fetch the category
@@ -150,6 +153,49 @@ export function AppHeader() {
             Hypermarket
           </Typography>
         </Link>
+
+        {/* Desktop catalog popover: top-level categories over the search. */}
+        <Box sx={{ display: { xs: "none", md: "block" } }} onMouseLeave={() => setCatOpen(false)}>
+          <Button
+            color="inherit"
+            startIcon={<MenuIcon />}
+            onClick={() => setCatOpen((o) => !o)}
+            onMouseEnter={() => {
+              setCatOpen(true);
+              if (categories.length === 0) {
+                fetch(`${GATEWAY}/api/v1/categories`)
+                  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+                  .then((d) => setCategories(d.categories ?? []))
+                  .catch(() => undefined);
+              }
+            }}
+          >
+            Каталог
+          </Button>
+          <Popper open={catOpen} placement="bottom-start" sx={{ zIndex: 50 }}>
+            <Paper elevation={8} sx={{ minWidth: 240, maxHeight: 480, overflowY: "auto", p: 1 }}>
+              <List dense disablePadding>
+                {categories.map((cat) => (
+                  <ListItemButton
+                    key={cat.id}
+                    component={NextLink}
+                    href={`/search?category_id=${encodeURIComponent(cat.id)}`}
+                    dense
+                    sx={{ borderRadius: 2 }}
+                    onClick={() => setCatOpen(false)}
+                  >
+                    <ListItemText slotProps={{ primary: { variant: "body2" } }} primary={cat.title} />
+                  </ListItemButton>
+                ))}
+                {categories.length === 0 ? (
+                  <ListItemButton dense disabled>
+                    <ListItemText slotProps={{ primary: { variant: "body2" } }} primary="Загрузка…" />
+                  </ListItemButton>
+                ) : null}
+              </List>
+            </Paper>
+          </Popper>
+        </Box>
 
         <Box sx={{ flexGrow: 1, display: { xs: "none", sm: "block" } }}>
           <SearchBox />

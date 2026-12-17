@@ -2,82 +2,95 @@
 
 // Client-side collections: favorites, compare list and viewing history.
 // Stored in localStorage as full product snapshots — bounded and per-browser;
-// server-side identity-bound lists are a later stage. The guards keep SSR
-// and malformed storage from crashing the caller.
+// server-side identity-bound lists are a later stage. Components read them
+// through useCollection (useSyncExternalStore over the hm-collections event),
+// so every mutation re-renders the open lists without effects.
+
+import { useSyncExternalStore } from "react";
 
 import type { Product } from "@/entities/product";
 
-const FAV_KEY = "hm_favorites";
-const CMP_KEY = "hm_compare";
-const RECENT_KEY = "hm_recent";
+export const COLLECTION_KEYS = {
+  favorites: "hm_favorites",
+  compare: "hm_compare",
+  recent: "hm_recent",
+} as const;
 
 const LIMITS = { favorites: 50, compare: 4, recent: 12 } as const;
+const EMPTY: Product[] = [];
 
-function read(key: string): Product[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(key);
-    const parsed = raw ? (JSON.parse(raw) as Product[]) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+// In-memory mirror of the storage: getSnapshot must return a stable
+// reference between writes or React loops.
+const cache = new Map<string, Product[]>();
+
+function cacheOf(key: string): Product[] {
+  let v = cache.get(key);
+  if (!v) {
+    try {
+      const raw = typeof window === "undefined" ? null : window.localStorage.getItem(key);
+      const parsed = raw ? (JSON.parse(raw) as Product[]) : [];
+      v = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      v = [];
+    }
+    cache.set(key, v);
   }
+  return v;
 }
 
-function write(key: string, items: Product[]) {
+function writeKey(key: string, items: Product[]) {
+  cache.set(key, items);
   try {
     window.localStorage.setItem(key, JSON.stringify(items));
-    window.dispatchEvent(new CustomEvent("hm-collections"));
   } catch {
-    // Quota errors are non-fatal: the list simply stays shorter.
+    // Quota errors are non-fatal: the in-memory list stays the source.
   }
+  window.dispatchEvent(new CustomEvent("hm-collections"));
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener("hm-collections", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("hm-collections", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+/** Reactive read of one collection; [] on the server. */
+export function useCollection(key: string): Product[] {
+  return useSyncExternalStore(subscribe, () => cacheOf(key), () => EMPTY);
 }
 
 function keyOf(p: Product): string {
   return p.id;
 }
 
-export function getFavorites(): Product[] {
-  return read(FAV_KEY);
-}
-
 export function toggleFavorite(product: Product): boolean {
-  const items = read(FAV_KEY);
+  const items = cacheOf(COLLECTION_KEYS.favorites);
   const exists = items.some((x) => keyOf(x) === keyOf(product));
   const next = exists
     ? items.filter((x) => keyOf(x) !== keyOf(product))
     : [{ ...product }, ...items].slice(0, LIMITS.favorites);
-  write(FAV_KEY, next);
+  writeKey(COLLECTION_KEYS.favorites, next);
   return !exists;
 }
 
-export function isFavorite(id: string): boolean {
-  return read(FAV_KEY).some((x) => keyOf(x) === id);
-}
-
-export function getCompare(): Product[] {
-  return read(CMP_KEY);
-}
-
 export function toggleCompare(product: Product): "added" | "removed" | "full" {
-  const items = read(CMP_KEY);
+  const items = cacheOf(COLLECTION_KEYS.compare);
   const exists = items.some((x) => keyOf(x) === keyOf(product));
   if (exists) {
-    write(CMP_KEY, items.filter((x) => keyOf(x) !== keyOf(product)));
+    writeKey(COLLECTION_KEYS.compare, items.filter((x) => keyOf(x) !== keyOf(product)));
     return "removed";
   }
   if (items.length >= LIMITS.compare) {
     return "full";
   }
-  write(CMP_KEY, [{ ...product }, ...items]);
+  writeKey(COLLECTION_KEYS.compare, [{ ...product }, ...items]);
   return "added";
 }
 
-export function getRecent(): Product[] {
-  return read(RECENT_KEY);
-}
-
 export function trackRecent(product: Product) {
-  const items = read(RECENT_KEY).filter((x) => keyOf(x) !== keyOf(product));
-  write(RECENT_KEY, [{ ...product }, ...items].slice(0, LIMITS.recent));
+  const items = cacheOf(COLLECTION_KEYS.recent).filter((x) => keyOf(x) !== keyOf(product));
+  writeKey(COLLECTION_KEYS.recent, [{ ...product }, ...items].slice(0, LIMITS.recent));
 }

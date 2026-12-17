@@ -7,19 +7,14 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import { useEffect, useState } from "react";
 
 import type { Product } from "@/entities/product";
-import { isFavorite, toggleCompare, toggleFavorite } from "@/shared/lib/collections";
+import { useCollection, COLLECTION_KEYS, toggleCompare, toggleFavorite } from "@/shared/lib/collections";
 import { useToast } from "@/shared/ui/toast";
 
 export function CardActions({ product }: { product: Product }) {
   const toast = useToast();
-  const [fav, setFav] = useState(false);
-
-  useEffect(() => {
-    setFav(isFavorite(product.id));
-  }, [product.id]);
+  const fav = useCollection(COLLECTION_KEYS.favorites).some((x) => x.id === product.id);
 
   return (
     <Stack
@@ -34,7 +29,6 @@ export function CardActions({ product }: { product: Product }) {
           e.preventDefault();
           e.stopPropagation();
           const now = toggleFavorite(product);
-          setFav(now);
           toast(now ? "Добавлено в избранное" : "Убрано из избранного", "info");
         }}
         sx={{

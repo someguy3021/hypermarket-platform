@@ -7,21 +7,13 @@ import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
 
 import type { Product } from "@/entities/product";
 import { formatPrice } from "@/shared/lib/money";
-import { getRecent } from "@/shared/lib/collections";
+import { useCollection, COLLECTION_KEYS } from "@/shared/lib/collections";
 
 export function RecentlyViewed() {
-  const [items, setItems] = useState<Product[]>([]);
-
-  useEffect(() => {
-    setItems(getRecent());
-    const sync = () => setItems(getRecent());
-    window.addEventListener("hm-collections", sync);
-    return () => window.removeEventListener("hm-collections", sync);
-  }, []);
+  const items = useCollection(COLLECTION_KEYS.recent);
 
   if (items.length === 0) {
     return null;
