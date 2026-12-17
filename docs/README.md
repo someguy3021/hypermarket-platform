@@ -36,6 +36,12 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   inference-гейтвей, атрибутная модель Ozon-стиля (ADR от 2026-12-15)
 - [roadmap/phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md) —
   полный план работ: этапы 0–5 (Ф1), 6 (Ф2), 7 (Ф3-опции), контракты, риски, гейты
+- [roadmap/ozon-feature-universe.md](./roadmap/ozon-feature-universe.md) —
+  полный каталог фич Ozon-класса (206 позиций по 18 доменам) со статусом каждой
+  в нашем пете (✅/🟡/❌) — источник для плана
+- [roadmap/vitrina-grand-plan.md](./roadmap/vitrina-grand-plan.md) —
+  гига-план витрины: диагноз, критерий «сеньор рядом», фазы A–H с гейтами,
+  принципы (MUI-first, dark-from-day-one), чек-лист фазы A
 - [open-questions.md](./open-questions.md) — открытые вопросы и долги
 
 ### `log/` — рабочий журнал по сессиям
