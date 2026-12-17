@@ -7,7 +7,7 @@ MODULES := api pkg services/catalog services/gateway services/inventory \
 	services/payments services/reviews services/admin services/media services/analytics \
 	services/inference services/assistant
 
-.PHONY: proto tidy build vet test coverage arch eval py-gen py-test compose-up compose-down smoke load load-rw
+.PHONY: proto tidy build vet test coverage arch eval py-gen py-test stack-up stack-stop compose-up compose-down smoke load load-rw
 
 ## proto — regenerate Go code from proto contracts and lint them
 proto:
@@ -67,6 +67,20 @@ py-test: py-gen
 ## arch — enforce Clean Architecture boundaries (devst graph, [edge] rules)
 arch:
 	D:/()Store/_tools/devst/devst.exe arch check
+
+## stack-up — robust everyday bring-up, safe on a cold VM (after Windows
+## reboot or a WSL idle kill): waits for the docker engine, compose up,
+## waits for postgres healthy (crash recovery after an unclean kill),
+## then prints container status. Use this instead of bare compose-up.
+## Usage: make stack-up [ENV=.env] [BUILD=1]
+stack-up:
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "bash '/mnt/d/()Store/dev/0_Personal/hypermarket-platform/deploy/stack-up.sh' $(ENV) $(if $(BUILD),--build)"
+
+## stack-stop — graceful stop before Windows shutdown / wsl --shutdown:
+## postgres checkpoints cleanly, so the next stack-up skips WAL recovery.
+## Volumes and containers are kept.
+stack-stop:
+	wsl.exe -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/()Store/dev/0_Personal/hypermarket-platform' && docker compose -f deploy/docker-compose.yml --env-file $(ENV) stop"
 
 ## compose-up — build and run the local stack (Docker in WSL2).
 ## ENV selects the deploy profile env-file (04-deploy-profiles.md):

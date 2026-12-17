@@ -37,7 +37,7 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 | Покрытие | `make coverage` (per-module `go test -coverprofile` + merge → `coverage.out` → `devst coverage`; зоны — devst.json) |
 | Зависимости | `devst deps check` (реестр: docs/dependencies.md, «Зачем» обязателен) |
 | Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
-| Локальный стек | `make compose-up [ENV=.env.lite|nano|edge]` / `make compose-down` (Docker в WSL2, Ubuntu-24.04; профили — docs/architecture/04-deploy-profiles.md) |
+| Локальный стек | `make stack-up [ENV=.env] [BUILD=1]` — устойчивый подъём: ждёт docker → compose up → ждёт postgres healthy (безопасен на холодной VM и после некрасивого килла) · `make stack-stop` — graceful stop перед выключением VM · `make compose-up [ENV=.env.lite\|nano\|edge]` / `make compose-down` — сырой compose (build/пересоздать/снести; профили — docs/architecture/04-deploy-profiles.md) |
 | Смоук | `make smoke` (deploy/smoke.sh) |
 | Нагрузка | `make load SCENARIO=checkout.js|assistant.js` / `make load-rw` (k6 в docker → Prometheus) |
 | Arch-границы | `devst arch check` (канон: docs/architecture/arch.model.json; [edge]-нарушения ловятся) |
@@ -48,7 +48,12 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 Prometheus :9091. Деньги — только minor units. Миграции — goose, один файл с секциями
 Up/Down, запуск отдельным one-shot шагом (`<svc> migrate up`), не на старте сервера.
 
-_Проверено: 2026-12-15 (devst env + ручная сверка; + make coverage, +inference/assistant модули и сценарий)_
+Жизненный цикл VM: `.wslconfig` держит `vmIdleTimeout=-1` — без него WSL-VM гаснет по idle
+и некрасиво убивает стек (postgres уходит в WAL-восстановление на минуты, PG-зависимые
+сервисы крешатся в цикле, а на Windows остаются висеть ложные wslrelay-порты). Перед
+`wsl --shutdown`/выключением Windows — `make stack-stop` (graceful checkpoint PG).
+
+_Проверено: 2026-12-17 (после инцидента idle-килла VM: +stack-up/stack-stop, .wslconfig=-1)_
 
 _Таблица — канон: любой тест/скрипт проверки, существующий в репе, обязан быть здесь.
 Нашёл скрипт, которого нет в таблице, — это док-долг: внеси._
