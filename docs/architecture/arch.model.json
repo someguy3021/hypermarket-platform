@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "defaultDeny": true,
-  "extends": "clean",
   "roles": {
     "domain": {
       "path": [
@@ -318,5 +317,23 @@
       "testing",
       "github.com/nats-io/nats-server/v2/server"
     ]
-  }
+  },
+  "composed": [
+    {
+      "scope": "services",
+      "preset": "clean"
+    },
+    {
+      "scope": "pkg",
+      "preset": "clean"
+    },
+    {
+      "scope": "api",
+      "preset": "clean"
+    },
+    {
+      "scope": "storefront",
+      "preset": "fsd"
+    }
+  ]
 }

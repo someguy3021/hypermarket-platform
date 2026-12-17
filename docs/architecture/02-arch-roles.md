@@ -1,20 +1,34 @@
 <!-- GENERATED из arch.model.json (фича 16, ADR-030). НЕ ПРАВИТЬ РУКАМИ: правь модель, затем devst arch canon -->
 # Архитектура: роли и границы
 
-> **Статус:** генерируемая проекция arch.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-16
+> **Статус:** генерируемая проекция arch.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-17
 > **Суть:** карта архитектурных ролей и разрешённых границ — правится через модель, не руками.
 
 > defaultDeny: да (не разрешено явно — запрещено)
-> **База:** extends clean (вшитый пресет-«фабрика»; отвязать — devst arch detach)
 
 ## Роли
 
 | Роль | Пути | Флаги | Откуда (why) |
 |---|---|---|---|
-| entities *(унаследовано)* | src/entities/** | — | — |
-| usecases *(унаследовано)* | src/usecases/** | — | — |
-| adapters *(унаследовано)* | src/adapters/** | — | — |
-| frameworks *(унаследовано)* | src/frameworks/** | — | — |
+| services/entities *(унаследовано)* | services/src/entities/** | — | — |
+| services/usecases *(унаследовано)* | services/src/usecases/** | — | — |
+| services/adapters *(унаследовано)* | services/src/adapters/** | — | — |
+| services/frameworks *(унаследовано)* | services/src/frameworks/** | — | — |
+| pkg/entities *(унаследовано)* | pkg/src/entities/** | — | — |
+| pkg/usecases *(унаследовано)* | pkg/src/usecases/** | — | — |
+| pkg/adapters *(унаследовано)* | pkg/src/adapters/** | — | — |
+| pkg/frameworks *(унаследовано)* | pkg/src/frameworks/** | — | — |
+| api/entities *(унаследовано)* | api/src/entities/** | — | — |
+| api/usecases *(унаследовано)* | api/src/usecases/** | — | — |
+| api/adapters *(унаследовано)* | api/src/adapters/** | — | — |
+| api/frameworks *(унаследовано)* | api/src/frameworks/** | — | — |
+| storefront/app *(унаследовано)* | storefront/src/app/** | — | — |
+| storefront/processes *(унаследовано)* | storefront/src/processes/** | — | — |
+| storefront/pages *(унаследовано)* | storefront/src/pages/** | slices (горизонтали слайсов запрещены); public-api (index.ts) | — |
+| storefront/widgets *(унаследовано)* | storefront/src/widgets/** | slices (горизонтали слайсов запрещены); public-api (index.ts) | — |
+| storefront/features *(унаследовано)* | storefront/src/features/** | slices (горизонтали слайсов запрещены); public-api (index.ts) | — |
+| storefront/entities *(унаследовано)* | storefront/src/entities/** | slices (горизонтали слайсов запрещены); public-api (index.ts) | — |
+| storefront/shared *(унаследовано)* | storefront/src/shared/** | — | — |
 | domain | services/*/internal/domain/** | — | — |
 | usecase | services/*/internal/usecase/** | — | — |
 | adapter-primary | services/*/internal/adapter/primary/** | — | — |
@@ -34,12 +48,45 @@
 
 ```mermaid
 graph TD
-  usecases --> entities
-  adapters --> usecases
-  adapters --> entities
-  frameworks --> adapters
-  frameworks --> usecases
-  frameworks --> entities
+  services_usecases --> services_entities
+  services_adapters --> services_usecases
+  services_adapters --> services_entities
+  services_frameworks --> services_adapters
+  services_frameworks --> services_usecases
+  services_frameworks --> services_entities
+  pkg_usecases --> pkg_entities
+  pkg_adapters --> pkg_usecases
+  pkg_adapters --> pkg_entities
+  pkg_frameworks --> pkg_adapters
+  pkg_frameworks --> pkg_usecases
+  pkg_frameworks --> pkg_entities
+  api_usecases --> api_entities
+  api_adapters --> api_usecases
+  api_adapters --> api_entities
+  api_frameworks --> api_adapters
+  api_frameworks --> api_usecases
+  api_frameworks --> api_entities
+  storefront_app --> storefront_processes
+  storefront_app --> storefront_pages
+  storefront_app --> storefront_widgets
+  storefront_app --> storefront_features
+  storefront_app --> storefront_entities
+  storefront_app --> storefront_shared
+  storefront_processes --> storefront_pages
+  storefront_processes --> storefront_widgets
+  storefront_processes --> storefront_features
+  storefront_processes --> storefront_entities
+  storefront_processes --> storefront_shared
+  storefront_pages --> storefront_widgets
+  storefront_pages --> storefront_features
+  storefront_pages --> storefront_entities
+  storefront_pages --> storefront_shared
+  storefront_widgets --> storefront_features
+  storefront_widgets --> storefront_entities
+  storefront_widgets --> storefront_shared
+  storefront_features --> storefront_entities
+  storefront_features --> storefront_shared
+  storefront_entities --> storefront_shared
   usecase --> domain
   usecase --> pkg_obs
   usecase --> api_contracts
@@ -74,6 +121,13 @@ graph TD
 
 | Роль | Разрешено |
 |---|---|
+| storefront/app | * |
+| storefront/processes | * |
+| storefront/pages | * |
+| storefront/widgets | * |
+| storefront/features | * |
+| storefront/entities | * |
+| storefront/shared | * |
 | adapter-primary | context, crypto/hmac, crypto/sha256, crypto/subtle, encoding/hex, encoding/json, errors, fmt, github.com/go-chi/chi/v5, github.com/go-chi/chi/v5/middleware, github.com/go-chi/cors, google.golang.org/grpc/codes, google.golang.org/grpc/status, google.golang.org/protobuf/encoding/protojson, google.golang.org/protobuf/proto, io, log/slog, net/http, net/http/httptest, path, strconv, strings, testing, time, bufio, bytes, os, sync, net/url, github.com/prometheus/client_golang/prometheus |
 | adapter-secondary | context, crypto/rand, crypto/sha256, database/sql, embed, encoding/base64, encoding/hex, encoding/json, errors, fmt, github.com/golang-jwt/jwt/v5, github.com/google/uuid, github.com/jackc/pgx/v5, github.com/jackc/pgx/v5/pgconn, github.com/jackc/pgx/v5/pgxpool, github.com/jackc/pgx/v5/stdlib, github.com/pressly/goose/v3, github.com/prometheus/client_golang/prometheus, github.com/prometheus/client_golang/prometheus/promauto, github.com/redis/go-redis/v9, github.com/twmb/franz-go/pkg/kgo, go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc, golang.org/x/crypto/bcrypt, golang.org/x/image/draw, google.golang.org/grpc, google.golang.org/grpc/codes, google.golang.org/grpc/credentials/insecure, google.golang.org/grpc/status, image, image/gif, image/jpeg, image/png, log/slog, math/rand, os, path/filepath, strconv, strings, sync, sync/atomic, testing, time, bytes, net/http, github.com/cloudwego/eino, github.com/cloudwego/eino/components/model, github.com/cloudwego/eino/schema, github.com/cloudwego/eino-ext/components/model/openai, github.com/cloudwego/eino-ext, io |
 | app-config | strings, time |
@@ -88,3 +142,11 @@ graph TD
 | pkg-eventbus | context, time |
 | pkg-nats | context, fmt, sync, time, github.com/nats-io/nats.go, errors, testing, github.com/nats-io/nats-server/v2/server |
 
+## Контракты узлов
+
+| Роль | Контракт |
+|---|---|
+| storefront/pages | public-api (index.ts); slices: горизонтали между слайсами запрещены |
+| storefront/widgets | public-api (index.ts); slices: горизонтали между слайсами запрещены |
+| storefront/features | public-api (index.ts); slices: горизонтали между слайсами запрещены |
+| storefront/entities | public-api (index.ts); slices: горизонтали между слайсами запрещены |
