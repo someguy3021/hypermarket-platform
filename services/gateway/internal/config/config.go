@@ -18,7 +18,7 @@ type Config struct {
 	AdminAddr     string   `env:"ADMIN_GRPC_ADDR" envDefault:"localhost:50059"`
 	ReviewsAddr   string   `env:"REVIEWS_GRPC_ADDR" envDefault:"localhost:50058"`
 	AssistantAddr string   `env:"GATEWAY_ASSISTANT_ADDR" envDefault:"localhost:50061"`
-	CORSOrigins   []string `env:"CORS_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000,http://localhost:3001"`
+	CORSOrigins   []string `env:"CORS_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000"`
 
 	// Shared HS256 secret with hm.auth; empty disables the identity and
 	// admin routes entirely (guest-only storefront).
