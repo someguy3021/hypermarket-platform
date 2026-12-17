@@ -1,16 +1,21 @@
 # syntax=docker/dockerfile:1
 
+# Dependency install runs through pnpm (the storefront's package manager —
+# pnpm-lock.yaml is the single lockfile). Corepack reads the `packageManager`
+# field from package.json, so the pnpm version is pinned with the repo.
 FROM node:24-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 FROM node:24-alpine AS build
 WORKDIR /app
+RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN pnpm run build
 
 # Standalone server bundle, run as the unprivileged `node` user.
 FROM node:24-alpine

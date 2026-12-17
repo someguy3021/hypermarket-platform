@@ -10,6 +10,8 @@ node_modules/
 dist/
 .next/
 .nuxt/
+*.tsbuildinfo
+storefront/test-results/
 
 # Env & secrets
 .env
