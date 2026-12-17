@@ -27,7 +27,7 @@ const idempotencyViolation = "orders_idempotency_key_key"
 // orderColumns is the shared SELECT list of both order reads (single and
 // list). One column list plus one scanner means a schema change touches a
 // single place; the single-order read ignores created_at.
-const orderColumns = `id, user_id, status, total_minor, currency, failure_reason, insufficient, payment_tx_id, created_at`
+const orderColumns = `id, user_id, status, total_minor, currency, failure_reason, insufficient, payment_tx_id, delivery_method, address, promo_code, discount_minor, created_at`
 
 // itemColumns is the shared SELECT list of both order_items reads; order_id
 // leads so the single-order read (which already knows it) shares the shape.
@@ -55,9 +55,10 @@ func (r *OrderRepository) Create(ctx context.Context, o order.Order, idempotency
 	}
 
 	_, err = tx.Exec(ctx,
-		`INSERT INTO orders (id, idempotency_key, user_id, status, total_minor, currency)
-		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		oid, idempotencyKey, o.UserID, string(o.Status), o.Total.MinorUnits, o.Total.Currency)
+		`INSERT INTO orders (id, idempotency_key, user_id, status, total_minor, currency, delivery_method, address, promo_code, discount_minor)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		oid, idempotencyKey, o.UserID, string(o.Status), o.Total.MinorUnits, o.Total.Currency,
+		o.DeliveryMethod, o.Address, o.PromoCode, o.DiscountMinor)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.ConstraintName == idempotencyViolation {
@@ -284,15 +285,19 @@ func (r *OrderRepository) loadItemsForPage(ctx context.Context, orders []order.O
 // orderRow is the scan target shared by both order reads; both select
 // orderColumns, so the list read additionally uses created for its cursor.
 type orderRow struct {
-	id         uuid.UUID
-	userID     string
-	status     string
-	totalMinor int64
-	currency   string
-	reason     *string
-	insuffJSON []byte
-	txID       *string
-	created    time.Time
+	id             uuid.UUID
+	userID         string
+	status         string
+	totalMinor     int64
+	currency       string
+	reason         *string
+	insuffJSON     []byte
+	txID           *string
+	deliveryMethod string
+	address        string
+	promoCode      string
+	discountMinor  int64
+	created        time.Time
 }
 
 // scanOrderRow fills orderRow from either a pgx.Row.Scan (single read) or a
@@ -300,7 +305,8 @@ type orderRow struct {
 func scanOrderRow(scan func(dst ...any) error) (orderRow, error) {
 	var row orderRow
 	err := scan(&row.id, &row.userID, &row.status, &row.totalMinor, &row.currency,
-		&row.reason, &row.insuffJSON, &row.txID, &row.created)
+		&row.reason, &row.insuffJSON, &row.txID, &row.deliveryMethod, &row.address,
+		&row.promoCode, &row.discountMinor, &row.created)
 	return row, err
 }
 
@@ -318,6 +324,10 @@ func (row orderRow) order() (order.Order, error) {
 	if row.txID != nil {
 		o.PaymentTxID = *row.txID
 	}
+	o.DeliveryMethod = row.deliveryMethod
+	o.Address = row.address
+	o.PromoCode = row.promoCode
+	o.DiscountMinor = row.discountMinor
 	if len(row.insuffJSON) > 0 {
 		if err := json.Unmarshal(row.insuffJSON, &o.Insufficient); err != nil {
 			return order.Order{}, fmt.Errorf("decode insufficient: %w", err)
@@ -396,4 +406,18 @@ func (r *OrderRepository) FrequentlyTogether(ctx context.Context, sku string, li
 		items = append(items, sc)
 	}
 	return items, rows.Err()
+}
+
+// PromoDiscount implements checkout.OrderRepository: percent off for an
+// active promo code; found=false for unknown or inactive codes.
+func (r *OrderRepository) PromoDiscount(ctx context.Context, code string) (int32, bool, error) {
+	var percent int32
+	var active bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT discount_percent, active FROM promo_codes WHERE code = $1`, code).
+		Scan(&percent, &active)
+	if err != nil {
+		return 0, false, fmt.Errorf("promo discount: %w", err)
+	}
+	return percent, active, nil
 }

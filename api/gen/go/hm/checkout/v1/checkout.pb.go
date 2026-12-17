@@ -295,7 +295,15 @@ type Order struct {
 	FailureReason string              `protobuf:"bytes,5,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
 	Insufficient  []*InsufficientItem `protobuf:"bytes,6,rep,name=insufficient,proto3" json:"insufficient,omitempty"`
 	// Mock gateway transaction handle; present when paid.
-	PaymentTxId   string `protobuf:"bytes,7,opt,name=payment_tx_id,json=paymentTxId,proto3" json:"payment_tx_id,omitempty"`
+	PaymentTxId string `protobuf:"bytes,7,opt,name=payment_tx_id,json=paymentTxId,proto3" json:"payment_tx_id,omitempty"`
+	// Delivery and promo (stage: checkout page). delivery_method is
+	// "pvz" or "courier"; address is free text (courier) or the pickup
+	// point title (pvz); promo_code is "" when none applied.
+	DeliveryMethod string `protobuf:"bytes,8,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	Address        string `protobuf:"bytes,9,opt,name=address,proto3" json:"address,omitempty"`
+	PromoCode      string `protobuf:"bytes,10,opt,name=promo_code,json=promoCode,proto3" json:"promo_code,omitempty"`
+	// Discount the promo subtracted from the subtotal; 0 when none.
+	DiscountMinor int64 `protobuf:"varint,11,opt,name=discount_minor,json=discountMinor,proto3" json:"discount_minor,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -379,6 +387,34 @@ func (x *Order) GetPaymentTxId() string {
 	return ""
 }
 
+func (x *Order) GetDeliveryMethod() string {
+	if x != nil {
+		return x.DeliveryMethod
+	}
+	return ""
+}
+
+func (x *Order) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *Order) GetPromoCode() string {
+	if x != nil {
+		return x.PromoCode
+	}
+	return ""
+}
+
+func (x *Order) GetDiscountMinor() int64 {
+	if x != nil {
+		return x.DiscountMinor
+	}
+	return 0
+}
+
 type InsufficientItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sku           string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
@@ -445,8 +481,15 @@ type CreateOrderRequest struct {
 	Items  []*ItemQuantity        `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
 	// Required: unique key per logical order; identical replays are safe.
 	IdempotencyKey string `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Delivery choice: "pvz" or "courier" ("" = courier default).
+	DeliveryMethod string `protobuf:"bytes,4,opt,name=delivery_method,json=deliveryMethod,proto3" json:"delivery_method,omitempty"`
+	// Free-text address (courier) or pickup point title (pvz).
+	Address string `protobuf:"bytes,5,opt,name=address,proto3" json:"address,omitempty"`
+	// Optional promo code; unknown/inactive codes fail the create with
+	// "invalid_promo".
+	PromoCode     string `protobuf:"bytes,6,opt,name=promo_code,json=promoCode,proto3" json:"promo_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateOrderRequest) Reset() {
@@ -496,6 +539,27 @@ func (x *CreateOrderRequest) GetItems() []*ItemQuantity {
 func (x *CreateOrderRequest) GetIdempotencyKey() string {
 	if x != nil {
 		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *CreateOrderRequest) GetDeliveryMethod() string {
+	if x != nil {
+		return x.DeliveryMethod
+	}
+	return ""
+}
+
+func (x *CreateOrderRequest) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *CreateOrderRequest) GetPromoCode() string {
+	if x != nil {
+		return x.PromoCode
 	}
 	return ""
 }
@@ -920,7 +984,7 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\x12)\n" +
 	"\x10discount_percent\x18\x05 \x01(\x05R\x0fdiscountPercent\x12\x1f\n" +
 	"\vcampaign_id\x18\x06 \x01(\tR\n" +
-	"campaignId\"\xbb\x02\n" +
+	"campaignId\"\xc4\x03\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1b.hm.checkout.v1.OrderStatusR\x06status\x12/\n" +
@@ -928,15 +992,25 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\x05total\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\x05total\x12%\n" +
 	"\x0efailure_reason\x18\x05 \x01(\tR\rfailureReason\x12D\n" +
 	"\finsufficient\x18\x06 \x03(\v2 .hm.checkout.v1.InsufficientItemR\finsufficient\x12\"\n" +
-	"\rpayment_tx_id\x18\a \x01(\tR\vpaymentTxId\"`\n" +
+	"\rpayment_tx_id\x18\a \x01(\tR\vpaymentTxId\x12'\n" +
+	"\x0fdelivery_method\x18\b \x01(\tR\x0edeliveryMethod\x12\x18\n" +
+	"\aaddress\x18\t \x01(\tR\aaddress\x12\x1d\n" +
+	"\n" +
+	"promo_code\x18\n" +
+	" \x01(\tR\tpromoCode\x12%\n" +
+	"\x0ediscount_minor\x18\v \x01(\x03R\rdiscountMinor\"`\n" +
 	"\x10InsufficientItem\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x1c\n" +
 	"\trequested\x18\x02 \x01(\x05R\trequested\x12\x1c\n" +
-	"\tavailable\x18\x03 \x01(\x05R\tavailable\"\x8a\x01\n" +
+	"\tavailable\x18\x03 \x01(\x05R\tavailable\"\xec\x01\n" +
 	"\x12CreateOrderRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x122\n" +
 	"\x05items\x18\x02 \x03(\v2\x1c.hm.checkout.v1.ItemQuantityR\x05items\x12'\n" +
-	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"B\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\x12'\n" +
+	"\x0fdelivery_method\x18\x04 \x01(\tR\x0edeliveryMethod\x12\x18\n" +
+	"\aaddress\x18\x05 \x01(\tR\aaddress\x12\x1d\n" +
+	"\n" +
+	"promo_code\x18\x06 \x01(\tR\tpromoCode\"B\n" +
 	"\x13CreateOrderResponse\x12+\n" +
 	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order\"!\n" +
 	"\x0fGetOrderRequest\x12\x0e\n" +

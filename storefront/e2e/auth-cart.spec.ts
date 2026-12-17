@@ -88,6 +88,9 @@ test("order history lists the just-checked-out order", async ({ page }) => {
   await page.getByRole("button", { name: "В корзину" }).first().click();
   await page.goto("/cart");
   await page.getByRole("button", { name: "Оформить заказ" }).click();
+  await page.waitForURL(/\/checkout/, { timeout: 15_000 });
+  await page.getByLabel("Адрес доставки").fill("Ленина 1, кв 2");
+  await page.getByRole("button", { name: "Подтвердить заказ" }).click();
   await page.waitForURL(/\/orders\//, { timeout: 20_000 });
 
   await page.goto("/orders");

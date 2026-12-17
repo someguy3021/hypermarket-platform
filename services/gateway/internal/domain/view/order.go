@@ -32,6 +32,11 @@ type Order struct {
 	FailureReason string
 	Insufficient  []Insufficient
 	PaymentTxID   string
+	// Checkout-page choices and the applied promo discount.
+	DeliveryMethod string
+	Address        string
+	PromoCode      string
+	DiscountMinor  int64
 }
 
 // ErrOrderNotFound means the order does not exist (or is not visible).

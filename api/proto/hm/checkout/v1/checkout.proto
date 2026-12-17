@@ -57,6 +57,14 @@ message Order {
   repeated InsufficientItem insufficient = 6;
   // Mock gateway transaction handle; present when paid.
   string payment_tx_id = 7;
+  // Delivery and promo (stage: checkout page). delivery_method is
+  // "pvz" or "courier"; address is free text (courier) or the pickup
+  // point title (pvz); promo_code is "" when none applied.
+  string delivery_method = 8;
+  string address = 9;
+  string promo_code = 10;
+  // Discount the promo subtracted from the subtotal; 0 when none.
+  int64 discount_minor = 11;
 }
 
 message InsufficientItem {
@@ -70,6 +78,13 @@ message CreateOrderRequest {
   repeated ItemQuantity items = 2;
   // Required: unique key per logical order; identical replays are safe.
   string idempotency_key = 3;
+  // Delivery choice: "pvz" or "courier" ("" = courier default).
+  string delivery_method = 4;
+  // Free-text address (courier) or pickup point title (pvz).
+  string address = 5;
+  // Optional promo code; unknown/inactive codes fail the create with
+  // "invalid_promo".
+  string promo_code = 6;
 }
 
 message CreateOrderResponse {

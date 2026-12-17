@@ -20,6 +20,10 @@ type createOrderRequest struct {
 		SKU      string `json:"sku"`
 		Quantity int32  `json:"quantity"`
 	} `json:"items"`
+	// Checkout-page choices.
+	DeliveryMethod string `json:"delivery_method"`
+	Address        string `json:"address"`
+	PromoCode      string `json:"promo_code"`
 }
 
 type orderDTO struct {
@@ -30,6 +34,10 @@ type orderDTO struct {
 	FailureReason string            `json:"failure_reason,omitempty"`
 	Insufficient  []insufficientDTO `json:"insufficient,omitempty"`
 	PaymentTxID   string            `json:"payment_tx_id,omitempty"`
+	DeliveryMethod string           `json:"delivery_method,omitempty"`
+	Address        string           `json:"address,omitempty"`
+	PromoCode      string           `json:"promo_code,omitempty"`
+	DiscountMinor  int64            `json:"discount_minor,omitempty"`
 }
 
 type orderItemDTO struct {
@@ -47,12 +55,16 @@ type insufficientDTO struct {
 
 func toOrderDTO(o view.Order) orderDTO {
 	out := orderDTO{
-		ID:            o.ID,
-		Status:        o.Status,
-		Total:         moneyDTO{MinorUnits: o.Total.MinorUnits, Currency: o.Total.Currency},
-		FailureReason: o.FailureReason,
-		PaymentTxID:   o.PaymentTxID,
-		Items:         make([]orderItemDTO, 0, len(o.Items)),
+		ID:             o.ID,
+		Status:         o.Status,
+		Total:          moneyDTO{MinorUnits: o.Total.MinorUnits, Currency: o.Total.Currency},
+		FailureReason:  o.FailureReason,
+		PaymentTxID:    o.PaymentTxID,
+		DeliveryMethod: o.DeliveryMethod,
+		Address:        o.Address,
+		PromoCode:      o.PromoCode,
+		DiscountMinor:  o.DiscountMinor,
+		Items:          make([]orderItemDTO, 0, len(o.Items)),
 	}
 	for _, it := range o.Items {
 		out.Items = append(out.Items, orderItemDTO{
@@ -95,6 +107,9 @@ func (h *handlers) createOrder(w http.ResponseWriter, r *http.Request) {
 		UserID:         req.UserID,
 		Items:          items,
 		IdempotencyKey: req.IdempotencyKey,
+		DeliveryMethod: req.DeliveryMethod,
+		Address:        req.Address,
+		PromoCode:      req.PromoCode,
 	})
 	switch {
 	case errors.Is(err, viewcheckout.ErrInvalidQuery):

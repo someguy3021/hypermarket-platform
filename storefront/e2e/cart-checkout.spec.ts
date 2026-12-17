@@ -53,6 +53,11 @@ test("checkout runs the saga and lands on the order page with Paid status", asyn
   });
   await page.goto("/cart");
   await page.getByRole("button", { name: "Оформить заказ" }).click();
+  // Phase C: the cart button opens the checkout page — delivery choice,
+  // address and promo. Fill the courier form and confirm.
+  await page.waitForURL(/\/checkout/, { timeout: 15_000 });
+  await page.getByLabel("Адрес доставки").fill("Ленина 1, кв 2");
+  await page.getByRole("button", { name: "Подтвердить заказ" }).click();
 
   // The saga is synchronous through payments, but the page may render the
   // order before the payment leg lands — poll until the status chip

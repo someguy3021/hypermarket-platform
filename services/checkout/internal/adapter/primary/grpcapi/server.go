@@ -36,6 +36,9 @@ func (s *Server) CreateOrder(ctx context.Context, req *checkoutv1.CreateOrderReq
 		UserID:         req.GetUserId(),
 		Items:          items,
 		IdempotencyKey: req.GetIdempotencyKey(),
+		DeliveryMethod: req.GetDeliveryMethod(),
+		Address:        req.GetAddress(),
+		PromoCode:      req.GetPromoCode(),
 	})
 	if err != nil {
 		return nil, mapError(s.log, err)
@@ -86,6 +89,10 @@ func toProtoOrder(o order.Order) *checkoutv1.Order {
 			MinorUnits:   o.Total.MinorUnits,
 			CurrencyCode: o.Total.Currency,
 		},
+		DeliveryMethod: o.DeliveryMethod,
+		Address:        o.Address,
+		PromoCode:      o.PromoCode,
+		DiscountMinor:  o.DiscountMinor,
 	}
 	for _, it := range o.Items {
 		out.Items = append(out.Items, &checkoutv1.OrderItem{

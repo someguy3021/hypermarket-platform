@@ -65,6 +65,12 @@ func (s *Service) CreateOrder(ctx context.Context, cmd CreateOrderCmd) (order.Or
 	if cmd.IdempotencyKey == "" {
 		return order.Order{}, fmt.Errorf("%w: idempotency_key is required", ErrInvalidQuery)
 	}
+	if cmd.DeliveryMethod == "" {
+		cmd.DeliveryMethod = "courier"
+	}
+	if cmd.DeliveryMethod != "courier" && cmd.DeliveryMethod != "pvz" {
+		return order.Order{}, fmt.Errorf("%w: delivery_method must be pvz or courier", ErrInvalidQuery)
+	}
 	items, err := normalizeItems(cmd.Items)
 	if err != nil {
 		return order.Order{}, fmt.Errorf("%w: %s", ErrInvalidQuery, err)
@@ -79,7 +85,9 @@ func (s *Service) CreateOrder(ctx context.Context, cmd CreateOrderCmd) (order.Or
 		return existing, nil
 	}
 	if !found {
-		o, err := s.createPendingOrder(ctx, cmd.UserID, items, cmd.IdempotencyKey)
+		// Pass the NORMALIZED items forward (merged duplicates, stable order).
+		cmd.Items = items
+		o, err := s.createPendingOrder(ctx, cmd)
 		if err != nil {
 			return order.Order{}, err
 		}
@@ -90,9 +98,10 @@ func (s *Service) CreateOrder(ctx context.Context, cmd CreateOrderCmd) (order.Or
 	return s.runSaga(ctx, existing)
 }
 
-// createPendingOrder takes catalog snapshots, persists the PENDING order and
-// writes the order.created outbox event.
-func (s *Service) createPendingOrder(ctx context.Context, userID string, items []order.ItemQuantity, key string) (order.Order, error) {
+// createPendingOrder takes catalog snapshots, resolves the promo, persists
+// the PENDING order and writes the order.created outbox event.
+func (s *Service) createPendingOrder(ctx context.Context, cmd CreateOrderCmd) (order.Order, error) {
+	userID, items, key := cmd.UserID, cmd.Items, cmd.IdempotencyKey
 	skus := make([]string, len(items))
 	for i, it := range items {
 		skus[i] = it.SKU
@@ -134,6 +143,27 @@ func (s *Service) createPendingOrder(ctx context.Context, userID string, items [
 	if err != nil {
 		return order.Order{}, err
 	}
+
+	// Promo: an unknown or inactive code fails the create with a domain
+	// error (the checkout page shows it — no silent fake success).
+	if cmd.PromoCode != "" {
+		percent, found, promoErr := s.orders.PromoDiscount(ctx, cmd.PromoCode)
+		if promoErr != nil {
+			return order.Order{}, promoErr
+		}
+		if !found {
+			return order.Order{}, fmt.Errorf("%w: unknown or inactive promo code", ErrInvalidQuery)
+		}
+		discount := o.Total.MinorUnits * int64(percent) / 100
+		if discount > o.Total.MinorUnits {
+			discount = o.Total.MinorUnits
+		}
+		o.DiscountMinor = discount
+		o.Total.MinorUnits -= discount
+		o.PromoCode = cmd.PromoCode
+	}
+	o.DeliveryMethod = cmd.DeliveryMethod
+	o.Address = cmd.Address
 
 	err = s.orders.Create(ctx, o, key)
 	if errors.Is(err, ErrDuplicateIdempotencyKey) {

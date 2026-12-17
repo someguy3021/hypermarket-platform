@@ -72,6 +72,13 @@ type Order struct {
 	FailureReason string
 	Insufficient  []Insufficient
 	PaymentTxID   string
+	// Checkout-page choices: delivery method ("pvz"/"courier"), the free
+	// text address (or pickup point title), the applied promo code and the
+	// discount it subtracted from the items subtotal.
+	DeliveryMethod string
+	Address        string
+	PromoCode      string
+	DiscountMinor  int64
 }
 
 var (

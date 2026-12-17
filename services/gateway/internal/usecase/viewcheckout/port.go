@@ -18,6 +18,10 @@ type CreateCmd struct {
 	UserID         string
 	Items          []view.ItemQuantity
 	IdempotencyKey string
+	// Checkout-page choices; DeliveryMethod "" = courier.
+	DeliveryMethod string
+	Address        string
+	PromoCode      string
 }
 
 // OrderPage is one keyset page of the user's order history.

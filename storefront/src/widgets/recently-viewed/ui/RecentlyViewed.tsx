@@ -8,7 +8,6 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 
-import type { Product } from "@/entities/product";
 import { formatPrice } from "@/shared/lib/money";
 import { useCollection, COLLECTION_KEYS } from "@/shared/lib/collections";
 

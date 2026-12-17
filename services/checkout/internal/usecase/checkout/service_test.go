@@ -389,3 +389,7 @@ func (h *fakeOrders) FrequentlyTogether(_ context.Context, _ string, _ int) ([]S
 	return nil, nil
 }
 
+func (h *fakeOrders) PromoDiscount(_ context.Context, _ string) (int32, bool, error) {
+	return 0, false, nil
+}
+

@@ -10,6 +10,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
@@ -159,11 +160,10 @@ export default function OrdersPage() {
         <>
           <List sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, py: 0 }}>
             {orders.map((o) => (
+              <ListItem key={o.id} divider disableGutters disablePadding>
               <ListItemButton
-                key={o.id}
                 component={NextLink}
                 href={`/orders/${o.id}`}
-                divider
               >
                 <ListItemText
                   primary={
@@ -184,6 +184,7 @@ export default function OrdersPage() {
                   {formatPrice(o.total)}
                 </Typography>
               </ListItemButton>
+              </ListItem>
             ))}
           </List>
           {cursor ? (

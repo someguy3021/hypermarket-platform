@@ -8,7 +8,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import Typography from "@mui/material/Typography";
-import { useRouter } from "next/navigation";
+import NextLink from "next/link";
 import { useEffect, useState } from "react";
 
 import { ListSkeleton } from "@/shared/ui/skeletons";
@@ -19,7 +19,6 @@ const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 type CartItem = { sku: string; quantity: number };
-type Order = { id: string };
 
 // Session (and, for signed-in customers, bearer) headers for browser calls
 // into the gateway.
@@ -36,10 +35,8 @@ function authHeaders(contentType?: string): Record<string, string> {
 }
 
 export default function CartPage() {
-  const router = useRouter();
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     // Client-side cart fetch: the session/bearer headers live in the
@@ -65,37 +62,6 @@ export default function CartPage() {
     };
   }, []);
 
-  async function checkout() {
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/orders`, {
-        method: "POST",
-        headers: authHeaders("application/json"),
-        body: JSON.stringify({
-          idempotency_key: getSessionId() + "-" + Date.now(),
-          items: items,
-        }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `gateway ${res.status}`);
-      }
-      const order: Order = await res.json();
-      await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-      setItems([]);
-      // The order page renders the saga status; it polls nothing — refresh
-      // shows the settled state (paid) once the saga lands.
-      router.push(`/orders/${order.id}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "checkout failed");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
@@ -130,14 +96,13 @@ export default function CartPage() {
             ))}
           </List>
           <Button
-            onClick={checkout}
-            disabled={busy}
-            loading={busy}
+            component={NextLink}
+            href="/checkout"
             variant="contained"
             size="large"
             fullWidth
           >
-            {busy ? "Оформляем заказ (сага: резерв → оплата)…" : "Оформить заказ"}
+            Оформить заказ
           </Button>
         </>
       )}

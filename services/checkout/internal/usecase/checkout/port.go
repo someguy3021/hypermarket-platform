@@ -28,6 +28,10 @@ type CreateOrderCmd struct {
 	UserID         string
 	Items          []order.ItemQuantity
 	IdempotencyKey string
+	// Checkout-page choices; DeliveryMethod "" = courier.
+	DeliveryMethod string
+	Address        string
+	PromoCode      string
 }
 
 // Product is the catalog view the saga needs: identity + price snapshot.
@@ -77,6 +81,9 @@ type OrderRepository interface {
 	// FrequentlyTogether returns the SKUs most often ordered together with
 	// the anchor SKU (co-occurrence over past order items).
 	FrequentlyTogether(ctx context.Context, sku string, limit int) ([]SkuCount, error)
+	// PromoDiscount resolves an active promo code to its percent off;
+	// found=false for unknown or inactive codes.
+	PromoDiscount(ctx context.Context, code string) (percent int32, found bool, err error)
 }
 
 // OutboxEvent is one transactional message awaiting publication (stage 3).

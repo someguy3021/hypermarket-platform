@@ -33,6 +33,10 @@ type Order = {
   failure_reason?: string;
   insufficient?: { sku: string; requested: number; available: number }[];
   payment_tx_id?: string;
+  delivery_method?: string;
+  address?: string;
+  promo_code?: string;
+  discount_minor?: number;
 };
 
 async function fetchOrder(id: string): Promise<Order | null | undefined> {
@@ -143,6 +147,17 @@ export default async function OrderPage({
           variant="caption"
           sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
         >
+          Доставка
+        </Typography>
+        <Typography variant="body2" sx={{ mt: 0.5 }}>
+          {order.delivery_method === "pvz" ? "Пункт выдачи" : "Курьер до двери"}
+          {order.address ? ` — ${order.address}` : ""}
+        </Typography>
+        <Divider sx={{ my: 2 }} />
+        <Typography
+          variant="caption"
+          sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+        >
           Состав заказа
         </Typography>
         <List sx={{ mt: 1, py: 0 }}>
@@ -168,6 +183,22 @@ export default async function OrderPage({
             </ListItem>
           ))}
         </List>
+        {order.discount_minor && order.discount_minor > 0 ? (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Typography variant="body2" color="text.secondary">
+                Промокод {order.promo_code}
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: "error.main" }}>
+                −{formatPrice({
+                  minor_units: order.discount_minor,
+                  currency: order.total.currency,
+                })}
+              </Typography>
+            </Box>
+          </>
+        ) : null}
         <Divider sx={{ my: 2 }} />
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="body1" sx={{ fontWeight: 700 }}>

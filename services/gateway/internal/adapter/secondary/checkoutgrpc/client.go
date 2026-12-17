@@ -38,6 +38,9 @@ func (c *Client) CreateOrder(ctx context.Context, cmd viewcheckout.CreateCmd) (v
 		UserId:         cmd.UserID,
 		Items:          items,
 		IdempotencyKey: cmd.IdempotencyKey,
+		DeliveryMethod: cmd.DeliveryMethod,
+		Address:        cmd.Address,
+		PromoCode:      cmd.PromoCode,
 	})
 	if err != nil {
 		return view.Order{}, translate(err)
@@ -95,11 +98,15 @@ func toView(o *checkoutv1.Order) view.Order {
 	}
 	price := o.GetTotal()
 	out := view.Order{
-		ID:            o.GetId(),
-		Status:        statusDomain(o.GetStatus()),
-		Total:         view.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
-		FailureReason: o.GetFailureReason(),
-		PaymentTxID:   o.GetPaymentTxId(),
+		ID:             o.GetId(),
+		Status:         statusDomain(o.GetStatus()),
+		Total:          view.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
+		FailureReason:  o.GetFailureReason(),
+		PaymentTxID:    o.GetPaymentTxId(),
+		DeliveryMethod: o.GetDeliveryMethod(),
+		Address:        o.GetAddress(),
+		PromoCode:      o.GetPromoCode(),
+		DiscountMinor:  o.GetDiscountMinor(),
 	}
 	for _, it := range o.GetItems() {
 		unit := it.GetUnitPrice()

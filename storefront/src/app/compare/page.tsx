@@ -14,7 +14,6 @@ import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { useMemo } from "react";
 
-import type { Product } from "@/entities/product";
 import { formatPrice } from "@/shared/lib/money";
 import { useCollection, COLLECTION_KEYS } from "@/shared/lib/collections";
 import { EmptyState } from "@/shared/ui/empty-state";
