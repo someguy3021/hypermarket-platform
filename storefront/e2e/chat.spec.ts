@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 // fast tier (catalog search) — any assistant text is a pass.
 test("assistant chat answers through the degraded tier", async ({ page }) => {
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Открыть чат с ассистентом" }).click();
   await page.getByPlaceholder("Спросите что-нибудь…").fill("найди коврик для ванны");
   await page.keyboard.press("Enter");

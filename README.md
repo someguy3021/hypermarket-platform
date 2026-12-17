@@ -13,19 +13,35 @@ Event-driven marketplace — your own Ozon, in miniature: **12 Go microservices*
 
 ## The storefront
 
-A working shop, not a wireframe: catalog with pagination, product cards with
-attributes and reviews (MUI Rating), cart, checkout with the saga status rail,
-order history with JWT auth, admin campaigns, and a floating AI-consultant chat
-(roadmap). UI kit is **MUI v9** themed to the marketplace brand, structured as
-**Feature-Sliced Design** layers, linted by **oxlint**, covered by **27 Playwright
-e2e tests** running against the live stack.
+A working shop, not a wireframe — and it works on your phone, in the dark:
+
+- **Light and dark themes** with a header toggle, system preset and no flash
+  on load; every color lives in one MUI palette.
+- **Mobile app experience**: bottom tab bar, burger drawer with the live
+  category tree, sticky app bar — the desktop layout stays untouched.
+- **Checkout that ships**: delivery via pickup points (a seeded network with
+  a live picker) or courier with ETA, promo codes (`OZON10`, `WELCOME5`),
+  and the saga status rail on the order page.
+- **Trust surfaces**: reviews with verified-buyer badges and helpful votes,
+  similar products (pgvector embeddings), often-ordered-with blocks
+  (real co-occurrence over past orders), favorites, comparison table and
+  recently-viewed history.
+- **AI consultant** floating on every page — SSE chat over the assistant
+  service, degrading to catalog search when no LLM upstream is available.
+- **Skeleton loaders and snackbar toasts** everywhere, an Inter typographic
+  system and MUI Icons instead of emoji.
+
+UI kit is **MUI v9** themed to the marketplace brand, structured as
+**Feature-Sliced Design** layers (enforced by the arch model), linted by
+**oxlint** (zero-warnings baseline), covered by Playwright e2e against the
+live stack.
 
 | | |
 |---|---|
 | <a href="docs/screenshots/02-product-card.png"><img src="docs/screenshots/02-product-card.png" alt="Product card" width="100%"></a> | <a href="docs/screenshots/03-cart.png"><img src="docs/screenshots/03-cart.png" alt="Cart" width="100%"></a> |
-| *Product card: attributes, reviews, rating* | *Cart → checkout → order saga* |
-| <a href="docs/screenshots/04-login.png"><img src="docs/screenshots/04-login.png" alt="Login" width="100%"></a> | <a href="docs/screenshots/01-home-catalog.png"><img src="docs/screenshots/01-home-catalog.png" alt="Catalog" width="100%"></a> |
-| *JWT auth (access+rotation)* | *Catalog grid with discounts* |
+| *Product card: gallery, attributes, reviews* | *Cart → checkout page → saga* |
+| <a href="docs/screenshots/dark/01-home.png"><img src="docs/screenshots/dark/01-home.png" alt="Dark theme" width="100%"></a> | <a href="docs/screenshots/mobile/01-home.png"><img src="docs/screenshots/mobile/01-home.png" alt="Mobile" width="45%"></a> |
+| *Dark theme (system preset + toggle)* | *Mobile: tab bar, drawer, skeletons* |
 
 ## What works
 

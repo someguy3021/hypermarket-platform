@@ -8,7 +8,9 @@ export default defineConfig({
   timeout: 30_000,
   retries: 1,
   use: {
-    baseURL: "http://localhost:3000",
+    // E2E_BASE_URL lets a dev server (pnpm dev) stand in for the compose
+    // storefront while iterating on fixes.
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     // Trace on first retry — enough to debug, cheap to run.
     trace: "retain-on-failure",
   },

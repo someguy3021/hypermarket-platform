@@ -21,6 +21,7 @@ test("sitemap.xml lists the storefront entry points", async ({ request }) => {
 
 test("home page carries base metadata and OG", async ({ page }) => {
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/Hypermarket/);
   await expect(page.locator('meta[property="og:site_name"]')).toHaveCount(1);
   await expect(page.locator('meta[property="og:locale"]')).toHaveCount(1);
@@ -28,5 +29,6 @@ test("home page carries base metadata and OG", async ({ page }) => {
 
 test("search page title reflects the query (generateMetadata)", async ({ page }) => {
   await page.goto("/search?q=" + encodeURIComponent("коврики для ванны"));
+  await page.waitForLoadState("networkidle");
   await expect(page).toHaveTitle(/коврики для ванны/);
 });

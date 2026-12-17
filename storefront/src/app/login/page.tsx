@@ -51,7 +51,8 @@ export default function LoginPage() {
         setMode("login");
         return;
       }
-      setError(`Вход выполнен: роль ${body.role}`);
+      // The snackbar toast is the single "Вход выполнен" surface (the
+      // inline Alert stays for the register-created notice and errors).
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Ошибка";
       setError(msg);

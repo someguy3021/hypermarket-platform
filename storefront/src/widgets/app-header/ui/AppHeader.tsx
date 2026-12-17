@@ -130,7 +130,7 @@ export function AppHeader() {
         borderColor: "divider",
       }}
     >
-      <Toolbar sx={{ gap: 1.5 }}>
+      <Toolbar sx={{ gap: 1.5, flexWrap: "wrap" }}>
         <IconButton
           size="large"
           edge="start"
@@ -198,7 +198,7 @@ export function AppHeader() {
           </Popper>
         </Box>
 
-        <Box sx={{ flexGrow: 1, display: { xs: "none", sm: "block" } }}>
+        <Box sx={{ flexGrow: 1, order: { xs: 3, sm: 2 }, flexBasis: { xs: "100%", sm: "auto" } }}>
           <SearchBox />
         </Box>
 
@@ -241,9 +241,6 @@ export function AppHeader() {
         </Box>
       </Toolbar>
 
-      <Box sx={{ px: 2, pb: 1.5, display: { sm: "none" } }}>
-        <SearchBox />
-      </Box>
 
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
         {drawer}
