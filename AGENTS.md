@@ -24,7 +24,10 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 - `cmd/**` — composition root: собирает всё, импортирует слои только СВОЕГО сервиса.
 - Чужой `internal/` — запрещён всегда (и компилятором go-модулей тоже).
 - `pkg/**` — общий код без доменных знаний сервисов; `internal/domain/**` не импортирует pkg.
-- `storefront/**` — вне Go-архитектуры: Next.js + TS, свои границы (не предмет arch-модели).
+- `storefront/**` — вне Go-архитектуры: Next.js + TS, лейаут Feature-Sliced Design
+  (`src/app` — роутинг, `widgets/features/entities/shared` — слайсы с public-api через
+  index.ts). Границы — та же arch-модель (composed: storefront=fsd), `devst arch check`
+  енфорсит. Линт — oxlint (`pnpm lint`), пакет-менеджер — только pnpm.
 
 ## Окружение (проверка перед работой)
 
