@@ -4,11 +4,22 @@
 // localStorage (client-side session), so this page is a client component —
 // RSC pages cannot see the browser's token. Empty token → sign-in prompt.
 
-import Link from "next/link";
+import PersonIcon from "@mui/icons-material/Person";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import { useEffect, useState } from "react";
 
 import { formatPrice } from "@/shared/lib/money";
 import type { Money } from "@/shared/lib/money";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { ListSkeleton } from "@/shared/ui/skeletons";
 
 const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
@@ -28,12 +39,12 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Не удалось",
 };
 
-const STATUS_TONE: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-800 ring-amber-200",
-  reserved: "bg-sky-50 text-sky-800 ring-sky-200",
-  paid: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  cancelled: "bg-slate-100 text-slate-600 ring-slate-200",
-  failed: "bg-rose-50 text-rose-800 ring-rose-200",
+const STATUS_COLOR: Record<string, "warning" | "info" | "success" | "error" | "default"> = {
+  pending: "warning",
+  reserved: "info",
+  paid: "success",
+  cancelled: "default",
+  failed: "error",
 };
 
 export default function OrdersPage() {
@@ -120,80 +131,76 @@ export default function OrdersPage() {
 
   if (hasToken === false) {
     return (
-      <div className="mx-auto max-w-xl py-16 text-center">
-        <h1 className="text-xl font-bold">Мои заказы</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          История заказов доступна после входа.
-        </p>
-        <Link
-          href="/login"
-          className="mt-4 inline-block rounded-lg bg-[#005bff] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          Войти
-        </Link>
-      </div>
+      <EmptyState
+        icon={<PersonIcon sx={{ fontSize: 56 }} />}
+        title="Мои заказы"
+        text="История заказов доступна после входа."
+        action={{ label: "Войти", href: "/login" }}
+      />
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-xl font-bold">Мои заказы</h1>
-      {error ? (
-        <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
-          {error}
-        </div>
-      ) : null}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, maxWidth: 720, mx: "auto" }}>
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+        Мои заказы
+      </Typography>
+      {error ? <Alert severity="warning">{error}</Alert> : null}
       {orders === null ? (
-        <p className="text-sm text-slate-400">Загрузка…</p>
+        <ListSkeleton rows={5} />
       ) : orders.length === 0 ? (
-        <div className="rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-100">
-          <p className="text-slate-500">Заказов пока нет.</p>
-          <Link
-            href="/search"
-            className="mt-3 inline-block text-sm text-[#005bff] hover:underline"
-          >
-            Перейти в каталог →
-          </Link>
-        </div>
+        <EmptyState
+          icon={<PersonIcon sx={{ fontSize: 56 }} />}
+          title="Заказов пока нет"
+          text="Оформите первый заказ — он появится в истории со статусом саги."
+          action={{ label: "Перейти в каталог", href: "/" }}
+        />
       ) : (
         <>
-          <ul className="divide-y divide-slate-100 rounded-xl bg-white shadow-sm ring-1 ring-slate-100">
+          <List sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, py: 0 }}>
             {orders.map((o) => (
-              <li key={o.id} className="px-4 py-3">
-                <Link
-                  href={`/orders/${o.id}`}
-                  className="flex items-center justify-between transition hover:opacity-80"
-                >
-                  <div>
-                    <p className="font-mono text-sm font-medium">
+              <ListItemButton
+                key={o.id}
+                component={NextLink}
+                href={`/orders/${o.id}`}
+                divider
+              >
+                <ListItemText
+                  primary={
+                    <Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 500 }}>
                       {o.id.slice(0, 8)}
-                    </p>
-                    <span
-                      className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-semibold ring-1 ${
-                        STATUS_TONE[o.status] ?? "bg-slate-100 text-slate-600 ring-slate-200"
-                      }`}
-                    >
-                      {STATUS_LABEL[o.status] ?? o.status}
-                    </span>
-                  </div>
-                  <span className="text-sm font-bold">{formatPrice(o.total)}</span>
-                </Link>
-              </li>
+                    </Typography>
+                  }
+                  secondary={
+                    <Chip
+                      size="small"
+                      color={STATUS_COLOR[o.status] ?? "default"}
+                      label={STATUS_LABEL[o.status] ?? o.status}
+                      sx={{ mt: 0.5 }}
+                    />
+                  }
+                />
+                <Typography variant="body1" sx={{ fontWeight: 700 }}>
+                  {formatPrice(o.total)}
+                </Typography>
+              </ListItemButton>
             ))}
-          </ul>
+          </List>
           {cursor ? (
-            <button
+            <Button
               onClick={() => {
                 void load(cursor);
               }}
               disabled={loading}
-              className="w-full rounded-lg bg-white py-2.5 text-sm font-medium shadow-sm ring-1 ring-slate-200 hover:shadow-md disabled:opacity-50"
+              loading={loading}
+              variant="outlined"
+              fullWidth
             >
               {loading ? "Загрузка…" : "Показать ещё"}
-            </button>
+            </Button>
           ) : null}
         </>
       )}
-    </div>
+    </Box>
   );
 }

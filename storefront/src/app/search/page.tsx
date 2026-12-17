@@ -2,7 +2,15 @@
 // catalog contract (roadmap stage E6). Filters arrive as
 // /search?q=…&category_id=…&sort=…&filter.<key>=….
 
-import Link from "next/link";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import type { Metadata } from "next";
 import { fetchSearch, fetchCategories, SearchParams, Category } from "@/features/search";
 import { ProductCard } from "@/widgets/product-card";
@@ -78,19 +86,23 @@ function renderTree(categories: Category[], query: SearchQuery): React.ReactNode
       params.set(`filter.${key}`, value);
     }
     return (
-      <li key={cat.id}>
-        <Link
-          href={`/search?${params.toString()}`}
-          className={`block rounded px-2 py-1 text-sm transition hover:bg-slate-100 ${
-            active ? "bg-[#005bff]/10 font-medium text-[#005bff]" : "text-slate-600"
-          }`}
-        >
-          {cat.title}
-        </Link>
-        {(cat.children?.length ?? 0) > 0 ? (
-          <ul className="ml-3 border-l border-slate-200">{renderTree(cat.children ?? [], query)}</ul>
-        ) : null}
-      </li>
+      <ListItemButton
+        key={cat.id}
+        component={NextLink}
+        href={`/search?${params.toString()}`}
+        dense
+        sx={{
+          borderRadius: 2,
+          pl: cat.children?.length ? 1 : 2,
+          bgcolor: active ? "action.selected" : "transparent",
+          color: active ? "primary.main" : "text.primary",
+        }}
+      >
+        <ListItemText
+          primary={cat.title}
+          slotProps={{ primary: { variant: "body2", sx: { fontWeight: active ? 600 : 400 } } }}
+        />
+      </ListItemButton>
     );
   });
 }
@@ -117,76 +129,93 @@ export default async function SearchPage({
   ]);
 
   return (
-    <div className="space-y-4">
-      <header className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-        <h1 className="mb-3 text-lg font-bold">
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Paper sx={{ p: 2.5, borderRadius: 3 }}>
+        <Typography variant="h6" component="h1" sx={{ fontWeight: 700, mb: 1 }}>
           {q ? `Результаты поиска: «${q}»` : "Каталог"}
-        </h1>
+        </Typography>
         {result ? (
-          <p className="text-sm text-slate-500">
+          <Typography variant="body2" color="text.secondary">
             Найдено {result.total} товаров
             {result.next_cursor ? " — есть ещё страницы" : ""}
-          </p>
+          </Typography>
         ) : (
           <DegradedBanner>Каталог сейчас недоступен — попробуйте обновить страницу позже.</DegradedBanner>
         )}
-      </header>
+      </Paper>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
-        <aside className="space-y-4">
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "240px 1fr" }, gap: 3 }}>
+        <Box component="aside" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {categoriesResp ? (
-            <section className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-100">
-              <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <Paper sx={{ p: 1.5, borderRadius: 3 }}>
+              <Typography
+                variant="caption"
+                sx={{ px: 1, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+              >
                 Категории
-              </h2>
-              <ul>{renderTree(categoriesResp.categories, query)}</ul>
-            </section>
+              </Typography>
+              <List dense disablePadding>
+                {renderTree(categoriesResp.categories, query)}
+              </List>
+            </Paper>
           ) : null}
 
           {result && (result.facets?.length ?? 0) > 0 ? (
             result.facets.map((facet) => (
-              <section
-                key={facet.key}
-                className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-100"
-              >
-                <h2 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <Paper key={facet.key} sx={{ p: 1.5, borderRadius: 3 }}>
+                <Typography
+                  variant="caption"
+                  sx={{ px: 1, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+                >
                   {facet.title}
-                </h2>
-                <ul className="space-y-1">
+                </Typography>
+                <List dense disablePadding>
                   {facet.values.map((value) => {
                     const raw = value.value.string ?? String(value.value.number ?? "");
                     const active = params.filters?.[facet.key] === raw;
                     return (
-                      <li key={raw}>
-                        <Link
-                          href={facetHref(query, facet.key, raw)}
-                          className={`flex items-center justify-between rounded px-2 py-1 text-sm transition hover:bg-slate-100 ${
-                            active ? "bg-[#005bff]/10 font-medium text-[#005bff]" : "text-slate-600"
-                          }`}
-                        >
-                          <span>{value.label}</span>
-                          <span className="text-xs text-slate-400">{value.count}</span>
-                        </Link>
-                      </li>
+                      <ListItemButton
+                        key={raw}
+                        component={NextLink}
+                        href={facetHref(query, facet.key, raw)}
+                        dense
+                        sx={{
+                          borderRadius: 2,
+                          color: active ? "primary.main" : "text.primary",
+                          bgcolor: active ? "action.selected" : "transparent",
+                        }}
+                      >
+                        <ListItemText primary={value.label} slotProps={{ primary: { variant: "body2" } }} />
+                        <Typography variant="caption" color="text.secondary">
+                          {value.count}
+                        </Typography>
+                      </ListItemButton>
                     );
                   })}
-                </ul>
-              </section>
+                </List>
+              </Paper>
             ))
           ) : null}
-        </aside>
+        </Box>
 
-        <section>
+        <Box component="section">
           {result && (result.items?.length ?? 0) > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
+                  gap: 2,
+                }}
+              >
                 {result.items.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
-              </div>
+              </Box>
               {result.next_cursor ? (
-                <div className="mt-4 text-center">
-                  <Link
+                <Box sx={{ mt: 3, textAlign: "center" }}>
+                  <Button
+                    component={NextLink}
                     href={`/search?${new URLSearchParams({
                       ...(q ? { q } : {}),
                       ...(params.category_id ? { category_id: params.category_id } : {}),
@@ -196,36 +225,42 @@ export default async function SearchPage({
                       ),
                       cursor: result.next_cursor,
                     }).toString()}`}
-                    className="inline-block rounded-lg bg-white px-5 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
+                    variant="outlined"
+                    size="large"
+                    sx={{ px: 6 }}
                   >
                     Показать ещё
-                  </Link>
-                </div>
+                  </Button>
+                </Box>
               ) : null}
             </>
           ) : result ? (
-            <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-              <p className="text-center text-slate-500">
+            <Paper sx={{ p: 4, borderRadius: 3, textAlign: "center" }}>
+              <Typography variant="body1" color="text.secondary">
                 По запросу ничего не нашлось. Попробуйте изменить запрос или сбросить фильтры.
-              </p>
-              <p className="mt-3 text-center text-xs uppercase tracking-wide text-slate-400">
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ mt: 3, display: "block", textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+              >
                 Может, вы искали:
-              </p>
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
+              </Typography>
+              <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1 }}>
                 {(categoriesResp?.categories ?? []).slice(0, 8).map((cat) => (
-                  <Link
+                  <Chip
                     key={cat.id}
+                    component={NextLink}
                     href={`/search?q=${encodeURIComponent(cat.title)}`}
-                    className="rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-600 ring-1 ring-slate-200 transition hover:bg-[#005bff]/10 hover:text-[#005bff]"
-                  >
-                    {cat.title}
-                  </Link>
+                    label={cat.title}
+                    variant="outlined"
+                    clickable
+                  />
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Paper>
           ) : null}
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

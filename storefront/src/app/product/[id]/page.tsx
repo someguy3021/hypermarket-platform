@@ -2,12 +2,20 @@
 // price (promo-discounted when a campaign applies) and the cart button.
 // 404 renders the "product vanished" state; gateway trouble degrades.
 
-import Link from "next/link";
+import Box from "@mui/material/Box";
+import Breadcrumbs from "@mui/material/Breadcrumbs";
+import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
+import Link from "@mui/material/Link";
+import Paper from "@mui/material/Paper";
+import Rating from "@mui/material/Rating";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { fetchProduct, type Product } from "@/entities/product";
-import { fetchProductReviews, fetchProductRating, ratingStars } from "@/features/review";
+import { fetchProductReviews, fetchProductRating } from "@/features/review";
 import { formatPrice } from "@/shared/lib/money";
 import { AddToCartButton } from "@/features/add-to-cart";
 import { ReviewForm } from "@/features/review";
@@ -53,11 +61,11 @@ export default async function ProductPage({
   }
   if (!product) {
     return (
-      <div className="mx-auto max-w-2xl py-16">
+      <Box sx={{ maxWidth: 640, mx: "auto", py: 6 }}>
         <DegradedBanner>
           Каталог сейчас недоступен — попробуйте обновить страницу позже.
         </DegradedBanner>
-      </div>
+      </Box>
     );
   }
 
@@ -73,127 +81,144 @@ export default async function ProductPage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <nav className="text-sm text-slate-500">
-        <Link href="/search" className="hover:text-[#005bff]">
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Breadcrumbs aria-label="breadcrumb" sx={{ fontSize: 14 }}>
+        <Link component={NextLink} href="/search" underline="hover" color="text.secondary">
           Каталог
         </Link>
-        <span className="mx-2">/</span>
-        <span>{product.category}</span>
-      </nav>
+        <Typography color="text.secondary" sx={{ fontSize: 14 }}>
+          {product.category}
+        </Typography>
+      </Breadcrumbs>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3 }}>
+        <Paper sx={{ overflow: "hidden", borderRadius: 4 }} elevation={0} variant="outlined">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={product.image_url}
             alt={product.title}
-            className="aspect-square w-full object-cover"
+            style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }}
           />
-        </div>
+        </Paper>
 
-        <div className="space-y-4">
-          <p className="text-sm text-slate-400">{product.brand}</p>
-          <h1 className="text-2xl font-bold leading-snug">{product.title}</h1>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+          <Typography variant="body2" color="text.secondary">
+            {product.brand}
+          </Typography>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+            {product.title}
+          </Typography>
           {rating && rating.count > 0 ? (
-            <p className="flex items-center gap-2 text-sm text-slate-600">
-              <span className="text-amber-500" aria-hidden>
-                {ratingStars(rating.average)}
-              </span>
-              {rating.average.toFixed(1)} · {rating.count} отзыв
-              {rating.count === 1 ? "" : rating.count < 5 ? "а" : "ов"}
-            </p>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Rating value={rating.average} precision={0.1} readOnly size="small" />
+              <Typography variant="body2" color="text.secondary">
+                {rating.average.toFixed(1)} · {rating.count} отзыв
+                {rating.count === 1 ? "" : rating.count < 5 ? "а" : "ов"}
+              </Typography>
+            </Box>
           ) : null}
-          <p className="text-3xl font-black text-slate-900">
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, mt: 1 }}>
             {discounted !== undefined ? (
               <>
-                <span className="mr-3 text-[#f91155]">
+                <Typography variant="h4" sx={{ fontWeight: 900, color: "error.main" }}>
                   {formatPrice({
                     minor_units: discounted,
                     currency: product.price.currency,
                   })}
-                </span>
-                <span className="text-lg font-normal text-slate-400 line-through">
+                </Typography>
+                <Typography variant="body1" color="text.secondary" sx={{ textDecoration: "line-through" }}>
                   {formatPrice(product.price)}
-                </span>
+                </Typography>
               </>
             ) : (
-              formatPrice(product.price)
+              <Typography variant="h4" sx={{ fontWeight: 900 }}>
+                {formatPrice(product.price)}
+              </Typography>
             )}
-          </p>
+          </Box>
           {product.discount_percent ? (
-            <span className="inline-block rounded bg-[#f91155] px-2 py-1 text-xs font-bold text-white">
-              Скидка −{product.discount_percent}% по акции
-            </span>
+            <Chip color="error" size="small" label={`Скидка −${product.discount_percent}% по акции`} sx={{ alignSelf: "flex-start" }} />
           ) : null}
 
-          <AddToCartButton sku={product.sku} />
+          <Box sx={{ mt: 1.5 }}>
+            <AddToCartButton sku={product.sku} />
+          </Box>
 
           {product.description ? (
-            <p className="pt-2 text-sm leading-relaxed text-slate-600">
+            <Typography variant="body2" color="text.secondary" sx={{ pt: 1, lineHeight: 1.7 }}>
               {product.description}
-            </p>
+            </Typography>
           ) : null}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {product.attributes && product.attributes.length > 0 ? (
-        <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+        <Paper variant="outlined" sx={{ borderRadius: 3, p: 3 }}>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+          >
             Характеристики
-          </h2>
-          <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          </Typography>
+          <Box component="dl" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, columnGap: 4, mt: 1.5 }}>
             {product.attributes.map((a) => (
-              <div
+              <Box
                 key={a.key}
-                className="flex items-baseline justify-between border-b border-dashed border-slate-100 py-2"
+                component="div"
+                sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", borderBottom: 1, borderStyle: "dashed", borderColor: "divider", py: 1 }}
               >
-                <dt className="text-sm text-slate-500">{a.title}</dt>
-                <dd className="text-sm font-medium text-slate-900">
+                <Box component="dt" sx={{ typography: "body2", color: "text.secondary" }}>
+                  {a.title}
+                </Box>
+                <Box component="dd" sx={{ typography: "body2", fontWeight: 500, m: 0 }}>
                   {a.display}
-                </dd>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </dl>
-        </section>
+          </Box>
+        </Paper>
       ) : null}
 
-      <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+      <Paper variant="outlined" sx={{ borderRadius: 3, p: 3 }}>
+        <Typography
+          variant="caption"
+          sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+        >
           Отзывы
-        </h2>
+        </Typography>
         {reviews && reviews.reviews.length > 0 ? (
-          <ul className="space-y-3">
+          <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 2, display: "flex", flexDirection: "column", gap: 1.5 }}>
             {reviews.reviews.map((rv) => (
-              <li key={rv.id} className="rounded-lg bg-slate-50 p-3">
-                <p className="flex items-center justify-between text-sm">
-                  <span className="font-semibold">{rv.author}</span>
-                  <span className="text-amber-500" aria-hidden>
-                    {"★".repeat(rv.rating)}
-                  </span>
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">{rv.text}</p>
-                <p className="mt-1 text-xs text-slate-400">
+              <Box key={rv.id} component="li" sx={{ bgcolor: "background.default", borderRadius: 3, p: 2 }}>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                    {rv.author}
+                  </Typography>
+                  <Rating value={rv.rating} readOnly size="small" />
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.6 }}>
+                  {rv.text}
+                </Typography>
+                <Typography variant="caption" color="text.disabled" sx={{ mt: 0.5, display: "block" }}>
                   {new Date(rv.created_at).toLocaleDateString("ru-RU", {
                     day: "numeric",
                     month: "long",
                     year: "numeric",
                   })}
-                </p>
-              </li>
+                </Typography>
+              </Box>
             ))}
-          </ul>
+          </Box>
         ) : (
-          <p className="text-sm text-slate-500">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
             {reviews
               ? "Отзывов пока нет — станьте первым!"
               : "Отзывы сейчас недоступны."}
-          </p>
+          </Typography>
         )}
-        <div className="mt-4">
-          <ReviewForm sku={product.sku} />
-        </div>
-      </section>
-    </div>
+        <Divider sx={{ my: 2.5 }} />
+        <ReviewForm sku={product.sku} />
+      </Paper>
+    </Box>
   );
 }

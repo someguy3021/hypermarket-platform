@@ -1,26 +1,39 @@
-import Link from "next/link";
+import SearchOffIcon from "@mui/icons-material/SearchOff";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto max-w-xl py-20 text-center">
-      <h1 className="text-2xl font-black">404 — страница не найдена</h1>
-      <p className="mt-2 text-sm text-slate-500">
+    <Box
+      sx={{
+        textAlign: "center",
+        py: { xs: 8, md: 14 },
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 1,
+      }}
+    >
+      <Typography variant="h2" sx={{ fontWeight: 900, color: "primary.main", letterSpacing: -2 }}>
+        404
+      </Typography>
+      <Typography variant="h6">Страница не найдена</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
         Возможно, товар сняли с продажи или ссылка устарела.
-      </p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Link
-          href="/"
-          className="rounded-lg bg-[#005bff] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
+      </Typography>
+      <Box sx={{ display: "flex", gap: 1.5, mt: 3 }}>
+        <Button component={NextLink} href="/" variant="contained">
           На главную
-        </Link>
-        <Link
-          href="/search"
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:border-[#005bff] hover:text-[#005bff]"
-        >
+        </Button>
+        <Button component={NextLink} href="/search" variant="outlined">
           В каталог
-        </Link>
-      </div>
-    </div>
+        </Button>
+      </Box>
+      <Box sx={{ mt: 4, color: "text.disabled" }}>
+        <SearchOffIcon sx={{ fontSize: 72 }} />
+      </Box>
+    </Box>
   );
 }

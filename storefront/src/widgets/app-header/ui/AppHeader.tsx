@@ -1,0 +1,153 @@
+"use client";
+
+// Sticky application bar: brand, search, theme toggle and account links.
+// On phones it collapses to a burger drawer + a full-width search row
+// (the bottom tab bar takes over the main navigation).
+import MenuIcon from "@mui/icons-material/Menu";
+import PersonIcon from "@mui/icons-material/Person";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
+import StorefrontIcon from "@mui/icons-material/Storefront";
+import AppBar from "@mui/material/AppBar";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
+import Drawer from "@mui/material/Drawer";
+import IconButton from "@mui/material/IconButton";
+import Link from "@mui/material/Link";
+import MenuList from "@mui/material/MenuList";
+import Toolbar from "@mui/material/Toolbar";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+import { SearchBox } from "@/features/search";
+import { ThemeToggle } from "@/shared/ui/theme-toggle/ThemeToggle";
+
+const NAV = [
+  { href: "/orders", label: "Заказы", icon: ReceiptLongIcon },
+  { href: "/cart", label: "Корзина", icon: ShoppingBagIcon },
+];
+
+export function AppHeader() {
+  const pathname = usePathname();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const drawer = (
+    <Box sx={{ width: 260 }} role="presentation">
+      <Box sx={{ px: 2, py: 2, display: "flex", alignItems: "center", gap: 1 }}>
+        <StorefrontIcon color="primary" />
+        <Typography variant="h6" sx={{ fontWeight: 900 }}>
+          Hypermarket
+        </Typography>
+      </Box>
+      <Divider />
+      <MenuList>
+        {[
+          { href: "/", label: "Каталог", icon: StorefrontIcon },
+          { href: "/search", label: "Поиск", icon: MenuIcon },
+          ...NAV,
+          { href: "/login", label: "Войти", icon: PersonIcon },
+        ].map((item) => (
+          <NextLink
+            key={item.href}
+            href={item.href}
+            style={{ textDecoration: "none", color: "inherit" }}
+            onClick={() => setDrawerOpen(false)}
+          >
+            <Box component="li" sx={{ px: 2, py: 1 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <item.icon fontSize="small" sx={{ color: "primary.main" }} />
+                <Typography variant="body1">{item.label}</Typography>
+              </Box>
+            </Box>
+          </NextLink>
+        ))}
+      </MenuList>
+    </Box>
+  );
+
+  return (
+    <AppBar
+      position="sticky"
+      color="inherit"
+      elevation={0}
+      sx={{
+        bgcolor: { xs: "background.paper", md: "primary.main" },
+        color: { xs: "text.primary", md: "primary.contrastText" },
+        borderBottom: { xs: 1, md: 0 },
+        borderColor: "divider",
+      }}
+    >
+      <Toolbar sx={{ gap: 1.5 }}>
+        <IconButton
+          size="large"
+          edge="start"
+          color="inherit"
+          aria-label="Открыть меню"
+          sx={{ display: { md: "none" } }}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <MenuIcon />
+        </IconButton>
+
+        <Link
+          component={NextLink}
+          href="/"
+          color="inherit"
+          underline="none"
+          sx={{ display: "flex", alignItems: "center", gap: 1 }}
+        >
+          <StorefrontIcon />
+          <Typography variant="h6" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
+            Hypermarket
+          </Typography>
+        </Link>
+
+        <Box sx={{ flexGrow: 1, display: { xs: "none", sm: "block" } }}>
+          <SearchBox />
+        </Box>
+
+        <Box sx={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 0.5 }}>
+          {NAV.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Button
+                key={item.href}
+                component={NextLink}
+                href={item.href}
+                color="inherit"
+                startIcon={<item.icon />}
+                sx={{
+                  display: { xs: "none", md: "inline-flex" },
+                  bgcolor: active ? "rgba(255,255,255,0.18)" : "transparent",
+                }}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
+          <IconButton
+            component={NextLink}
+            href="/login"
+            color="inherit"
+            aria-label="Профиль"
+            sx={{ display: { md: "none" } }}
+          >
+            <PersonIcon />
+          </IconButton>
+          <ThemeToggle />
+        </Box>
+      </Toolbar>
+
+      <Box sx={{ px: 2, pb: 1.5, display: { sm: "none" } }}>
+        <SearchBox />
+      </Box>
+
+      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
+        {drawer}
+      </Drawer>
+    </AppBar>
+  );
+}

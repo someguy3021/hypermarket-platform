@@ -1,5 +1,13 @@
 "use client";
 
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import ListItemText from "@mui/material/ListItemText";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
 const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
@@ -7,63 +15,87 @@ const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 type Order = { id: string; status: string; total: { minor_units: number; currency: string }; user_id?: string };
 type Notification = { id: string; text: string; created_at: string };
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Box>
+      <Typography
+        variant="caption"
+        sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+      >
+        {title}
+      </Typography>
+      <Paper variant="outlined" sx={{ borderRadius: 3, mt: 1 }}>
+        <List sx={{ py: 0 }}>{children}</List>
+      </Paper>
+    </Box>
+  );
+}
+
 export default function AdminPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("hm_access");
-    const headers = { Authorization: `Bearer ${token ?? ""}` };
+    let cancelled = false;
     (async () => {
       try {
+        const token = localStorage.getItem("hm_access");
+        const headers = { Authorization: `Bearer ${token ?? ""}` };
         const [ordersRes, notifRes] = await Promise.all([
           fetch(`${GATEWAY}/api/v1/admin/orders?limit=20`, { headers }),
           fetch(`${GATEWAY}/api/v1/admin/notifications?limit=20`, { headers }),
         ]);
         if (ordersRes.status === 403 || ordersRes.status === 401) {
-          setError("Нужен вход под администратором (/login).");
+          if (!cancelled) setError("Нужен вход под администратором (/login).");
           return;
         }
-        setOrders((await ordersRes.json()).orders ?? []);
-        setNotifications((await notifRes.json()).notifications ?? []);
+        const fetchedOrders = (await ordersRes.json()).orders ?? [];
+        const notifs = (await notifRes.json()).notifications ?? [];
+        if (!cancelled) {
+          setOrders(fetchedOrders);
+          setNotifications(notifs);
+        }
       } catch {
-        setError("Админ-API недоступно");
+        if (!cancelled) setError("Админ-API недоступно");
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold">Админка</h1>
-      {error ? (
-        <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">{error}</div>
-      ) : null}
-      <section>
-        <h2 className="mb-2 text-sm font-bold uppercase text-slate-400">Заказы</h2>
-        <ul className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
-          {(orders ?? []).map((o) => (
-            <li key={o.id} className="flex items-center justify-between px-4 py-2 text-sm">
-              <span className="font-mono text-xs">{o.id.slice(0, 8)}</span>
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold">{o.status}</span>
-            </li>
-          ))}
-          {orders !== null && orders.length === 0 ? (
-            <li className="px-4 py-2 text-sm text-slate-400">Пока нет заказов</li>
-          ) : null}
-        </ul>
-      </section>
-      <section>
-        <h2 className="mb-2 text-sm font-bold uppercase text-slate-400">Нотификации (из Kafka)</h2>
-        <ul className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
-          {notifications.map((n) => (
-            <li key={n.id} className="px-4 py-2 text-sm">{n.text}</li>
-          ))}
-          {notifications.length === 0 ? (
-            <li className="px-4 py-2 text-sm text-slate-400">Пока пусто</li>
-          ) : null}
-        </ul>
-      </section>
-    </div>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+        Админка
+      </Typography>
+      {error ? <Alert severity="warning">{error}</Alert> : null}
+      <Section title="Заказы">
+        {(orders ?? []).map((o) => (
+          <ListItem key={o.id} divider
+            secondaryAction={<Chip size="small" label={o.status} />}
+          >
+            <ListItemText
+              primary={o.id.slice(0, 8)}
+              slotProps={{ primary: { sx: { fontFamily: "monospace", fontSize: 13 } } }}
+            />
+          </ListItem>
+        ))}
+        {orders !== null && orders.length === 0 ? (
+          <ListItem><ListItemText primary="Пока нет заказов" slotProps={{ primary: { color: "text.secondary" } }} /></ListItem>
+        ) : null}
+      </Section>
+      <Section title="Нотификации (из Kafka)">
+        {notifications.map((n) => (
+          <ListItem key={n.id} divider>
+            <ListItemText primary={n.text} slotProps={{ primary: { variant: "body2" } }} />
+          </ListItem>
+        ))}
+        {notifications.length === 0 ? (
+          <ListItem><ListItemText primary="Пока пусто" slotProps={{ primary: { color: "text.secondary" } }} /></ListItem>
+        ) : null}
+      </Section>
+    </Box>
   );
 }

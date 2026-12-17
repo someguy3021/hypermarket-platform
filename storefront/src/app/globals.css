@@ -1,6 +1,8 @@
-@import "tailwindcss";
+/* Tailwind utilities + theme scale only: preflight is disabled — MUI
+   CssBaseline is the single reset (it owns color-scheme for the dark theme). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-/* Ozon-inspired accent; kept in one place so the theme is swappable. */
 @theme {
   --color-brand: #005bff;
 }

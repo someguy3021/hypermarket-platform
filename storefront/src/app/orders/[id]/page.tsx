@@ -2,7 +2,20 @@
 // reserved → paid / cancelled / failed — line items and total. The gateway
 // 404s unknown ids; gateway trouble degrades gracefully.
 
-import Link from "next/link";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import ListItemText from "@mui/material/ListItemText";
+import Paper from "@mui/material/Paper";
+import Step from "@mui/material/Step";
+import StepLabel from "@mui/material/StepLabel";
+import Stepper from "@mui/material/Stepper";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -37,22 +50,23 @@ async function fetchOrder(id: string): Promise<Order | null | undefined> {
 }
 
 // Saga steps shown as a progress rail; the order passes them in order.
-const STEPS = ["pending", "reserved", "paid"] as const;
+const STEPS = ["Обработка", "Резерв", "Оплата"] as const;
+const STEP_STATUS = ["pending", "reserved", "paid"] as const;
 
-function statusMeta(status: string): { label: string; tone: string } {
+function statusChip(status: string): { label: string; color: "warning" | "info" | "success" | "error" | "default" } {
   switch (status) {
     case "pending":
-      return { label: "В обработке", tone: "bg-amber-50 text-amber-800 ring-amber-200" };
+      return { label: "В обработке", color: "warning" };
     case "reserved":
-      return { label: "Товар зарезервирован", tone: "bg-sky-50 text-sky-800 ring-sky-200" };
+      return { label: "Товар зарезервирован", color: "info" };
     case "paid":
-      return { label: "Оплачен", tone: "bg-emerald-50 text-emerald-800 ring-emerald-200" };
+      return { label: "Оплачен", color: "success" };
     case "cancelled":
-      return { label: "Отменён", tone: "bg-slate-100 text-slate-600 ring-slate-200" };
+      return { label: "Отменён", color: "default" };
     case "failed":
-      return { label: "Не удалось оформить", tone: "bg-rose-50 text-rose-800 ring-rose-200" };
+      return { label: "Не удалось оформить", color: "error" };
     default:
-      return { label: status, tone: "bg-slate-100 text-slate-600 ring-slate-200" };
+      return { label: status, color: "default" };
   }
 }
 
@@ -78,97 +92,101 @@ export default async function OrderPage({
   }
   if (!order) {
     return (
-      <div className="mx-auto max-w-xl py-16">
-        <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
+      <Box sx={{ maxWidth: 640, mx: "auto", py: 6 }}>
+        <Alert severity="warning">
           Сервис заказов сейчас недоступен — попробуйте обновить страницу позже.
-        </div>
-      </div>
+        </Alert>
+      </Box>
     );
   }
 
-  const meta = statusMeta(order.status);
-  const stepIndex = STEPS.indexOf(order.status as (typeof STEPS)[number]);
+  const meta = statusChip(order.status);
+  const stepIndex = STEP_STATUS.indexOf(order.status as (typeof STEP_STATUS)[number]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-xl font-bold">
-          Заказ <span className="font-mono">{order.id.slice(0, 8)}</span>
-        </h1>
-        <span className={`inline-block rounded-lg px-3 py-1 text-sm font-semibold ring-1 ${meta.tone}`}>
-          {meta.label}
-        </span>
-      </header>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3, maxWidth: 720, mx: "auto" }}>
+      <Box>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+          Заказ <Box component="span" sx={{ fontFamily: "monospace" }}>{order.id.slice(0, 8)}</Box>
+        </Typography>
+        <Chip label={meta.label} color={meta.color} sx={{ mt: 1 }} />
+      </Box>
 
-      {(order.status === "pending" || order.status === "reserved") && (
-        <ol className="flex items-center gap-2 text-xs text-slate-500">
-          {STEPS.map((step, i) => (
-            <li
-              key={step}
-              className={`flex-1 rounded-full px-3 py-1.5 text-center ring-1 ${
-                i <= stepIndex
-                  ? "bg-[#005bff]/10 font-semibold text-[#005bff] ring-[#005bff]/30"
-                  : "bg-slate-50 ring-slate-200"
-              }`}
-            >
-              {step === "pending" ? "Обработка" : step === "reserved" ? "Резерв" : "Оплата"}
-            </li>
+      {order.status === "pending" || order.status === "reserved" ? (
+        <Stepper activeStep={stepIndex === -1 ? 0 : stepIndex} alternativeLabel>
+          {STEPS.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
           ))}
-        </ol>
-      )}
+        </Stepper>
+      ) : null}
 
       {order.failure_reason ? (
-        <div className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200">
-          Причина: {order.failure_reason}
-        </div>
+        <Alert severity="error">Причина: {order.failure_reason}</Alert>
       ) : null}
       {order.insufficient && order.insufficient.length > 0 ? (
-        <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
+        <Alert severity="warning">
           Не хватило товара:
-          <ul className="mt-1 list-inside list-disc">
+          <Box component="ul" sx={{ mt: 0.5, pl: 2.5 }}>
             {order.insufficient.map((i) => (
-              <li key={i.sku}>
+              <Box component="li" key={i.sku}>
                 {i.sku}: запросили {i.requested}, было {i.available}
-              </li>
+              </Box>
             ))}
-          </ul>
-        </div>
+          </Box>
+        </Alert>
       ) : null}
 
-      <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-400">
+      <Paper variant="outlined" sx={{ borderRadius: 3, p: 3 }}>
+        <Typography
+          variant="caption"
+          sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+        >
           Состав заказа
-        </h2>
-        <ul className="divide-y divide-slate-100">
+        </Typography>
+        <List sx={{ mt: 1, py: 0 }}>
           {order.items.map((it) => (
-            <li key={it.sku} className="flex items-center justify-between py-2.5">
-              <div>
-                <p className="text-sm font-medium">{it.title}</p>
-                <p className="text-xs text-slate-400">
-                  {it.sku} × {it.quantity}
-                </p>
-              </div>
-              <span className="text-sm font-semibold">
-                {formatPrice({
-                  minor_units: it.unit_price.minor_units * it.quantity,
-                  currency: it.unit_price.currency,
-                })}
-              </span>
-            </li>
+            <ListItem
+              key={it.sku}
+              disableGutters
+              divider
+              secondaryAction={
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {formatPrice({
+                    minor_units: it.unit_price.minor_units * it.quantity,
+                    currency: it.unit_price.currency,
+                  })}
+                </Typography>
+              }
+            >
+              <ListItemText
+                primary={it.title}
+                secondary={`${it.sku} × ${it.quantity}`}
+                slotProps={{ primary: { variant: "body2", sx: { fontWeight: 500 } } }}
+              />
+            </ListItem>
           ))}
-        </ul>
-        <p className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-base font-bold">
-          Итого
-          <span>{formatPrice(order.total)}</span>
-        </p>
+        </List>
+        <Divider sx={{ my: 2 }} />
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Typography variant="body1" sx={{ fontWeight: 700 }}>
+            Итого
+          </Typography>
+          <Typography variant="h6" sx={{ fontWeight: 900 }}>
+            {formatPrice(order.total)}
+          </Typography>
+        </Box>
         {order.payment_tx_id ? (
-          <p className="mt-1 text-xs text-slate-400">Платёж: {order.payment_tx_id}</p>
+          <Typography variant="caption" color="text.disabled" sx={{ mt: 0.5, display: "block" }}>
+            Платёж: {order.payment_tx_id}
+          </Typography>
         ) : null}
-      </section>
+      </Paper>
 
-      <Link href="/" className="inline-block text-sm text-[#005bff] hover:underline">
+      <Button component={NextLink} href="/" color="inherit" sx={{ alignSelf: "flex-start" }}>
         ← Продолжить покупки
-      </Link>
-    </div>
+      </Button>
+    </Box>
   );
 }

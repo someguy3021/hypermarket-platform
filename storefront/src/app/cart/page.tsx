@@ -1,8 +1,18 @@
 "use client";
 
+import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import ListItemText from "@mui/material/ListItemText";
+import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { ListSkeleton } from "@/shared/ui/skeletons";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { getSessionId } from "@/shared/lib/session";
 
 const BROWSER_GATEWAY_URL =
@@ -88,38 +98,49 @@ export default function CartPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Корзина</h1>
-      {error ? (
-        <div className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
-          {error}
-        </div>
-      ) : null}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+        Корзина
+      </Typography>
+      {error ? <Alert severity="warning">{error}</Alert> : null}
       {items === null ? (
-        <p className="text-sm text-slate-400">Загрузка…</p>
+        <ListSkeleton rows={3} />
       ) : items.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          Пусто. Добавьте что-нибудь из каталога.
-        </p>
+        <EmptyState
+          icon={<ShoppingBagIcon sx={{ fontSize: 56 }} />}
+          title="Пусто"
+          text="Добавьте что-нибудь из каталога — товары появятся здесь."
+          action={{ label: "Перейти в каталог", href: "/" }}
+        />
       ) : (
         <>
-          <ul className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
+          <List sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, py: 0 }}>
             {items.map((it) => (
-              <li key={it.sku} className="flex items-center justify-between px-4 py-3">
-                <span className="text-sm font-medium">{it.sku}</span>
-                <span className="text-sm text-slate-500">× {it.quantity}</span>
-              </li>
+              <ListItem
+                key={it.sku}
+                secondaryAction={
+                  <Typography variant="body2" color="text.secondary">
+                    × {it.quantity}
+                  </Typography>
+                }
+                divider
+              >
+                <ListItemText primary={it.sku} slotProps={{ primary: { sx: { fontWeight: 500 } } }} />
+              </ListItem>
             ))}
-          </ul>
-          <button
+          </List>
+          <Button
             onClick={checkout}
             disabled={busy}
-            className="w-full rounded-lg bg-[#005bff] py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+            loading={busy}
+            variant="contained"
+            size="large"
+            fullWidth
           >
             {busy ? "Оформляем заказ (сага: резерв → оплата)…" : "Оформить заказ"}
-          </button>
+          </Button>
         </>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,15 @@
 "use client";
 
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import ListItemText from "@mui/material/ListItemText";
+import Paper from "@mui/material/Paper";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
 const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
@@ -90,66 +100,58 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-xl font-bold">Кампании</h1>
-      {error ? (
-        <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 ring-1 ring-amber-200">{error}</div>
-      ) : null}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+        Кампании
+      </Typography>
+      {error ? <Alert severity="warning">{error}</Alert> : null}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 ring-1 ring-slate-100">
-        <input
-          className="rounded-lg px-3 py-2 text-sm ring-1 ring-slate-200"
-          placeholder="Название"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <input
-          className="w-24 rounded-lg px-3 py-2 text-sm ring-1 ring-slate-200"
-          placeholder="%"
-          value={discount}
-          onChange={(e) => setDiscount(e.target.value)}
-        />
-        <input
-          className="min-w-[16rem] flex-1 rounded-lg px-3 py-2 text-sm ring-1 ring-slate-200"
+      <Paper variant="outlined" sx={{ borderRadius: 3, p: 2, display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center" }}>
+        <TextField size="small" placeholder="Название" label="Название" value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField size="small" placeholder="%" label="Скидка" value={discount} onChange={(e) => setDiscount(e.target.value)} sx={{ width: 110 }} />
+        <TextField
+          size="small"
           placeholder="SKU через запятую, напр. HM-AU-005,HM-SP-004"
+          label="SKU"
           value={skus}
           onChange={(e) => setSkus(e.target.value)}
+          sx={{ minWidth: 260, flexGrow: 1 }}
         />
-        <button
-          onClick={create}
-          className="rounded-lg bg-[#005bff] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          Создать (неактивной)
-        </button>
-      </div>
+        <Button onClick={create} variant="contained">Создать (неактивной)</Button>
+      </Paper>
 
-      <ul className="divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-100">
-        {(campaigns ?? []).map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-            <span>
-              <b>{c.name}</b> — −{c.discount_percent}% на {c.skus.join(", ")}
-            </span>
-            <span className="flex items-center gap-2">
-              <span
-                className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                  c.active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {c.active ? "активна" : "выключена"}
-              </span>
-              <button onClick={() => toggle(c)} className="text-xs text-[#005bff] hover:underline">
-                {c.active ? "выключить" : "включить"}
-              </button>
-              <button onClick={() => remove(c)} className="text-xs text-red-500 hover:underline">
-                удалить
-              </button>
-            </span>
-          </li>
-        ))}
-        {campaigns !== null && campaigns.length === 0 ? (
-          <li className="px-4 py-2 text-sm text-slate-400">Кампаний пока нет</li>
-        ) : null}
-      </ul>
-    </div>
+      <Paper variant="outlined" sx={{ borderRadius: 3 }}>
+        <List sx={{ py: 0 }}>
+          {(campaigns ?? []).map((c) => (
+            <ListItem
+              key={c.id}
+              divider
+              secondaryAction={
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Chip size="small" color={c.active ? "success" : "default"} label={c.active ? "активна" : "выключена"} />
+                  <Button size="small" onClick={() => toggle(c)}>
+                    {c.active ? "выключить" : "включить"}
+                  </Button>
+                  <Button size="small" color="error" onClick={() => remove(c)}>
+                    удалить
+                  </Button>
+                </Box>
+              }
+            >
+              <ListItemText
+                primary={c.name}
+                secondary={`−${c.discount_percent}% на ${c.skus.join(", ")}`}
+                slotProps={{ primary: { sx: { fontWeight: 600 } } }}
+              />
+            </ListItem>
+          ))}
+          {campaigns !== null && campaigns.length === 0 ? (
+            <ListItem>
+              <ListItemText primary="Кампаний пока нет" slotProps={{ primary: { color: "text.secondary" } }} />
+            </ListItem>
+          ) : null}
+        </List>
+      </Paper>
+    </Box>
   );
 }

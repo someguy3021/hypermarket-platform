@@ -180,7 +180,7 @@ export function ChatWidget() {
         color="primary"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "Закрыть чат с ассистентом" : "Открыть чат с ассистентом"}
-        sx={{ position: "fixed", bottom: 20, right: 20, zIndex: 50 }}
+        sx={{ position: "fixed", bottom: { xs: 84, md: 20 }, right: { xs: 12, md: 20 }, zIndex: 50 }}
       >
         <Box component="span" sx={{ fontSize: 22 }}>
           {open ? "✕" : "💬"}
@@ -194,7 +194,7 @@ export function ChatWidget() {
           elevation={8}
           sx={{
             position: "fixed",
-            bottom: 96,
+            bottom: { xs: 152, md: 96 },
             right: 20,
             zIndex: 50,
             height: 560,

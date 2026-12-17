@@ -1,7 +1,10 @@
-import Link from "next/link";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import type { Product } from "@/entities/product";
 import { formatPrice, hueFromString } from "@/shared/lib/money";
 
@@ -25,15 +28,17 @@ export function ProductCard({ product }: { product: Product }) {
           flexDirection: "column",
           overflow: "hidden",
           borderColor: "divider",
+          transition: "box-shadow .2s, border-color .2s",
         },
         {
-          "&:hover": { boxShadow: 4, borderColor: "primary.main" },
+          "&:hover": { boxShadow: 6, borderColor: "primary.main" },
         },
       ]}
     >
-      <div
-        className="relative aspect-square"
-        style={{
+      <Box
+        sx={{
+          position: "relative",
+          aspectRatio: "1 / 1",
           background: `linear-gradient(135deg, hsl(${hue} 70% 88%), hsl(${
             (hue + 40) % 360
           } 70% 76%))`,
@@ -42,16 +47,29 @@ export function ProductCard({ product }: { product: Product }) {
         {/* Seeded category artwork; real photos replace it via media/upload. */}
         {product.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Box
+            component="img"
             src={product.image_url}
             alt={product.title}
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
+            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
-          <span className="absolute inset-0 flex select-none items-center justify-center text-3xl font-black text-white/85">
+          <Typography
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 32,
+              fontWeight: 900,
+              color: "rgba(255,255,255,0.85)",
+              userSelect: "none",
+            }}
+          >
             {product.brand.slice(0, 2).toUpperCase()}
-          </span>
+          </Typography>
         )}
         <Chip
           size="small"
@@ -62,7 +80,7 @@ export function ProductCard({ product }: { product: Product }) {
             left: 8,
             bgcolor: "rgba(255,255,255,0.85)",
             height: 20,
-            "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 500 },
+            "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 500, color: "#334155" },
           }}
         />
         {product.discount_percent ? (
@@ -79,35 +97,49 @@ export function ProductCard({ product }: { product: Product }) {
             }}
           />
         ) : null}
-      </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="text-xs text-slate-400">{product.brand}</p>
-        <h2 className="line-clamp-2 text-sm leading-snug">
-          <Link
-            href={`/product/${product.id}`}
-            className="transition hover:text-[#005bff]"
-          >
-            {product.title}
-          </Link>
-        </h2>
-        <p className="mt-auto pt-2 text-lg font-bold text-slate-900">
+      </Box>
+      <Box sx={{ display: "flex", flex: 1, flexDirection: "column", gap: 0.5, p: 1.5 }}>
+        <Typography variant="caption" color="text.secondary">
+          {product.brand}
+        </Typography>
+        <Link
+          component={NextLink}
+          href={`/product/${product.id}`}
+          underline="hover"
+          sx={{
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            typography: "body2",
+            fontWeight: 500,
+            color: "text.primary",
+            lineHeight: 1.35,
+            minHeight: 36,
+          }}
+        >
+          {product.title}
+        </Link>
+        <Box sx={{ mt: "auto", pt: 1.5 }}>
           {product.discount_percent ? (
-            <>
-              <span className="mr-2 text-base text-[#f91155]">
+            <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
+              <Typography variant="body1" sx={{ fontWeight: 700, color: "error.main" }}>
                 {formatPrice({
                   minor_units: discountedMinor(product.price, product.discount_percent),
                   currency: product.price.currency,
                 })}
-              </span>
-              <span className="text-sm font-normal text-slate-400 line-through">
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ textDecoration: "line-through" }}>
                 {formatPrice(product.price)}
-              </span>
-            </>
+              </Typography>
+            </Box>
           ) : (
-            formatPrice(product.price)
+            <Typography variant="h6" sx={{ fontWeight: 900 }}>
+              {formatPrice(product.price)}
+            </Typography>
           )}
-        </p>
-        <div className="flex items-center gap-2">
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.5 }}>
           <AddToCartButton sku={product.sku} />
           <Button
             variant="outlined"
@@ -117,8 +149,8 @@ export function ProductCard({ product }: { product: Product }) {
           >
             Подробнее
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Card>
   );
 }

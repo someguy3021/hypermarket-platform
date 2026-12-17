@@ -3,6 +3,7 @@
 import Button from "@mui/material/Button";
 import { useState } from "react";
 
+import { useToast } from "@/shared/ui/toast";
 import { getSessionId } from "@/shared/lib/session";
 
 // Browser-reachable gateway (the server-side fetch uses GATEWAY_BASE_URL —
@@ -11,6 +12,7 @@ const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 export function AddToCartButton({ sku }: { sku: string }) {
+  const toast = useToast();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
 
   async function add() {
@@ -30,8 +32,14 @@ export function AddToCartButton({ sku }: { sku: string }) {
         body: JSON.stringify({ sku, quantity: 1 }),
       });
       setState(res.ok ? "done" : "error");
+      if (res.ok) {
+        toast("Товар добавлен в корзину");
+      } else {
+        toast("Не удалось добавить товар", "error");
+      }
     } catch {
       setState("error");
+      toast("Не удалось добавить товар", "error");
     }
     setTimeout(() => setState("idle"), 1500);
   }
