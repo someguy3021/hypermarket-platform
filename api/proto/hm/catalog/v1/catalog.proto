@@ -149,10 +149,27 @@ message GetProductsBySkusResponse {
   repeated Product products = 1;
 }
 
+// GetSimilarRequest asks for nearest-neighbour products of the anchor id.
+message GetSimilarRequest {
+  // Product id to find neighbours for.
+  string id = 1;
+  // Page size; clamped server-side (default 5, max 10).
+  int32 page_size = 2;
+}
+
+// GetSimilarResponse carries the nearest products, closest first. Products
+// without a stored embedding (and the anchor itself) are absent.
+message GetSimilarResponse {
+  repeated Product products = 1;
+}
+
 service CatalogService {
   rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
   rpc GetProductsBySkus(GetProductsBySkusRequest) returns (GetProductsBySkusResponse);
   rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
   rpc SearchProducts(SearchProductsRequest) returns (SearchProductsResponse);
+  // GetSimilar returns products closest to the given one by the embedding
+  // cosine distance ("similar products" block on the storefront).
+  rpc GetSimilar(GetSimilarRequest) returns (GetSimilarResponse);
 }

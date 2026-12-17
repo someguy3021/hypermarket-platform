@@ -98,6 +98,29 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request, q url.Values) 
 	writeJSON(w, http.StatusOK, out)
 }
 
+// similar serves the "similar products" block for a product card. Catalog
+// trouble degrades to an empty list — the storefront renders nothing.
+func (h *handlers) similar(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	items, err := h.svc.Similar(r.Context(), id, 5)
+	if errors.Is(err, viewcatalog.ErrInvalidQuery) {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
+		return
+	}
+	if err != nil {
+		h.log.Error("similar failed", "error", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
+		return
+	}
+	out := make([]productDTO, 0, len(items))
+	for _, p := range items {
+		out = append(out, toProductDTO(p))
+	}
+	h.attachPromos(r.Context(), out)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 

@@ -32,6 +32,10 @@ func (f *fakeRepo) List(_ context.Context, q ListQuery) (Page, error) {
 	return f.listPage, nil
 }
 
+func (f *fakeRepo) Similar(_ context.Context, _ string, _ int) ([]product.Product, error) {
+	return nil, nil
+}
+
 func (f *fakeRepo) Get(_ context.Context, _ string) (product.Product, error) {
 	return f.getProduct, f.getErr
 }

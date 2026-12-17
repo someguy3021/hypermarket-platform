@@ -317,3 +317,7 @@ func TestCreateOrderSurfacesUpstreamFailure(t *testing.T) {
 		t.Fatalf("status %d, want 502", resp.StatusCode)
 	}
 }
+
+func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Product, error) {
+	return nil, nil
+}

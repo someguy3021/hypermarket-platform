@@ -113,6 +113,39 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 	return catalog.Page{Items: items, NextCursor: next}, nil
 }
 
+// Similar implements catalog.Repository: nearest neighbours by the cosine
+// distance between stored embeddings (pgvector <=>). Products without an
+// embedding — and the anchor itself — are absent from the result.
+func (r *ProductRepository) Similar(ctx context.Context, id string, limit int) ([]product.Product, error) {
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return nil, product.ErrNotFound
+	}
+	rows, err := r.pool.Query(ctx,
+		`SELECT `+productColumns+`
+		   FROM products
+		  WHERE id <> $1 AND embedding IS NOT NULL
+		  ORDER BY embedding <=> (SELECT embedding FROM products WHERE id = $1)
+		  LIMIT $2`, uid, limit)
+	if err != nil {
+		return nil, fmt.Errorf("similar products: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]product.Product, 0, limit)
+	for rows.Next() {
+		p, _, err := scanProduct(rows)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("similar products: %w", err)
+	}
+	return items, nil
+}
+
 func (r *ProductRepository) Get(ctx context.Context, id string) (product.Product, error) {
 	uid, err := uuid.Parse(id)
 	if err != nil {

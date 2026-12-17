@@ -19,6 +19,10 @@ func (f *fakeCatalog) ListProducts(_ context.Context, _ Query) (Page, error) {
 	return f.listPage, f.listErr
 }
 
+func (f *fakeCatalog) Similar(_ context.Context, _ string, _ int) ([]view.Product, error) {
+	return nil, nil
+}
+
 func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, error) {
 	return f.getProd, f.getErr
 }

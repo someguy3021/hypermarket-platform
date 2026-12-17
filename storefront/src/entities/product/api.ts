@@ -64,3 +64,15 @@ export async function fetchProduct(
   }
   return (await res.json()) as Product;
 }
+
+// fetchSimilar loads the "similar products" block (nearest neighbours by
+// embedding distance, served by the gateway). Degrades to an empty list —
+// the card page renders the section only when there is something to show.
+export async function fetchSimilar(id: string): Promise<Product[]> {
+  const url = new URL(`${GATEWAY_BASE_URL}/api/v1/products/${id}/similar`);
+  const res = await fetch(url, { next: { revalidate: 60 } });
+  if (!res.ok) {
+    return [];
+  }
+  return (await res.json()) as Product[];
+}

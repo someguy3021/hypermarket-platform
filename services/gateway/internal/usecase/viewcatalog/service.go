@@ -69,6 +69,27 @@ func (s *Service) Get(ctx context.Context, id string) (view.Product, error) {
 	return p, err
 }
 
+// Similar returns the "similar products" block for a product card.
+// Degradation contract mirrors List: catalog trouble yields an empty block,
+// never a failed product page.
+func (s *Service) Similar(ctx context.Context, id string, limit int) ([]view.Product, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.Similar")
+	defer done()
+
+	if id == "" {
+		return []view.Product{}, nil
+	}
+	if limit <= 0 || limit > 10 {
+		limit = 5
+	}
+	items, err := s.catalog.Similar(ctx, id, limit)
+	if err != nil {
+		s.log.WarnContext(ctx, "catalog similar failed", "error", err)
+		return []view.Product{}, nil
+	}
+	return items, nil
+}
+
 // Search runs one hybrid faceted search page with List's degradation
 // contract: catalog trouble degrades the page instead of failing the
 // request.

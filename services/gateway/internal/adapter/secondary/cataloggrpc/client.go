@@ -79,6 +79,23 @@ func (c *Client) GetProduct(ctx context.Context, id string) (view.Product, error
 	return toView(resp.GetProduct()), nil
 }
 
+// Similar returns the catalog's nearest-neighbour products (embedding
+// distance); the anchor itself never comes back.
+func (c *Client) Similar(ctx context.Context, id string, limit int) ([]view.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.GetSimilar(ctx, &catalogv1.GetSimilarRequest{Id: id, PageSize: int32(limit)})
+	if err != nil {
+		return nil, fmt.Errorf("cataloggrpc: similar: %w", err)
+	}
+	items := make([]view.Product, 0, len(resp.GetProducts()))
+	for _, p := range resp.GetProducts() {
+		items = append(items, toView(p))
+	}
+	return items, nil
+}
+
 func toView(p *catalogv1.Product) view.Product {
 	if p == nil {
 		return view.Product{}

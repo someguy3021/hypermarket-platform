@@ -1171,6 +1171,107 @@ func (x *GetProductsBySkusResponse) GetProducts() []*Product {
 	return nil
 }
 
+// GetSimilarRequest asks for nearest-neighbour products of the anchor id.
+type GetSimilarRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Product id to find neighbours for.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Page size; clamped server-side (default 5, max 10).
+	PageSize      int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSimilarRequest) Reset() {
+	*x = GetSimilarRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSimilarRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSimilarRequest) ProtoMessage() {}
+
+func (x *GetSimilarRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSimilarRequest.ProtoReflect.Descriptor instead.
+func (*GetSimilarRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetSimilarRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GetSimilarRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+// GetSimilarResponse carries the nearest products, closest first. Products
+// without a stored embedding (and the anchor itself) are absent.
+type GetSimilarResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Products      []*Product             `protobuf:"bytes,1,rep,name=products,proto3" json:"products,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSimilarResponse) Reset() {
+	*x = GetSimilarResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSimilarResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSimilarResponse) ProtoMessage() {}
+
+func (x *GetSimilarResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSimilarResponse.ProtoReflect.Descriptor instead.
+func (*GetSimilarResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetSimilarResponse) GetProducts() []*Product {
+	if x != nil {
+		return x.Products
+	}
+	return nil
+}
+
 var File_hm_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
@@ -1257,20 +1358,27 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x18GetProductsBySkusRequest\x12\x12\n" +
 	"\x04skus\x18\x01 \x03(\tR\x04skus\"O\n" +
 	"\x19GetProductsBySkusResponse\x122\n" +
+	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts\"@\n" +
+	"\x11GetSimilarRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"H\n" +
+	"\x12GetSimilarResponse\x122\n" +
 	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts*j\n" +
 	"\x04Sort\x12\x14\n" +
 	"\x10SORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSORT_RELEVANCE\x10\x01\x12\x12\n" +
 	"\x0eSORT_PRICE_ASC\x10\x02\x12\x13\n" +
 	"\x0fSORT_PRICE_DESC\x10\x03\x12\x0f\n" +
-	"\vSORT_NEWEST\x10\x042\xe2\x03\n" +
+	"\vSORT_NEWEST\x10\x042\xb5\x04\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\fListProducts\x12\".hm.catalog.v1.ListProductsRequest\x1a#.hm.catalog.v1.ListProductsResponse\x12Q\n" +
 	"\n" +
 	"GetProduct\x12 .hm.catalog.v1.GetProductRequest\x1a!.hm.catalog.v1.GetProductResponse\x12f\n" +
 	"\x11GetProductsBySkus\x12'.hm.catalog.v1.GetProductsBySkusRequest\x1a(.hm.catalog.v1.GetProductsBySkusResponse\x12]\n" +
 	"\x0eListCategories\x12$.hm.catalog.v1.ListCategoriesRequest\x1a%.hm.catalog.v1.ListCategoriesResponse\x12]\n" +
-	"\x0eSearchProducts\x12$.hm.catalog.v1.SearchProductsRequest\x1a%.hm.catalog.v1.SearchProductsResponseB\xc7\x01\n" +
+	"\x0eSearchProducts\x12$.hm.catalog.v1.SearchProductsRequest\x1a%.hm.catalog.v1.SearchProductsResponse\x12Q\n" +
+	"\n" +
+	"GetSimilar\x12 .hm.catalog.v1.GetSimilarRequest\x1a!.hm.catalog.v1.GetSimilarResponseB\xc7\x01\n" +
 	"\x11com.hm.catalog.v1B\fCatalogProtoP\x01ZNgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/catalog/v1;catalogv1\xa2\x02\x03HCX\xaa\x02\rHm.Catalog.V1\xca\x02\rHm\\Catalog\\V1\xe2\x02\x19Hm\\Catalog\\V1\\GPBMetadata\xea\x02\x0fHm::Catalog::V1b\x06proto3"
 
 var (
@@ -1286,7 +1394,7 @@ func file_hm_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(Sort)(0),                         // 0: hm.catalog.v1.Sort
 	(*Money)(nil),                     // 1: hm.catalog.v1.Money
@@ -1306,7 +1414,9 @@ var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(*GetProductResponse)(nil),        // 15: hm.catalog.v1.GetProductResponse
 	(*GetProductsBySkusRequest)(nil),  // 16: hm.catalog.v1.GetProductsBySkusRequest
 	(*GetProductsBySkusResponse)(nil), // 17: hm.catalog.v1.GetProductsBySkusResponse
-	nil,                               // 18: hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	(*GetSimilarRequest)(nil),         // 18: hm.catalog.v1.GetSimilarRequest
+	(*GetSimilarResponse)(nil),        // 19: hm.catalog.v1.GetSimilarResponse
+	nil,                               // 20: hm.catalog.v1.SearchProductsRequest.FiltersEntry
 }
 var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	1,  // 0: hm.catalog.v1.Product.price:type_name -> hm.catalog.v1.Money
@@ -1316,7 +1426,7 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	5,  // 4: hm.catalog.v1.ListCategoriesResponse.categories:type_name -> hm.catalog.v1.Category
 	9,  // 5: hm.catalog.v1.Facet.values:type_name -> hm.catalog.v1.FacetValue
 	4,  // 6: hm.catalog.v1.FacetValue.value:type_name -> hm.catalog.v1.AttributeValue
-	18, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	20, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
 	1,  // 8: hm.catalog.v1.SearchProductsRequest.price_min:type_name -> hm.catalog.v1.Money
 	1,  // 9: hm.catalog.v1.SearchProductsRequest.price_max:type_name -> hm.catalog.v1.Money
 	0,  // 10: hm.catalog.v1.SearchProductsRequest.sort:type_name -> hm.catalog.v1.Sort
@@ -1325,22 +1435,25 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	2,  // 13: hm.catalog.v1.ListProductsResponse.products:type_name -> hm.catalog.v1.Product
 	2,  // 14: hm.catalog.v1.GetProductResponse.product:type_name -> hm.catalog.v1.Product
 	2,  // 15: hm.catalog.v1.GetProductsBySkusResponse.products:type_name -> hm.catalog.v1.Product
-	4,  // 16: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
-	12, // 17: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
-	14, // 18: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
-	16, // 19: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
-	6,  // 20: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
-	10, // 21: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
-	13, // 22: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
-	15, // 23: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
-	17, // 24: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
-	7,  // 25: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
-	11, // 26: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
-	22, // [22:27] is the sub-list for method output_type
-	17, // [17:22] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	2,  // 16: hm.catalog.v1.GetSimilarResponse.products:type_name -> hm.catalog.v1.Product
+	4,  // 17: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
+	12, // 18: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
+	14, // 19: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
+	16, // 20: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
+	6,  // 21: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
+	10, // 22: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
+	18, // 23: hm.catalog.v1.CatalogService.GetSimilar:input_type -> hm.catalog.v1.GetSimilarRequest
+	13, // 24: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
+	15, // 25: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
+	17, // 26: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
+	7,  // 27: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
+	11, // 28: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
+	19, // 29: hm.catalog.v1.CatalogService.GetSimilar:output_type -> hm.catalog.v1.GetSimilarResponse
+	24, // [24:30] is the sub-list for method output_type
+	18, // [18:24] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_hm_catalog_v1_catalog_proto_init() }
@@ -1359,7 +1472,7 @@ func file_hm_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_catalog_v1_catalog_proto_rawDesc), len(file_hm_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   18,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

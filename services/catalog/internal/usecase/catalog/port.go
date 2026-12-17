@@ -40,4 +40,8 @@ type Repository interface {
 	Categories(ctx context.Context) ([]taxonomy.Category, error)
 	// Search runs one hybrid (lexical + semantic) faceted search.
 	Search(ctx context.Context, q SearchQuery) (SearchResult, error)
+	// Similar returns the nearest products to the anchor id by the cosine
+	// distance between stored embeddings; products without an embedding
+	// (and the anchor itself) are absent from the result.
+	Similar(ctx context.Context, id string, limit int) ([]product.Product, error)
 }

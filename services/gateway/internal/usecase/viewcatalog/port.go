@@ -54,6 +54,8 @@ type SearchPage struct {
 type CatalogPort interface {
 	ListProducts(ctx context.Context, q Query) (Page, error)
 	GetProduct(ctx context.Context, id string) (view.Product, error)
+	// Similar returns nearest-neighbour products by embedding distance.
+	Similar(ctx context.Context, id string, limit int) ([]view.Product, error)
 	// Search runs one hybrid faceted search page.
 	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 	// Categories returns the whole category tree (roots nested).

@@ -37,6 +37,29 @@ func (s *Service) List(ctx context.Context, q ListQuery) (Page, error) {
 	return s.repo.List(ctx, q)
 }
 
+const (
+	defaultSimilarLimit = 5
+	maxSimilarLimit     = 10
+)
+
+// Similar returns products closest to the anchor by the embedding cosine
+// distance — the storefront "similar products" block.
+func (s *Service) Similar(ctx context.Context, id string, limit int) ([]product.Product, error) {
+	ctx, done := obs.Span(ctx, "catalog.Similar")
+	defer done()
+
+	if id == "" {
+		return nil, fmt.Errorf("%w: id is required", ErrInvalidQuery)
+	}
+	if limit <= 0 {
+		limit = defaultSimilarLimit
+	}
+	if limit > maxSimilarLimit {
+		limit = maxSimilarLimit
+	}
+	return s.repo.Similar(ctx, id, limit)
+}
+
 // Get returns a single product by id.
 func (s *Service) Get(ctx context.Context, id string) (product.Product, error) {
 	ctx, done := obs.Span(ctx, "catalog.Get")
