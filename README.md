@@ -1,45 +1,69 @@
 # Hypermarket Platform
 
-Event-driven marketplace: 11 Go microservices (gRPC, Kafka, saga checkout, outbox), Kubernetes, full observability, load-tested with published numbers.
+Event-driven marketplace — your own Ozon, in miniature: **12 Go microservices**
+(gRPC, Kafka, saga checkout with compensations, transactional outbox), Kubernetes
+(k3d), full observability, load-tested — and a real storefront on Next.js + MUI.
 
-> Educational project inspired by approaches publicly described by Ozon Tech engineers. Single-node k3d deployable on a 4 vCPU / 8 GB machine.
+> Educational project inspired by approaches publicly described by Ozon Tech
+> engineers. Single-node k3d deployable on a 4 vCPU / 8 GB machine.
 
-## Status
+<p align="center">
+  <a href="docs/screenshots/01-home-catalog.png"><img src="docs/screenshots/01-home-catalog.png" alt="Storefront catalog" width="720"></a>
+</p>
 
-🚧 In development. Roadmap:
+## The storefront
 
-- [x] Skeleton: unified service template + gateway (BFF) + catalog + storefront
-- [x] Core: checkout saga, inventory reservation, idempotency
-- [x] Events: Kafka + outbox + notifications, OpenTelemetry tracing
-- [x] Infra: k3d config, kustomize profiles (dev / demo / load), HPA, CI
-- [ ] Verified end-to-end numbers (k6), Grafana dashboards wired in README
-- [x] All services: auth (JWT+rotation), payments (webhooks), reviews, cart, admin + campaigns, media, analytics
+A working shop, not a wireframe: catalog with pagination, product cards with
+attributes and reviews (MUI Rating), cart, checkout with the saga status rail,
+order history with JWT auth, admin campaigns, and a floating AI-consultant chat
+(roadmap). UI kit is **MUI v9** themed to the marketplace brand, structured as
+**Feature-Sliced Design** layers, linted by **oxlint**, covered by **27 Playwright
+e2e tests** running against the live stack.
+
+| | |
+|---|---|
+| <a href="docs/screenshots/02-product-card.png"><img src="docs/screenshots/02-product-card.png" alt="Product card" width="100%"></a> | <a href="docs/screenshots/03-cart.png"><img src="docs/screenshots/03-cart.png" alt="Cart" width="100%"></a> |
+| *Product card: attributes, reviews, rating* | *Cart → checkout → order saga* |
+| <a href="docs/screenshots/04-login.png"><img src="docs/screenshots/04-login.png" alt="Login" width="100%"></a> | <a href="docs/screenshots/01-home-catalog.png"><img src="docs/screenshots/01-home-catalog.png" alt="Catalog" width="100%"></a> |
+| *JWT auth (access+rotation)* | *Catalog grid with discounts* |
 
 ## What works
 
 `storefront (Next.js) → gateway/BFF (REST) → catalog (gRPC) → Postgres`
-`gateway → checkout (gRPC) → catalog prices + inventory reservation + mock payment → Kafka (outbox) → notifications`
+`gateway → checkout (gRPC) → catalog prices + inventory reservation + payments → Kafka (outbox) → notifications`
 
+- **Checkout saga** — idempotency key makes CreateOrder retry-safe (replays
+  return the finished order, pending orders resume); price snapshots at order
+  time; compensation releases the reservation on a payment decline
+  (`PAYMENT_FAILURE_RATE` reproduces the fail branch).
+- **Oversell-safe inventory** — all-or-nothing reservation in one transaction:
+  `FOR UPDATE` locks in deterministic SKU order, validation before any write,
+  one-active-reservation-per-order enforced by a partial unique index. `-race`
+  integration tests prove 40 contenders on a single unit yield exactly one
+  reservation.
+- **Event backbone** — transactional outbox → Kafka relay (at-least-once,
+  per-order ordering) → notifications with `(order_id, event_type)` dedupe,
+  bounded retries and a DLQ.
+- **BFF degradation** — catalog down → `200 {"degraded": true}` with a banner
+  on the storefront; writes are never degraded into fake success.
 - **Unified service template** (`pkg/`): typed env config, slog JSON logs with
   trace IDs, OTel OTLP tracing, `/healthz` + `/readyz` + `/metrics` (gRPC and
   HTTP), panic-recovering interceptors, graceful drain, migrations as an
-  explicit lifecycle step, non-root distroless images.
+  explicit lifecycle step, non-root images.
 - **Clean architecture per service** — `domain → usecase (ports) → adapters`;
-  domain layers import nothing outside the standard library.
-- **Checkout saga** — idempotency key makes CreateOrder retry-safe (replays
-  return the finished order, pending orders resume); price snapshots at
-  order time; compensation releases the reservation on a payment decline
-  (`PAYMENT_FAILURE_RATE` reproduces the fail branch).
-- **Oversell-safe inventory** — all-or-nothing reservation in one
-  transaction: `FOR UPDATE` locks in deterministic SKU order, validation
-  before any write, one-active-reservation-per-order enforced by a partial
-  unique index. `-race` integration tests prove 40 contenders on a single
-  unit yield exactly one reservation.
-- **Event backbone** — transactional outbox → Kafka relay (at-least-once,
-  per-order ordering) → notifications with `(order_id, event_type)`
-  dedupe, bounded retries and a DLQ.
-- **BFF degradation** — catalog down → `200 {"degraded": true}`; writes are
-  never degraded into fake success.
+  domain layers import nothing outside the standard library. The storefront
+  follows Feature-Sliced Design — and **both boundaries are enforced by the
+  same tool** (`devst arch check`) against the code graph, not by hope.
+
+## Quality gates
+
+| Gate | What it does |
+|---|---|
+| CI (GitHub Actions) | buf lint + breaking-change checks, Go matrix with `-race`, storefront typecheck + lint + build, docker images |
+| `devst arch check` | Clean Arch edges per service + FSD layer edges in the storefront, on the code graph |
+| `deploy/smoke.sh` | end-to-end against the live stack: checkout saga incl. the insufficient-stock branch, degradation, Kafka |
+| Playwright e2e | 27 scenarios over the live stack (catalog, search, cart, checkout, auth, SEO) |
+| oxlint + `tsc --noEmit` | storefront lint (0 warnings baseline) and types |
 
 ## Quick start (docker compose)
 
@@ -47,8 +71,14 @@ Requires Docker (developed on Windows with Docker inside WSL2).
 
 ```bash
 cp .env.example .env
-docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+make stack-up          # waits for docker → compose up → waits for postgres healthy
 bash deploy/smoke.sh   # end-to-end checks incl. degradation + Kafka
+```
+
+or the plain compose form:
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 ```
 
 | What | Where |
@@ -61,8 +91,8 @@ bash deploy/smoke.sh   # end-to-end checks incl. degradation + Kafka
 | Prometheus | http://localhost:9091 |
 
 ```bash
-# stop and wipe
-docker compose -f deploy/docker-compose.yml --env-file .env down -v
+make stack-stop        # graceful stop (clean postgres checkpoint)
+docker compose -f deploy/docker-compose.yml --env-file .env down -v   # stop and wipe
 ```
 
 ## Quick start (k3d, demo profile)
@@ -80,16 +110,26 @@ the demo overlay.
 ## Load testing
 
 Open-model k6 scenarios live in [`load/`](load/README.md) (arrival rate,
-Zipf SKU mix, think time).
+Zipf SKU mix, think time). **First run (2026-12-13, k6 0.54, FULL profile):**
+`checkout.js` at a 200 rps plateau — successful requests were fast
+(med 1.45 ms, p95 2.12 ms), but the plateau was not held: 86% failed with
+10 s gateway→checkout timeouts, 84k dropped iterations. The run happened on a
+degraded WSL2 host (reboots minutes before the start; generator and SUT share
+one machine — a known methodology caveat from load/README). Kept as a
+degraded-host baseline; reproducing on a quiet machine is an open question.
 
-**Первый замер (2026-12-13, k6 0.54, FULL):** `checkout.js` (plateau 200 rps) —
-успешные запросы быстрые (med 1.45 мс, p95 2.12 мс), но плато не удержано:
-86% failed с таймаутами 10 с (gateway→checkout), 84k dropped iterations.
-Прогон сделан на деградировавшем WSL2-хосте (ребуты за минуты до старта;
-генератор и SUT на одной машине — известная погрешность методики из
-load/README). Зафиксирован как degraded-host baseline; воспроизведение на
-спокойной машине — открытый вопрос №2. Попутно исправлен баг сценариев
-(`exec.scenario.vu` → `exec.vu`): до фикса итерации падали до HTTP.
+## Status
+
+🚧 In development. Roadmap:
+
+- [x] Skeleton: unified service template + gateway (BFF) + catalog + storefront
+- [x] Core: checkout saga, inventory reservation, idempotency
+- [x] Events: Kafka + outbox + notifications, OpenTelemetry tracing
+- [x] Infra: k3d config, kustomize profiles (dev / demo / load), HPA, CI
+- [x] All services: auth (JWT+rotation), payments (webhooks), reviews, cart, admin + campaigns, media, analytics
+- [x] Storefront as a real shop: product cards, reviews, orders, auth, SEO, screenshots in-tree
+- [ ] Verified end-to-end numbers (k6) on a quiet host, Grafana dashboards wired in README
+- [ ] AI assistant on the storefront (chat consultant; inference gateway + Go/Python double implementation — design done, phase 1)
 
 ## Repository layout
 
@@ -97,17 +137,20 @@ load/README). Зафиксирован как degraded-host baseline; воспр
 api/        proto contracts (hm.* packages) + buf config + generated Go
 pkg/        shared foundation: config, obs, server runtime, postgres, kafka
 services/   one Go module + Dockerfile per service (clean architecture inside)
-storefront/ Next.js 15 + TypeScript + Tailwind 4
+storefront/ Next.js 15 + TypeScript + MUI v9, FSD layers, oxlint, Playwright e2e
 deploy/     compose stack, k3d config, kustomize base+overlays, grafana/prometheus
 load/       k6 scenarios (open model) + methodology
+docs/       dev-standard docs: architecture model, decisions, session log, screenshots
 .github/    CI: buf lint+breaking, Go matrix with -race, storefront, images
 ```
 
 ## Services
 
-gateway · auth/users · catalog · cart · checkout/orders · inventory · payments · reviews · notifications · admin · media *(+ optional analytics)*
+gateway · auth/users · catalog · cart · checkout/orders · inventory · payments · reviews · notifications · admin · media · analytics *(+ inference and assistant modules staged for phase 1)*
 
 ## Docs
 
-Architecture diagram, scaling roadmap and measured numbers appear here as
-the remaining stages land.
+- [`docs/README.md`](docs/README.md) — documentation map and the "now" panel
+- [`docs/architecture/`](docs/architecture/) — arch model (Clean Arch + FSD, enforced), deploy topology and profiles
+- [`docs/decisions.md`](docs/decisions.md) — decision log (mini-ADRs, newest first)
+- [`docs/log/`](docs/log/) — per-session work log
