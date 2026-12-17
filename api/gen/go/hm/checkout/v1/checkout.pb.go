@@ -1054,6 +1054,173 @@ func (x *CancelOrderResponse) GetOrder() *Order {
 	return nil
 }
 
+// ListPickupPointsRequest asks for the active pickup-point network.
+type ListPickupPointsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional city filter (exact match); empty = all cities.
+	City          string `protobuf:"bytes,1,opt,name=city,proto3" json:"city,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPickupPointsRequest) Reset() {
+	*x = ListPickupPointsRequest{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPickupPointsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPickupPointsRequest) ProtoMessage() {}
+
+func (x *ListPickupPointsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPickupPointsRequest.ProtoReflect.Descriptor instead.
+func (*ListPickupPointsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListPickupPointsRequest) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+// PickupPoint is one issue point of the network.
+type PickupPoint struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	City          string                 `protobuf:"bytes,3,opt,name=city,proto3" json:"city,omitempty"`
+	Address       string                 `protobuf:"bytes,4,opt,name=address,proto3" json:"address,omitempty"`
+	Active        bool                   `protobuf:"varint,5,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PickupPoint) Reset() {
+	*x = PickupPoint{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PickupPoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PickupPoint) ProtoMessage() {}
+
+func (x *PickupPoint) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PickupPoint.ProtoReflect.Descriptor instead.
+func (*PickupPoint) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *PickupPoint) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PickupPoint) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PickupPoint) GetCity() string {
+	if x != nil {
+		return x.City
+	}
+	return ""
+}
+
+func (x *PickupPoint) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *PickupPoint) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+type ListPickupPointsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Points        []*PickupPoint         `protobuf:"bytes,1,rep,name=points,proto3" json:"points,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPickupPointsResponse) Reset() {
+	*x = ListPickupPointsResponse{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPickupPointsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPickupPointsResponse) ProtoMessage() {}
+
+func (x *ListPickupPointsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPickupPointsResponse.ProtoReflect.Descriptor instead.
+func (*ListPickupPointsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListPickupPointsResponse) GetPoints() []*PickupPoint {
+	if x != nil {
+		return x.Points
+	}
+	return nil
+}
+
 var File_hm_checkout_v1_checkout_proto protoreflect.FileDescriptor
 
 const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
@@ -1126,20 +1293,31 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\x12CancelOrderRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"B\n" +
 	"\x13CancelOrderResponse\x12+\n" +
-	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order*\xac\x01\n" +
+	"\x05order\x18\x01 \x01(\v2\x15.hm.checkout.v1.OrderR\x05order\"-\n" +
+	"\x17ListPickupPointsRequest\x12\x12\n" +
+	"\x04city\x18\x01 \x01(\tR\x04city\"y\n" +
+	"\vPickupPoint\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
+	"\x04city\x18\x03 \x01(\tR\x04city\x12\x18\n" +
+	"\aaddress\x18\x04 \x01(\tR\aaddress\x12\x16\n" +
+	"\x06active\x18\x05 \x01(\bR\x06active\"O\n" +
+	"\x18ListPickupPointsResponse\x123\n" +
+	"\x06points\x18\x01 \x03(\v2\x1b.hm.checkout.v1.PickupPointR\x06points*\xac\x01\n" +
 	"\vOrderStatus\x12\x1c\n" +
 	"\x18ORDER_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ORDER_STATUS_PENDING\x10\x01\x12\x15\n" +
 	"\x11ORDER_STATUS_PAID\x10\x02\x12\x1a\n" +
 	"\x16ORDER_STATUS_CANCELLED\x10\x03\x12\x17\n" +
 	"\x13ORDER_STATUS_FAILED\x10\x04\x12\x19\n" +
-	"\x15ORDER_STATUS_RESERVED\x10\x052\xd2\x03\n" +
+	"\x15ORDER_STATUS_RESERVED\x10\x052\xb9\x04\n" +
 	"\x0fCheckoutService\x12V\n" +
 	"\vCreateOrder\x12\".hm.checkout.v1.CreateOrderRequest\x1a#.hm.checkout.v1.CreateOrderResponse\x12M\n" +
 	"\bGetOrder\x12\x1f.hm.checkout.v1.GetOrderRequest\x1a .hm.checkout.v1.GetOrderResponse\x12S\n" +
 	"\n" +
 	"ListOrders\x12!.hm.checkout.v1.ListOrdersRequest\x1a\".hm.checkout.v1.ListOrdersResponse\x12V\n" +
-	"\vCancelOrder\x12\".hm.checkout.v1.CancelOrderRequest\x1a#.hm.checkout.v1.CancelOrderResponse\x12k\n" +
+	"\vCancelOrder\x12\".hm.checkout.v1.CancelOrderRequest\x1a#.hm.checkout.v1.CancelOrderResponse\x12e\n" +
+	"\x10ListPickupPoints\x12'.hm.checkout.v1.ListPickupPointsRequest\x1a(.hm.checkout.v1.ListPickupPointsResponse\x12k\n" +
 	"\x12FrequentlyTogether\x12).hm.checkout.v1.FrequentlyTogetherRequest\x1a*.hm.checkout.v1.FrequentlyTogetherResponseB\xcf\x01\n" +
 	"\x12com.hm.checkout.v1B\rCheckoutProtoP\x01ZPgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1;checkoutv1\xa2\x02\x03HCX\xaa\x02\x0eHm.Checkout.V1\xca\x02\x0eHm\\Checkout\\V1\xe2\x02\x1aHm\\Checkout\\V1\\GPBMetadata\xea\x02\x10Hm::Checkout::V1b\x06proto3"
 
@@ -1156,7 +1334,7 @@ func file_hm_checkout_v1_checkout_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_checkout_v1_checkout_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(OrderStatus)(0),                   // 0: hm.checkout.v1.OrderStatus
 	(*Money)(nil),                      // 1: hm.checkout.v1.Money
@@ -1175,6 +1353,9 @@ var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(*FrequentlyTogetherResponse)(nil), // 14: hm.checkout.v1.FrequentlyTogetherResponse
 	(*CancelOrderRequest)(nil),         // 15: hm.checkout.v1.CancelOrderRequest
 	(*CancelOrderResponse)(nil),        // 16: hm.checkout.v1.CancelOrderResponse
+	(*ListPickupPointsRequest)(nil),    // 17: hm.checkout.v1.ListPickupPointsRequest
+	(*PickupPoint)(nil),                // 18: hm.checkout.v1.PickupPoint
+	(*ListPickupPointsResponse)(nil),   // 19: hm.checkout.v1.ListPickupPointsResponse
 }
 var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	1,  // 0: hm.checkout.v1.OrderItem.unit_price:type_name -> hm.checkout.v1.Money
@@ -1188,21 +1369,24 @@ var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	4,  // 8: hm.checkout.v1.ListOrdersResponse.orders:type_name -> hm.checkout.v1.Order
 	13, // 9: hm.checkout.v1.FrequentlyTogetherResponse.items:type_name -> hm.checkout.v1.SkuCount
 	4,  // 10: hm.checkout.v1.CancelOrderResponse.order:type_name -> hm.checkout.v1.Order
-	6,  // 11: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
-	8,  // 12: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
-	10, // 13: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
-	15, // 14: hm.checkout.v1.CheckoutService.CancelOrder:input_type -> hm.checkout.v1.CancelOrderRequest
-	12, // 15: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
-	7,  // 16: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
-	9,  // 17: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
-	11, // 18: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
-	16, // 19: hm.checkout.v1.CheckoutService.CancelOrder:output_type -> hm.checkout.v1.CancelOrderResponse
-	14, // 20: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 11: hm.checkout.v1.ListPickupPointsResponse.points:type_name -> hm.checkout.v1.PickupPoint
+	6,  // 12: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
+	8,  // 13: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
+	10, // 14: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
+	15, // 15: hm.checkout.v1.CheckoutService.CancelOrder:input_type -> hm.checkout.v1.CancelOrderRequest
+	17, // 16: hm.checkout.v1.CheckoutService.ListPickupPoints:input_type -> hm.checkout.v1.ListPickupPointsRequest
+	12, // 17: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
+	7,  // 18: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
+	9,  // 19: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
+	11, // 20: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
+	16, // 21: hm.checkout.v1.CheckoutService.CancelOrder:output_type -> hm.checkout.v1.CancelOrderResponse
+	19, // 22: hm.checkout.v1.CheckoutService.ListPickupPoints:output_type -> hm.checkout.v1.ListPickupPointsResponse
+	14, // 23: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_hm_checkout_v1_checkout_proto_init() }
@@ -1216,7 +1400,7 @@ func file_hm_checkout_v1_checkout_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_checkout_v1_checkout_proto_rawDesc), len(file_hm_checkout_v1_checkout_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   16,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

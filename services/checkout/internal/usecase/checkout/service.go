@@ -396,6 +396,24 @@ func (s *Service) Cancel(ctx context.Context, id string) (order.Order, error) {
 	return s.finishTerminal(ctx, o, EventOrderCancelled)
 }
 
+// PickupPoints lists the delivery network for the checkout picker.
+func (s *Service) PickupPoints(ctx context.Context, city string) ([]PickupPoint, error) {
+	ctx, done := obs.Span(ctx, "checkout.PickupPoints")
+	defer done()
+
+	points, err := s.orders.PickupPoints(ctx, city)
+	if err != nil {
+		return nil, err
+	}
+	active := points[:0]
+	for _, pt := range points {
+		if pt.Active {
+			active = append(active, pt)
+		}
+	}
+	return active, nil
+}
+
 // FrequentlyTogether returns the SKUs most often co-ordered with the anchor
 // (the storefront "often ordered with" block).
 func (s *Service) FrequentlyTogether(ctx context.Context, sku string, limit int) ([]SkuCount, error) {

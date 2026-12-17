@@ -19,6 +19,19 @@ func NewService(checkout CheckoutPort) *Service {
 
 // Create passes the order request downstream. Errors are real failures:
 // writes never degrade into fake success.
+// PickupPoints lists the delivery network; trouble degrades to empty.
+func (s *Service) PickupPoints(ctx context.Context, city string) ([]PickupPoint, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.PickupPoints")
+	defer done()
+
+	points, err := s.checkout.PickupPoints(ctx, city)
+	if err != nil {
+		// Degrade to an empty network; the checkout picker handles it.
+		return []PickupPoint{}, nil
+	}
+	return points, nil
+}
+
 // Cancel cancels a pending/reserved order; errors surface to the transport.
 func (s *Service) Cancel(ctx context.Context, id string) (view.Order, error) {
 	ctx, done := obs.Span(ctx, "viewcheckout.Cancel")

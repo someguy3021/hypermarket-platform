@@ -178,3 +178,21 @@ func (c *Client) Cancel(ctx context.Context, id string) (view.Order, error) {
 	}
 	return toView(resp.GetOrder()), nil
 }
+
+// PickupPoints lists the active issue points of the delivery network.
+func (c *Client) PickupPoints(ctx context.Context, city string) ([]viewcheckout.PickupPoint, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.ListPickupPoints(ctx, &checkoutv1.ListPickupPointsRequest{City: city})
+	if err != nil {
+		return nil, fmt.Errorf("checkoutgrpc: pickup points: %w", err)
+	}
+	out := make([]viewcheckout.PickupPoint, 0, len(resp.GetPoints()))
+	for _, pt := range resp.GetPoints() {
+		out = append(out, viewcheckout.PickupPoint{
+			ID: pt.GetId(), Title: pt.GetTitle(), City: pt.GetCity(), Address: pt.GetAddress(),
+		})
+	}
+	return out, nil
+}

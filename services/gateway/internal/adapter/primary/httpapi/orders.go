@@ -199,3 +199,13 @@ func (h *handlers) cancelOrder(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, toOrderDTO(o))
 	}
 }
+
+// pickupPoints implements GET /api/v1/pickup-points?city=…
+func (h *handlers) pickupPoints(w http.ResponseWriter, r *http.Request) {
+	points, err := h.checkout.PickupPoints(r.Context(), r.URL.Query().Get("city"))
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, points)
+}

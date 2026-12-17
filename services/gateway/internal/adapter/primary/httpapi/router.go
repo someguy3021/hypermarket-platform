@@ -95,6 +95,8 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/products/{sku}/ordered-with", h.orderedWith)
 		// Phase C: cancel a pending/reserved order (compensation release).
 		r.Post("/api/v1/orders/{id}/cancel", h.cancelOrder)
+		// Phase D: pickup-point network for the checkout picker.
+		r.Get("/api/v1/pickup-points", h.pickupPoints)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)

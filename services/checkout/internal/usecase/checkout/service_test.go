@@ -393,3 +393,7 @@ func (h *fakeOrders) PromoDiscount(_ context.Context, _ string) (int32, bool, er
 	return 0, false, nil
 }
 
+func (h *fakeOrders) PickupPoints(_ context.Context, _ string) ([]PickupPoint, error) {
+	return nil, nil
+}
+

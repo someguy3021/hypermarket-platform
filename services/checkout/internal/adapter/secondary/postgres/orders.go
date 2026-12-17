@@ -421,3 +421,31 @@ func (r *OrderRepository) PromoDiscount(ctx context.Context, code string) (int32
 	}
 	return percent, active, nil
 }
+
+// PickupPoints implements checkout.OrderRepository: the delivery network.
+// The city filter is an exact match; "" returns every city (active flag is
+// filtered by the use case).
+func (r *OrderRepository) PickupPoints(ctx context.Context, city string) ([]checkout.PickupPoint, error) {
+	q := `SELECT id, title, city, address, active FROM pickup_points`
+	var args []any
+	if city != "" {
+		q += ` WHERE city = $1`
+		args = append(args, city)
+	}
+	q += ` ORDER BY city, title`
+	rows, err := r.pool.Query(ctx, q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("pickup points: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]checkout.PickupPoint, 0, 8)
+	for rows.Next() {
+		var pt checkout.PickupPoint
+		if err := rows.Scan(&pt.ID, &pt.Title, &pt.City, &pt.Address, &pt.Active); err != nil {
+			return nil, fmt.Errorf("pickup points: scan: %w", err)
+		}
+		items = append(items, pt)
+	}
+	return items, rows.Err()
+}

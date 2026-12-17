@@ -142,6 +142,25 @@ message CancelOrderResponse {
   Order order = 1;
 }
 
+// ListPickupPointsRequest asks for the active pickup-point network.
+message ListPickupPointsRequest {
+  // Optional city filter (exact match); empty = all cities.
+  string city = 1;
+}
+
+// PickupPoint is one issue point of the network.
+message PickupPoint {
+  string id = 1;
+  string title = 2;
+  string city = 3;
+  string address = 4;
+  bool active = 5;
+}
+
+message ListPickupPointsResponse {
+  repeated PickupPoint points = 1;
+}
+
 service CheckoutService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
@@ -149,6 +168,8 @@ service CheckoutService {
   // CancelOrder runs the compensation branch (release reservation) and
   // settles the order as cancelled.
   rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+  // ListPickupPoints serves the checkout picker (delivery=pvz).
+  rpc ListPickupPoints(ListPickupPointsRequest) returns (ListPickupPointsResponse);
   // FrequentlyTogether powers the "often ordered with" block: co-occurrence
   // of SKUs across past orders.
   rpc FrequentlyTogether(FrequentlyTogetherRequest) returns (FrequentlyTogetherResponse);

@@ -74,6 +74,10 @@ func (f *fakeCheckoutPort) Cancel(_ context.Context, _ string) (view.Order, erro
 	return view.Order{}, nil
 }
 
+func (f *fakeCheckoutPort) PickupPoints(_ context.Context, _ string) ([]viewcheckout.PickupPoint, error) {
+	return nil, nil
+}
+
 func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
 	return f.order, f.err
 }

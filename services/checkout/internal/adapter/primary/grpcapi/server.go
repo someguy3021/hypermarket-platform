@@ -54,6 +54,21 @@ func (s *Server) GetOrder(ctx context.Context, req *checkoutv1.GetOrderRequest) 
 	return &checkoutv1.GetOrderResponse{Order: toProtoOrder(o)}, nil
 }
 
+// ListPickupPoints serves the checkout delivery picker.
+func (s *Server) ListPickupPoints(ctx context.Context, req *checkoutv1.ListPickupPointsRequest) (*checkoutv1.ListPickupPointsResponse, error) {
+	points, err := s.svc.PickupPoints(ctx, req.GetCity())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := make([]*checkoutv1.PickupPoint, 0, len(points))
+	for _, pt := range points {
+		out = append(out, &checkoutv1.PickupPoint{
+			Id: pt.ID, Title: pt.Title, City: pt.City, Address: pt.Address, Active: pt.Active,
+		})
+	}
+	return &checkoutv1.ListPickupPointsResponse{Points: out}, nil
+}
+
 // CancelOrder runs the compensation branch and returns the settled order.
 func (s *Server) CancelOrder(ctx context.Context, req *checkoutv1.CancelOrderRequest) (*checkoutv1.CancelOrderResponse, error) {
 	o, err := s.svc.Cancel(ctx, req.GetId())

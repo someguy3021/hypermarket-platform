@@ -24,6 +24,14 @@ type CreateCmd struct {
 	PromoCode      string
 }
 
+// PickupPoint is one issue point of the delivery network.
+type PickupPoint struct {
+	ID      string
+	Title   string
+	City    string
+	Address string
+}
+
 // OrderPage is one keyset page of the user's order history.
 type OrderPage struct {
 	Orders     []view.Order
@@ -39,4 +47,6 @@ type CheckoutPort interface {
 	FrequentlyTogether(ctx context.Context, sku string, limit int) ([]string, error)
 	// Cancel cancels a pending/reserved order (compensation release).
 	Cancel(ctx context.Context, id string) (view.Order, error)
+	// PickupPoints lists the active issue points of the delivery network.
+	PickupPoints(ctx context.Context, city string) ([]PickupPoint, error)
 }

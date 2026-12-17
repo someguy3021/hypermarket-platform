@@ -61,6 +61,15 @@ type PaymentProvider interface {
 	Authorize(ctx context.Context, orderID string, total order.Money) (txID string, err error)
 }
 
+// PickupPoint is one issue point of the delivery network.
+type PickupPoint struct {
+	ID      string
+	Title   string
+	City    string
+	Address string
+	Active  bool
+}
+
 // SkuCount is one co-ordered SKU with the number of shared orders.
 type SkuCount struct {
 	SKU    string
@@ -84,6 +93,8 @@ type OrderRepository interface {
 	// PromoDiscount resolves an active promo code to its percent off;
 	// found=false for unknown or inactive codes.
 	PromoDiscount(ctx context.Context, code string) (percent int32, found bool, err error)
+	// PickupPoints lists the active (or all) issue points of the network.
+	PickupPoints(ctx context.Context, city string) ([]PickupPoint, error)
 }
 
 // OutboxEvent is one transactional message awaiting publication (stage 3).

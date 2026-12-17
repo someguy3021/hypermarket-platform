@@ -15,6 +15,7 @@ import ListItemText from "@mui/material/ListItemText";
 import Paper from "@mui/material/Paper";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
+import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
@@ -29,6 +30,7 @@ const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 type CartItem = { sku: string; quantity: number };
+type PickupPoint = { id: string; title: string; city: string; address: string };
 
 function authHeaders(contentType?: string): Record<string, string> {
   const headers: Record<string, string> = { "X-Session-Id": getSessionId() };
@@ -51,6 +53,29 @@ export default function CheckoutPage() {
   const [promo, setPromo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [points, setPoints] = useState<PickupPoint[]>([]);
+  const [addressFallback, setAddressFallback] = useState("");
+
+  // ETA: honest demo computation — the network has no real logistics yet.
+  const eta = (() => {
+    const from = new Date();
+    const add = delivery === "pvz" ? 2 : 3;
+    from.setDate(from.getDate() + add);
+    const to = new Date(from);
+    to.setDate(to.getDate() + 2);
+    const fmt = (d: Date) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    return `${fmt(from)} — ${fmt(to)}`;
+  })();
+
+  useEffect(() => {
+    if (delivery !== "pvz" || points.length > 0) {
+      return;
+    }
+    fetch(`${BROWSER_GATEWAY_URL}/api/v1/pickup-points`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => setPoints(d ?? []))
+      .catch(() => undefined);
+  }, [delivery, points.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,13 +185,34 @@ export default function CheckoutPage() {
             <FormControlLabel value="courier" control={<Radio />} label="Курьер до двери" />
           </RadioGroup>
         </FormControl>
+        {delivery === "pvz" ? (
+          <TextField
+            select
+            label="Пункт выдачи"
+            fullWidth
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          >
+            {points.map((pt) => (
+              <MenuItem key={pt.id} value={`${pt.title}, ${pt.city}, ${pt.address}`}>
+                {pt.title} — {pt.city}, {pt.address}
+              </MenuItem>
+            ))}
+            {points.length === 0 ? (
+              <MenuItem value="">Сеть пунктов недоступна — укажите адрес вручную ниже</MenuItem>
+            ) : null}
+          </TextField>
+        ) : null}
         <TextField
-          label={delivery === "pvz" ? "Пункт выдачи (адрес)" : "Адрес доставки"}
-          placeholder={delivery === "pvz" ? "Например: ПВЗ №12, Ленина 5" : "Улица, дом, квартира"}
+          label={delivery === "pvz" ? "Комментарий (необязательно)" : "Адрес доставки"}
+          placeholder={delivery === "pvz" ? "Например: заберу после 18:00" : "Улица, дом, квартира"}
           fullWidth
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          value={delivery === "pvz" ? addressFallback : address}
+          onChange={(e) => (delivery === "pvz" ? setAddressFallback(e.target.value) : setAddress(e.target.value))}
         />
+        <Typography variant="body2" color="text.secondary">
+          Ожидаемая доставка: <strong>{eta}</strong>
+        </Typography>
         <TextField
           label="Промокод (необязательно)"
           placeholder="OZON10"
