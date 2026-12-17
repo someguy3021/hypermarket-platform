@@ -16,6 +16,10 @@ type Review struct {
 	Rating    int32
 	Text      string
 	CreatedAt string // RFC 3339
+	// Phase E: identity-bound author (empty for guests) and the number of
+	// "helpful" votes cast on this review.
+	UserID       string
+	HelpfulCount int64
 }
 
 // Rating is the incremental aggregate for one SKU.

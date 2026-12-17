@@ -62,13 +62,13 @@ func (c *Client) Rating(ctx context.Context, sku string) (viewreviews.Rating, er
 
 // AddReview stores one review and returns it as stored.
 func (c *Client) AddReview(
-	ctx context.Context, sku, author string, rating int32, text string,
+	ctx context.Context, sku, author string, rating int32, text string, userID string,
 ) (viewreviews.Review, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
 	resp, err := c.reviews.AddReview(ctx, &reviewsv1.AddReviewRequest{
-		Sku: sku, Author: author, Rating: rating, Text: text,
+		Sku: sku, Author: author, Rating: rating, Text: text, UserId: userID,
 	})
 	if err != nil {
 		if status.Code(err) == codes.InvalidArgument {
@@ -90,5 +90,22 @@ func toView(r *reviewsv1.Review) viewreviews.Review {
 		Rating:    int(r.GetRating()),
 		Text:      r.GetText(),
 		CreatedAt: r.GetCreatedAt(),
+
+		VerifiedBuyer: r.GetVerifiedBuyer(),
+		HelpfulCount:  r.GetHelpfulCount(),
 	}
+}
+
+// VoteHelpful registers one "helpful" vote per voter per review.
+func (c *Client) VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.VoteReviewHelpful(ctx, &reviewsv1.VoteReviewHelpfulRequest{
+		ReviewId: reviewID, Voter: voter,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("reviewsgrpc: vote: %w", err)
+	}
+	return resp.GetHelpfulCount(), nil
 }

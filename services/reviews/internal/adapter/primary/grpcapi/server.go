@@ -31,6 +31,7 @@ func (s *Server) AddReview(ctx context.Context, req *reviewsv1.AddReviewRequest)
 		Author: req.GetAuthor(),
 		Rating: req.GetRating(),
 		Text:   req.GetText(),
+		UserID: req.GetUserId(),
 	})
 	if err != nil {
 		return nil, mapError(s.log, err)
@@ -77,6 +78,15 @@ func (s *Server) GetRatings(ctx context.Context, req *reviewsv1.GetRatingsReques
 	return out, nil
 }
 
+// VoteReviewHelpful registers one helpful vote per voter per review.
+func (s *Server) VoteReviewHelpful(ctx context.Context, req *reviewsv1.VoteReviewHelpfulRequest) (*reviewsv1.VoteReviewHelpfulResponse, error) {
+	count, err := s.svc.VoteHelpful(ctx, req.GetReviewId(), req.GetVoter())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &reviewsv1.VoteReviewHelpfulResponse{HelpfulCount: count}, nil
+}
+
 func toProto(r review.Review) *reviewsv1.Review {
 	return &reviewsv1.Review{
 		Id:        r.ID,
@@ -85,6 +95,10 @@ func toProto(r review.Review) *reviewsv1.Review {
 		Rating:    r.Rating,
 		Text:      r.Text,
 		CreatedAt: r.CreatedAt,
+		// Verified buyer: the review carries the author's identity (injected
+		// by the gateway from the JWT at create time).
+		VerifiedBuyer: r.UserID != "",
+		HelpfulCount:  r.HelpfulCount,
 	}
 }
 

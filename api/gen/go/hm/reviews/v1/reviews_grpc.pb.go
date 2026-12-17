@@ -24,10 +24,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReviewsService_AddReview_FullMethodName   = "/hm.reviews.v1.ReviewsService/AddReview"
-	ReviewsService_ListReviews_FullMethodName = "/hm.reviews.v1.ReviewsService/ListReviews"
-	ReviewsService_GetRating_FullMethodName   = "/hm.reviews.v1.ReviewsService/GetRating"
-	ReviewsService_GetRatings_FullMethodName  = "/hm.reviews.v1.ReviewsService/GetRatings"
+	ReviewsService_AddReview_FullMethodName         = "/hm.reviews.v1.ReviewsService/AddReview"
+	ReviewsService_ListReviews_FullMethodName       = "/hm.reviews.v1.ReviewsService/ListReviews"
+	ReviewsService_GetRating_FullMethodName         = "/hm.reviews.v1.ReviewsService/GetRating"
+	ReviewsService_GetRatings_FullMethodName        = "/hm.reviews.v1.ReviewsService/GetRatings"
+	ReviewsService_VoteReviewHelpful_FullMethodName = "/hm.reviews.v1.ReviewsService/VoteReviewHelpful"
 )
 
 // ReviewsServiceClient is the client API for ReviewsService service.
@@ -38,6 +39,8 @@ type ReviewsServiceClient interface {
 	ListReviews(ctx context.Context, in *ListReviewsRequest, opts ...grpc.CallOption) (*ListReviewsResponse, error)
 	GetRating(ctx context.Context, in *GetRatingRequest, opts ...grpc.CallOption) (*GetRatingResponse, error)
 	GetRatings(ctx context.Context, in *GetRatingsRequest, opts ...grpc.CallOption) (*GetRatingsResponse, error)
+	// VoteReviewHelpful registers one "helpful" vote per voter per review.
+	VoteReviewHelpful(ctx context.Context, in *VoteReviewHelpfulRequest, opts ...grpc.CallOption) (*VoteReviewHelpfulResponse, error)
 }
 
 type reviewsServiceClient struct {
@@ -88,6 +91,16 @@ func (c *reviewsServiceClient) GetRatings(ctx context.Context, in *GetRatingsReq
 	return out, nil
 }
 
+func (c *reviewsServiceClient) VoteReviewHelpful(ctx context.Context, in *VoteReviewHelpfulRequest, opts ...grpc.CallOption) (*VoteReviewHelpfulResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VoteReviewHelpfulResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_VoteReviewHelpful_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReviewsServiceServer is the server API for ReviewsService service.
 // All implementations must embed UnimplementedReviewsServiceServer
 // for forward compatibility.
@@ -96,6 +109,8 @@ type ReviewsServiceServer interface {
 	ListReviews(context.Context, *ListReviewsRequest) (*ListReviewsResponse, error)
 	GetRating(context.Context, *GetRatingRequest) (*GetRatingResponse, error)
 	GetRatings(context.Context, *GetRatingsRequest) (*GetRatingsResponse, error)
+	// VoteReviewHelpful registers one "helpful" vote per voter per review.
+	VoteReviewHelpful(context.Context, *VoteReviewHelpfulRequest) (*VoteReviewHelpfulResponse, error)
 	mustEmbedUnimplementedReviewsServiceServer()
 }
 
@@ -117,6 +132,9 @@ func (UnimplementedReviewsServiceServer) GetRating(context.Context, *GetRatingRe
 }
 func (UnimplementedReviewsServiceServer) GetRatings(context.Context, *GetRatingsRequest) (*GetRatingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRatings not implemented")
+}
+func (UnimplementedReviewsServiceServer) VoteReviewHelpful(context.Context, *VoteReviewHelpfulRequest) (*VoteReviewHelpfulResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VoteReviewHelpful not implemented")
 }
 func (UnimplementedReviewsServiceServer) mustEmbedUnimplementedReviewsServiceServer() {}
 func (UnimplementedReviewsServiceServer) testEmbeddedByValue()                        {}
@@ -211,6 +229,24 @@ func _ReviewsService_GetRatings_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReviewsService_VoteReviewHelpful_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoteReviewHelpfulRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).VoteReviewHelpful(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_VoteReviewHelpful_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).VoteReviewHelpful(ctx, req.(*VoteReviewHelpfulRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReviewsService_ServiceDesc is the grpc.ServiceDesc for ReviewsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -233,6 +269,10 @@ var ReviewsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRatings",
 			Handler:    _ReviewsService_GetRatings_Handler,
+		},
+		{
+			MethodName: "VoteReviewHelpful",
+			Handler:    _ReviewsService_VoteReviewHelpful_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -14,6 +14,10 @@ message Review {
   int32 rating = 4;
   string text = 5;
   string created_at = 6; // RFC 3339
+  // Phase E: helpful votes cast on this review.
+  int64 helpful_count = 7;
+  // True when the author was signed in (identity-bound author).
+  bool verified_buyer = 8;
 }
 
 message AddReviewRequest {
@@ -21,6 +25,8 @@ message AddReviewRequest {
   string author = 2;
   int32 rating = 3;
   string text = 4;
+  // Identity-bound author (gateway injects from the JWT when signed in).
+  string user_id = 5;
 }
 
 message AddReviewResponse {
@@ -60,9 +66,22 @@ message GetRatingsResponse {
   repeated ProductRating ratings = 1;
 }
 
+// VoteReviewHelpfulRequest registers one helpful vote. The voter is the
+// anonymous session id or the signed-in user id (one vote per pair).
+message VoteReviewHelpfulRequest {
+  string review_id = 1;
+  string voter = 2;
+}
+
+message VoteReviewHelpfulResponse {
+  int64 helpful_count = 1;
+}
+
 service ReviewsService {
   rpc AddReview(AddReviewRequest) returns (AddReviewResponse);
   rpc ListReviews(ListReviewsRequest) returns (ListReviewsResponse);
   rpc GetRating(GetRatingRequest) returns (GetRatingResponse);
   rpc GetRatings(GetRatingsRequest) returns (GetRatingsResponse);
+  // VoteReviewHelpful registers one "helpful" vote per voter per review.
+  rpc VoteReviewHelpful(VoteReviewHelpfulRequest) returns (VoteReviewHelpfulResponse);
 }

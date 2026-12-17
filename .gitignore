@@ -51,3 +51,4 @@ deploy/local-up.sh
 *.db-wal
 *.db-shm
 assistant_py/gen/
+*.bak

@@ -40,9 +40,9 @@ func (r *ReviewRepository) Add(ctx context.Context, rev review.Review) (review.R
 		createdAt time.Time
 	)
 	err = tx.QueryRow(ctx,
-		`INSERT INTO reviews (sku, author, rating, text) VALUES ($1, $2, $3, $4)
+		`INSERT INTO reviews (sku, author, rating, text, user_id) VALUES ($1, $2, $3, $4, $5)
 		 RETURNING id, created_at`,
-		rev.SKU, rev.Author, rev.Rating, rev.Text).Scan(&id, &createdAt)
+		rev.SKU, rev.Author, rev.Rating, rev.Text, rev.UserID).Scan(&id, &createdAt)
 	if err != nil {
 		return review.Review{}, fmt.Errorf("insert review: %w", err)
 	}
@@ -62,7 +62,9 @@ func (r *ReviewRepository) Add(ctx context.Context, rev review.Review) (review.R
 	return rev, nil
 }
 
-const reviewColumns = `id, sku, author, rating, text, created_at`
+const reviewColumns = `id, sku, author, rating, text, created_at, user_id, (
+    SELECT count(*) FROM review_votes v WHERE v.review_id = reviews.id
+) AS helpful_count`
 
 func (r *ReviewRepository) List(ctx context.Context, q reviews.ListQuery) ([]review.Review, string, error) {
 	var cursorTime time.Time
@@ -97,10 +99,13 @@ func (r *ReviewRepository) List(ctx context.Context, q reviews.ListQuery) ([]rev
 		var rev review.Review
 		var id uuid.UUID
 		var created time.Time
-		if err := rows.Scan(&id, &rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created); err != nil {
+		var userID string
+		var helpful int64
+		if err := rows.Scan(&id, &rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created, &userID, &helpful); err != nil {
 			return nil, "", fmt.Errorf("scan review: %w", err)
 		}
 		rev.ID, rev.CreatedAt = id.String(), created.UTC().Format(time.RFC3339)
+		rev.UserID, rev.HelpfulCount = userID, helpful
 		items = append(items, rev)
 		lastCreated, lastID = created, id
 	}
@@ -177,3 +182,23 @@ func decodeCursor(token string) (time.Time, uuid.UUID, error) {
 }
 
 var _ reviews.Repository = (*ReviewRepository)(nil)
+
+// VoteHelpful implements reviews.Repository: one vote per (review, voter)
+// pair — repeats are no-ops. Returns the fresh helpful count.
+func (r *ReviewRepository) VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error) {
+	rid, err := uuid.Parse(reviewID)
+	if err != nil {
+		return 0, reviews.ErrInvalidQuery
+	}
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO review_votes (review_id, voter) VALUES ($1, $2)
+		 ON CONFLICT (review_id, voter) DO NOTHING`, rid, voter); err != nil {
+		return 0, fmt.Errorf("vote helpful: %w", err)
+	}
+	var count int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT count(*) FROM review_votes WHERE review_id = $1`, rid).Scan(&count); err != nil {
+		return 0, fmt.Errorf("vote helpful count: %w", err)
+	}
+	return count, nil
+}

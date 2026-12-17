@@ -17,7 +17,7 @@ import { notFound } from "next/navigation";
 
 import { fetchProductByParam, fetchSimilar, fetchOrderedWith, TrackRecent, type Product } from "@/entities/product";
 import { ProductGallery } from "@/entities/product/ui/ProductGallery";
-import { fetchProductReviews, fetchProductRating } from "@/features/review";
+import { fetchProductReviews, fetchProductRating, ReviewVoteButton } from "@/features/review";
 import { formatPrice } from "@/shared/lib/money";
 
 import { AddToCartButton } from "@/features/add-to-cart";
@@ -192,21 +192,29 @@ export default async function ProductPage({
             {reviews.reviews.map((rv) => (
               <Box key={rv.id} component="li" sx={{ bgcolor: "background.default", borderRadius: 3, p: 2 }}>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {rv.author}
-                  </Typography>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                      {rv.author}
+                    </Typography>
+                    {rv.verified_buyer ? (
+                      <Chip size="small" color="success" variant="outlined" label="Проверённый покупатель" />
+                    ) : null}
+                  </Box>
                   <Rating value={rv.rating} readOnly size="small" />
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.6 }}>
                   {rv.text}
                 </Typography>
-                <Typography variant="caption" color="text.disabled" sx={{ mt: 0.5, display: "block" }}>
-                  {new Date(rv.created_at).toLocaleDateString("ru-RU", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </Typography>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 0.5 }}>
+                  <Typography variant="caption" color="text.disabled">
+                    {new Date(rv.created_at).toLocaleDateString("ru-RU", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </Typography>
+                  <ReviewVoteButton reviewId={rv.id} count={rv.helpful_count ?? 0} />
+                </Box>
               </Box>
             ))}
           </Box>

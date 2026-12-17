@@ -29,6 +29,9 @@ type Repository interface {
 	List(ctx context.Context, q ListQuery) ([]review.Review, string, error)
 	Rating(ctx context.Context, sku string) (review.Rating, bool, error)
 	Ratings(ctx context.Context, skus []string) ([]review.Rating, error)
+	// VoteHelpful registers one "helpful" vote per voter per review and
+	// returns the fresh count.
+	VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error)
 }
 
 const (
@@ -71,6 +74,17 @@ func (s *Service) List(ctx context.Context, q ListQuery) ([]review.Review, strin
 		q.Limit = maxPageSize
 	}
 	return s.repo.List(ctx, q)
+}
+
+// VoteHelpful registers one "helpful" vote.
+func (s *Service) VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error) {
+	ctx, done := obs.Span(ctx, "reviews.VoteHelpful")
+	defer done()
+
+	if reviewID == "" || voter == "" {
+		return 0, fmt.Errorf("%w: review_id and voter are required", ErrInvalidQuery)
+	}
+	return s.repo.VoteHelpful(ctx, reviewID, voter)
 }
 
 // Rating returns the aggregate for one SKU (known=false when none).

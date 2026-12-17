@@ -42,7 +42,7 @@ func (s *Service) Rating(ctx context.Context, sku string) (Rating, error) {
 // Add validates and stores one review. The author name is storefront input
 // (demo surface — the identity-bound author arrives with the auth stage);
 // rating is 1..5, text is required.
-func (s *Service) Add(ctx context.Context, sku, author string, rating int32, text string) (Review, error) {
+func (s *Service) Add(ctx context.Context, sku, author string, rating int32, text string, userID string) (Review, error) {
 	ctx, done := obs.Span(ctx, "viewreviews.Add")
 	defer done()
 
@@ -65,5 +65,10 @@ func (s *Service) Add(ctx context.Context, sku, author string, rating int32, tex
 	if len([]rune(text)) > 2000 {
 		return Review{}, fmt.Errorf("%w: text is too long", ErrInvalidReview)
 	}
-	return s.reviews.AddReview(ctx, sku, author, rating, text)
+	return s.reviews.AddReview(ctx, sku, author, rating, text, userID)
+}
+
+// VoteHelpful registers one "helpful" vote.
+func (s *Service) VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error) {
+	return s.reviews.VoteHelpful(ctx, reviewID, voter)
 }

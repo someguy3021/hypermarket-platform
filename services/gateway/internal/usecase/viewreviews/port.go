@@ -20,6 +20,9 @@ type Review struct {
 	Rating    int
 	Text      string
 	CreatedAt string
+	// Phase E: identity-bound author (verified buyer) and helpful votes.
+	VerifiedBuyer bool
+	HelpfulCount  int64
 }
 
 // Rating is the aggregate of one product's reviews.
@@ -38,5 +41,7 @@ type ReviewPage struct {
 type ReviewsPort interface {
 	ListReviews(ctx context.Context, sku, cursor string, limit int) (ReviewPage, error)
 	Rating(ctx context.Context, sku string) (Rating, error)
-	AddReview(ctx context.Context, sku, author string, rating int32, text string) (Review, error)
+	AddReview(ctx context.Context, sku, author string, rating int32, text string, userID string) (Review, error)
+	// VoteHelpful registers one "helpful" vote per voter per review.
+	VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error)
 }

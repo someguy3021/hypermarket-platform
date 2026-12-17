@@ -69,8 +69,13 @@ func (f *fakeRepo) Ratings(_ context.Context, skus []string) ([]review.Rating, e
 		if known {
 			out = append(out, r)
 		}
+
 	}
 	return out, nil
+}
+
+func (f *fakeRepo) VoteHelpful(_ context.Context, _, _ string) (int64, error) {
+	return 0, nil
 }
 
 func TestAddValidatesAndAggregatesIncrementally(t *testing.T) {

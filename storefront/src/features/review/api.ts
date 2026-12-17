@@ -10,6 +10,8 @@ export type Review = {
   rating: number;
   text: string;
   created_at: string;
+  verified_buyer?: boolean;
+  helpful_count?: number;
 };
 
 export type ProductRating = { average: number; count: number };

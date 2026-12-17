@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewreviews"
 )
 
@@ -14,16 +16,21 @@ type reviewDTO struct {
 	Rating    int    `json:"rating"`
 	Text      string `json:"text"`
 	CreatedAt string `json:"created_at"`
+	// Phase E: verified buyer + helpful votes.
+	VerifiedBuyer bool   `json:"verified_buyer"`
+	HelpfulCount  int64  `json:"helpful_count"`
 }
 
 func toReviewDTO(r viewreviews.Review) reviewDTO {
 	return reviewDTO{
-		ID:        r.ID,
-		SKU:       r.SKU,
-		Author:    r.Author,
-		Rating:    r.Rating,
-		Text:      r.Text,
-		CreatedAt: r.CreatedAt,
+		ID:            r.ID,
+		SKU:           r.SKU,
+		Author:        r.Author,
+		Rating:        r.Rating,
+		Text:          r.Text,
+		CreatedAt:     r.CreatedAt,
+		VerifiedBuyer: r.VerifiedBuyer,
+		HelpfulCount:  r.HelpfulCount,
 	}
 }
 
@@ -90,10 +97,39 @@ func (h *handlers) addReview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "sku, rating and text are required"})
 		return
 	}
-	rv, err := h.reviews.Add(r.Context(), body.SKU, body.Author, body.Rating, body.Text)
+	// Identity-bound author: a signed-in reviewer is a verified buyer.
+	userID := ""
+	if h.authView != nil {
+		if id, idErr := h.authView.IdentityFrom(r.Context(), bearer(r)); idErr == nil {
+			userID = id.UserID
+			if body.Author == "" {
+				body.Author = "Покупатель"
+			}
+		}
+	}
+	rv, err := h.reviews.Add(r.Context(), body.SKU, body.Author, body.Rating, body.Text, userID)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusCreated, toReviewDTO(rv))
+}
+
+// voteReviewHelpful implements POST /api/v1/reviews/{id}/vote — one vote
+// per voter (session id or user id).
+func (h *handlers) voteReviewHelpful(w http.ResponseWriter, r *http.Request) {
+	reviewID := chi.URLParam(r, "id")
+	var body struct {
+		Voter string `json:"voter"`
+	}
+	if err := jsonDecode(r, &body); err != nil || body.Voter == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "voter is required"})
+		return
+	}
+	count, err := h.reviews.VoteHelpful(r.Context(), reviewID, body.Voter)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"helpful_count": count})
 }
