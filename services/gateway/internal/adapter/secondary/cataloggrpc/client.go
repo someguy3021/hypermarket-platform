@@ -122,6 +122,23 @@ func toView(p *catalogv1.Product) view.Product {
 	}
 }
 
+// GetBySkus implements viewcatalog.CatalogPort: one batched lookup; SKUs
+// without a row are absent from the result.
+func (c *Client) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.GetProductsBySkus(ctx, &catalogv1.GetProductsBySkusRequest{Skus: skus})
+	if err != nil {
+		return nil, fmt.Errorf("cataloggrpc: get by skus: %w", err)
+	}
+	items := make([]view.Product, 0, len(resp.GetProducts()))
+	for _, p := range resp.GetProducts() {
+		items = append(items, toView(p))
+	}
+	return items, nil
+}
+
 // Search implements viewcatalog.CatalogPort: one hybrid faceted page.
 func (c *Client) Search(ctx context.Context, q viewcatalog.SearchQuery) (viewcatalog.SearchPage, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)

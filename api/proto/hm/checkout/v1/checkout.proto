@@ -98,8 +98,30 @@ message ListOrdersResponse {
   string next_page_token = 2;
 }
 
+// FrequentlyTogetherRequest asks what else buyers of the given SKU put in
+// the same order (co-occurrence over the order history).
+message FrequentlyTogetherRequest {
+  // Anchor SKU.
+  string sku = 1;
+  // Max number of SKUs to return; clamped server-side (default 5, max 10).
+  int32 limit = 2;
+}
+
+// SkuCount is one co-ordered SKU with the number of shared orders.
+message SkuCount {
+  string sku = 1;
+  int64 orders = 2;
+}
+
+message FrequentlyTogetherResponse {
+  repeated SkuCount items = 1;
+}
+
 service CheckoutService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  // FrequentlyTogether powers the "often ordered with" block: co-occurrence
+  // of SKUs across past orders.
+  rpc FrequentlyTogether(FrequentlyTogetherRequest) returns (FrequentlyTogetherResponse);
 }

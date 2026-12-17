@@ -25,9 +25,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CheckoutService_CreateOrder_FullMethodName = "/hm.checkout.v1.CheckoutService/CreateOrder"
-	CheckoutService_GetOrder_FullMethodName    = "/hm.checkout.v1.CheckoutService/GetOrder"
-	CheckoutService_ListOrders_FullMethodName  = "/hm.checkout.v1.CheckoutService/ListOrders"
+	CheckoutService_CreateOrder_FullMethodName        = "/hm.checkout.v1.CheckoutService/CreateOrder"
+	CheckoutService_GetOrder_FullMethodName           = "/hm.checkout.v1.CheckoutService/GetOrder"
+	CheckoutService_ListOrders_FullMethodName         = "/hm.checkout.v1.CheckoutService/ListOrders"
+	CheckoutService_FrequentlyTogether_FullMethodName = "/hm.checkout.v1.CheckoutService/FrequentlyTogether"
 )
 
 // CheckoutServiceClient is the client API for CheckoutService service.
@@ -37,6 +38,9 @@ type CheckoutServiceClient interface {
 	CreateOrder(ctx context.Context, in *CreateOrderRequest, opts ...grpc.CallOption) (*CreateOrderResponse, error)
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*GetOrderResponse, error)
 	ListOrders(ctx context.Context, in *ListOrdersRequest, opts ...grpc.CallOption) (*ListOrdersResponse, error)
+	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
+	// of SKUs across past orders.
+	FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error)
 }
 
 type checkoutServiceClient struct {
@@ -77,6 +81,16 @@ func (c *checkoutServiceClient) ListOrders(ctx context.Context, in *ListOrdersRe
 	return out, nil
 }
 
+func (c *checkoutServiceClient) FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FrequentlyTogetherResponse)
+	err := c.cc.Invoke(ctx, CheckoutService_FrequentlyTogether_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CheckoutServiceServer is the server API for CheckoutService service.
 // All implementations must embed UnimplementedCheckoutServiceServer
 // for forward compatibility.
@@ -84,6 +98,9 @@ type CheckoutServiceServer interface {
 	CreateOrder(context.Context, *CreateOrderRequest) (*CreateOrderResponse, error)
 	GetOrder(context.Context, *GetOrderRequest) (*GetOrderResponse, error)
 	ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error)
+	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
+	// of SKUs across past orders.
+	FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error)
 	mustEmbedUnimplementedCheckoutServiceServer()
 }
 
@@ -102,6 +119,9 @@ func (UnimplementedCheckoutServiceServer) GetOrder(context.Context, *GetOrderReq
 }
 func (UnimplementedCheckoutServiceServer) ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOrders not implemented")
+}
+func (UnimplementedCheckoutServiceServer) FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FrequentlyTogether not implemented")
 }
 func (UnimplementedCheckoutServiceServer) mustEmbedUnimplementedCheckoutServiceServer() {}
 func (UnimplementedCheckoutServiceServer) testEmbeddedByValue()                         {}
@@ -178,6 +198,24 @@ func _CheckoutService_ListOrders_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CheckoutService_FrequentlyTogether_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FrequentlyTogetherRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CheckoutServiceServer).FrequentlyTogether(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CheckoutService_FrequentlyTogether_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CheckoutServiceServer).FrequentlyTogether(ctx, req.(*FrequentlyTogetherRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CheckoutService_ServiceDesc is the grpc.ServiceDesc for CheckoutService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -196,6 +234,10 @@ var CheckoutService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOrders",
 			Handler:    _CheckoutService_ListOrders_Handler,
+		},
+		{
+			MethodName: "FrequentlyTogether",
+			Handler:    _CheckoutService_FrequentlyTogether_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

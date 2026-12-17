@@ -142,3 +142,20 @@ func (c *Client) ListOrders(ctx context.Context, userID, cursor string, limit in
 	}
 	return page, nil
 }
+
+// FrequentlyTogether returns the SKUs most often co-ordered with the anchor
+// SKU (co-occurrence over past orders).
+func (c *Client) FrequentlyTogether(ctx context.Context, sku string, limit int) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.FrequentlyTogether(ctx, &checkoutv1.FrequentlyTogetherRequest{Sku: sku, Limit: int32(limit)})
+	if err != nil {
+		return nil, fmt.Errorf("checkoutgrpc: frequently together: %w", err)
+	}
+	out := make([]string, 0, len(resp.GetItems()))
+	for _, sc := range resp.GetItems() {
+		out = append(out, sc.GetSku())
+	}
+	return out, nil
+}

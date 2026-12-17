@@ -19,6 +19,26 @@ func NewService(checkout CheckoutPort) *Service {
 
 // Create passes the order request downstream. Errors are real failures:
 // writes never degrade into fake success.
+// FrequentlyOrderedWith returns SKUs most often co-ordered with the anchor.
+// Degradation contract: checkout trouble yields an empty list.
+func (s *Service) FrequentlyOrderedWith(ctx context.Context, sku string, limit int) ([]string, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.FrequentlyOrderedWith")
+	defer done()
+
+	if sku == "" {
+		return []string{}, nil
+	}
+	if limit <= 0 || limit > 10 {
+		limit = 5
+	}
+	skus, err := s.checkout.FrequentlyTogether(ctx, sku, limit)
+	if err != nil {
+		// The transport layer degrades to an empty block.
+		return []string{}, err
+	}
+	return skus, nil
+}
+
 func (s *Service) Create(ctx context.Context, cmd CreateCmd) (view.Order, error) {
 	ctx, done := obs.Span(ctx, "viewcheckout.Create")
 	defer done()

@@ -31,4 +31,6 @@ type CheckoutPort interface {
 	CreateOrder(ctx context.Context, cmd CreateCmd) (view.Order, error)
 	GetOrder(ctx context.Context, id string) (view.Order, error)
 	ListOrders(ctx context.Context, userID, cursor string, limit int) (OrderPage, error)
+	// FrequentlyTogether returns SKUs most often co-ordered with the anchor.
+	FrequentlyTogether(ctx context.Context, sku string, limit int) ([]string, error)
 }

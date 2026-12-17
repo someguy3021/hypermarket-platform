@@ -15,7 +15,7 @@ import { ProductCard } from "@/widgets/product-card";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { fetchProductByParam, fetchSimilar, type Product } from "@/entities/product";
+import { fetchProductByParam, fetchSimilar, fetchOrderedWith, type Product } from "@/entities/product";
 import { ProductGallery } from "@/entities/product/ui/ProductGallery";
 import { fetchProductReviews, fetchProductRating } from "@/features/review";
 import { formatPrice } from "@/shared/lib/money";
@@ -78,10 +78,11 @@ export default async function ProductPage({
 
   // Reviews load best-effort: an unavailable reviews service never blocks
   // the product card itself.
-  const [reviews, rating, similar] = await Promise.all([
+  const [reviews, rating, similar, orderedWith] = await Promise.all([
     fetchProductReviews(product.sku).catch(() => null),
     fetchProductRating(product.sku).catch(() => null),
     fetchSimilar(product.id).catch(() => []),
+    fetchOrderedWith(product.sku).catch(() => []),
   ]);
 
   return (
@@ -218,6 +219,25 @@ export default async function ProductPage({
         <Divider sx={{ my: 2.5 }} />
         <ReviewForm sku={product.sku} />
       </Paper>
+
+      {orderedWith.length > 0 ? (
+        <Box>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
+            С этим товаром часто заказывают
+          </Typography>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)", lg: "repeat(5, 1fr)" },
+              gap: 2,
+            }}
+          >
+            {orderedWith.map((sp) => (
+              <ProductCard key={sp.id} product={sp} />
+            ))}
+          </Box>
+        </Box>
+      ) : null}
 
       {similar.length > 0 ? (
         <Box>

@@ -66,6 +66,10 @@ func (f *fakeCheckoutPort) CreateOrder(_ context.Context, _ viewcheckout.CreateC
 	return f.order, f.err
 }
 
+func (f *fakeCheckoutPort) FrequentlyTogether(_ context.Context, _ string, _ int) ([]string, error) {
+	return nil, nil
+}
+
 func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
 	return f.order, f.err
 }
@@ -319,5 +323,9 @@ func TestCreateOrderSurfacesUpstreamFailure(t *testing.T) {
 }
 
 func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Product, error) {
+	return nil, nil
+}
+
+func (p *fakePort) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
 	return nil, nil
 }

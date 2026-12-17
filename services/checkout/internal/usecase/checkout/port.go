@@ -57,6 +57,12 @@ type PaymentProvider interface {
 	Authorize(ctx context.Context, orderID string, total order.Money) (txID string, err error)
 }
 
+// SkuCount is one co-ordered SKU with the number of shared orders.
+type SkuCount struct {
+	SKU    string
+	Orders int64
+}
+
 // OrderRepository persists orders and the idempotency mapping.
 type OrderRepository interface {
 	// Create inserts the PENDING order; a conflicting idempotency key
@@ -68,6 +74,9 @@ type OrderRepository interface {
 	SaveStatus(ctx context.Context, o order.Order) error
 	// ListOrders returns one keyset page, newest first; userID "" = all.
 	ListOrders(ctx context.Context, userID, cursor string, limit int) ([]order.Order, string, error)
+	// FrequentlyTogether returns the SKUs most often ordered together with
+	// the anchor SKU (co-occurrence over past order items).
+	FrequentlyTogether(ctx context.Context, sku string, limit int) ([]SkuCount, error)
 }
 
 // OutboxEvent is one transactional message awaiting publication (stage 3).

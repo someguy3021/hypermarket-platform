@@ -90,6 +90,22 @@ func (s *Service) Similar(ctx context.Context, id string, limit int) ([]view.Pro
 	return items, nil
 }
 
+// GetBySkus batch-resolves products for co-purchase blocks; degrades empty.
+func (s *Service) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
+	ctx, done := obs.Span(ctx, "viewcatalog.GetBySkus")
+	defer done()
+
+	if len(skus) == 0 {
+		return []view.Product{}, nil
+	}
+	items, err := s.catalog.GetBySkus(ctx, skus)
+	if err != nil {
+		s.log.WarnContext(ctx, "catalog get-by-skus failed", "error", err)
+		return []view.Product{}, nil
+	}
+	return items, nil
+}
+
 // Search runs one hybrid faceted search page with List's degradation
 // contract: catalog trouble degrades the page instead of failing the
 // request.

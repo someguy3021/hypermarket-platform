@@ -51,6 +51,19 @@ func (s *Server) GetOrder(ctx context.Context, req *checkoutv1.GetOrderRequest) 
 	return &checkoutv1.GetOrderResponse{Order: toProtoOrder(o)}, nil
 }
 
+// FrequentlyTogether serves the "often ordered with" block.
+func (s *Server) FrequentlyTogether(ctx context.Context, req *checkoutv1.FrequentlyTogetherRequest) (*checkoutv1.FrequentlyTogetherResponse, error) {
+	items, err := s.svc.FrequentlyTogether(ctx, req.GetSku(), int(req.GetLimit()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := make([]*checkoutv1.SkuCount, 0, len(items))
+	for _, sc := range items {
+		out = append(out, &checkoutv1.SkuCount{Sku: sc.SKU, Orders: sc.Orders})
+	}
+	return &checkoutv1.FrequentlyTogetherResponse{Items: out}, nil
+}
+
 func (s *Server) ListOrders(ctx context.Context, req *checkoutv1.ListOrdersRequest) (*checkoutv1.ListOrdersResponse, error) {
 	orders, next, err := s.svc.ListOrders(ctx, req.GetUserId(), req.GetPageToken(), int(req.GetPageSize()))
 	if err != nil {

@@ -23,6 +23,10 @@ func (f *fakeCatalog) Similar(_ context.Context, _ string, _ int) ([]view.Produc
 	return nil, nil
 }
 
+func (f *fakeCatalog) GetBySkus(_ context.Context, _ []string) ([]view.Product, error) {
+	return nil, nil
+}
+
 func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, error) {
 	return f.getProd, f.getErr
 }

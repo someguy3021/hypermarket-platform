@@ -76,3 +76,16 @@ export async function fetchSimilar(id: string): Promise<Product[]> {
   }
   return (await res.json()) as Product[];
 }
+
+// fetchOrderedWith loads the "often ordered with" block: SKUs co-ordered
+// with this one, enriched to full cards by the gateway. Degrades to empty.
+export async function fetchOrderedWith(sku: string): Promise<Product[]> {
+  const res = await fetch(
+    `${GATEWAY_BASE_URL}/api/v1/products/${encodeURIComponent(sku)}/ordered-with`,
+    { next: { revalidate: 60 } },
+  );
+  if (!res.ok) {
+    return [];
+  }
+  return (await res.json()) as Product[];
+}

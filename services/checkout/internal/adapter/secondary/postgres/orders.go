@@ -370,3 +370,30 @@ func decodeOrderCursor(token string) (time.Time, uuid.UUID, error) {
 }
 
 var _ checkout.OrderRepository = (*OrderRepository)(nil)
+
+// FrequentlyTogether implements checkout.OrderRepository: SKUs most often
+// ordered together with the anchor SKU, by distinct shared orders.
+func (r *OrderRepository) FrequentlyTogether(ctx context.Context, sku string, limit int) ([]checkout.SkuCount, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT oi2.sku, count(DISTINCT oi1.order_id)
+		   FROM order_items oi1
+		   JOIN order_items oi2 ON oi2.order_id = oi1.order_id AND oi2.sku <> oi1.sku
+		  WHERE oi1.sku = $1
+		  GROUP BY oi2.sku
+		  ORDER BY count(DISTINCT oi1.order_id) DESC, oi2.sku
+		  LIMIT $2`, sku, limit)
+	if err != nil {
+		return nil, fmt.Errorf("frequently together: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]checkout.SkuCount, 0, limit)
+	for rows.Next() {
+		var sc checkout.SkuCount
+		if err := rows.Scan(&sc.SKU, &sc.Orders); err != nil {
+			return nil, fmt.Errorf("frequently together: scan: %w", err)
+		}
+		items = append(items, sc)
+	}
+	return items, rows.Err()
+}

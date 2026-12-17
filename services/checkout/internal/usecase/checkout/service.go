@@ -339,6 +339,24 @@ func (s *Service) ListOrders(ctx context.Context, userID, cursor string, limit i
 	return s.orders.ListOrders(ctx, userID, cursor, limit)
 }
 
+// FrequentlyTogether returns the SKUs most often co-ordered with the anchor
+// (the storefront "often ordered with" block).
+func (s *Service) FrequentlyTogether(ctx context.Context, sku string, limit int) ([]SkuCount, error) {
+	ctx, done := obs.Span(ctx, "checkout.FrequentlyTogether")
+	defer done()
+
+	if sku == "" {
+		return nil, fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	if limit <= 0 {
+		limit = 5
+	}
+	if limit > 10 {
+		limit = 10
+	}
+	return s.orders.FrequentlyTogether(ctx, sku, limit)
+}
+
 // normalizeItems merges duplicate SKUs and orders lines deterministically.
 func normalizeItems(items []order.ItemQuantity) ([]order.ItemQuantity, error) {
 	if len(items) == 0 {

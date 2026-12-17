@@ -384,3 +384,8 @@ func TestCampaignResolutionFailureFailsOrder(t *testing.T) {
 		t.Fatal("prices must never be guessed: order creation must fail")
 	}
 }
+
+func (h *fakeOrders) FrequentlyTogether(_ context.Context, _ string, _ int) ([]SkuCount, error) {
+	return nil, nil
+}
+

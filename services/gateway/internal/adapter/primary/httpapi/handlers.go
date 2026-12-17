@@ -121,6 +121,27 @@ func (h *handlers) similar(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// orderedWith serves the "often ordered with" block: checkout co-occurrence
+// enriched through the catalog. Any upstream trouble degrades to an empty
+// list — the block simply does not render.
+func (h *handlers) orderedWith(w http.ResponseWriter, r *http.Request) {
+	sku := chi.URLParam(r, "sku")
+	out := make([]productDTO, 0, 5)
+
+	skus, err := h.checkout.FrequentlyOrderedWith(r.Context(), sku, 5)
+	if err == nil && len(skus) > 0 {
+		items, err := h.svc.GetBySkus(r.Context(), skus)
+		if err == nil {
+			for _, p := range items {
+				out = append(out, toProductDTO(p))
+			}
+			h.attachPromos(r.Context(), out)
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 

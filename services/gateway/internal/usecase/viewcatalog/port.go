@@ -56,6 +56,8 @@ type CatalogPort interface {
 	GetProduct(ctx context.Context, id string) (view.Product, error)
 	// Similar returns nearest-neighbour products by embedding distance.
 	Similar(ctx context.Context, id string, limit int) ([]view.Product, error)
+	// GetBySkus batch-resolves products by SKU; missing SKUs are absent.
+	GetBySkus(ctx context.Context, skus []string) ([]view.Product, error)
 	// Search runs one hybrid faceted search page.
 	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 	// Categories returns the whole category tree (roots nested).

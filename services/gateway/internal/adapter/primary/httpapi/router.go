@@ -92,6 +92,7 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/products", h.list)
 		r.Get("/api/v1/products/{id}", h.get)
 		r.Get("/api/v1/products/{id}/similar", h.similar)
+		r.Get("/api/v1/products/{sku}/ordered-with", h.orderedWith)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)
