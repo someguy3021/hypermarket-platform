@@ -57,13 +57,37 @@ export default function PremiumPage() {
         ))}
       </Box>
 
-      <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 460, textAlign: "center" }}>
-        Демо-страница: платежная интеграция за подписку выходит за рамки
-        учебного проекта, кнопка ниже ведёт в каталог.
-      </Typography>
-      <Button variant="contained" size="large" href="/" sx={{ px: 6 }}>
-        В каталог
-      </Button>
+      <Card
+        variant="outlined"
+        sx={{
+          borderRadius: 4,
+          p: 3,
+          width: "100%",
+          maxWidth: 480,
+          borderColor: "primary.main",
+          borderWidth: 2,
+          textAlign: "center",
+        }}
+      >
+        <Typography variant="overline" color="primary">
+          Hypermarket Premium
+        </Typography>
+        <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "center", gap: 1 }}>
+          <Typography variant="h4" sx={{ fontWeight: 900 }}>
+            199 ₽
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            / месяц
+          </Typography>
+        </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+          Демо-страница: платежная интеграция за подписку выходит за рамки
+          учебного проекта — кнопка ниже ведёт в каталог.
+        </Typography>
+        <Button variant="contained" size="large" fullWidth href="/" sx={{ mt: 2.5 }}>
+          В каталог
+        </Button>
+      </Card>
     </Box>
   );
 }
