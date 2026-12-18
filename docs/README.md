@@ -21,8 +21,11 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   снапшотом и CSV, самобаннеры с показами/кликами/CTR, ответы на отзывы и
   Q&A). smoke EXIT=0, тесты всех модулей зелёные, arch ✓, скрины
   light/dark/seller
-- Горячее: хвосты продавца ([seller-feature-universe](./roadmap/seller-feature-universe.md):
-  FBO, сотрудники, API-ключи, фиды, возвраты, налоги) + [open-questions.md](./open-questions.md)
+- Горячее: [test-coverage-grand-plan](./roadmap/test-coverage-grand-plan.md) —
+  гига-план доведения покрытия до enterprise-уровня (T0 честный замер →
+  T1–T8 слои до порогов 90/80/65/55/75); хвосты продавца
+  ([seller-feature-universe](./roadmap/seller-feature-universe.md)) +
+  [open-questions.md](./open-questions.md)
 
 ## Карта документации
 
