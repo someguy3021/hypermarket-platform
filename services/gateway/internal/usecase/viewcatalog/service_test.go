@@ -15,6 +15,22 @@ type fakeCatalog struct {
 	getErr   error
 }
 
+func (f *fakeCatalog) CreateBanner(_ context.Context, b Banner) (Banner, error) {
+	return b, nil
+}
+
+func (f *fakeCatalog) ListMerchantBanners(_ context.Context, _ string) ([]Banner, error) {
+	return nil, nil
+}
+
+func (f *fakeCatalog) ListActiveBanners(_ context.Context, _ int) ([]Banner, error) {
+	return nil, nil
+}
+
+func (f *fakeCatalog) TrackBannerClick(_ context.Context, _ string) (int64, error) {
+	return 0, nil
+}
+
 func (f *fakeCatalog) Boost(_ context.Context, _, _ string, _ int) (view.Product, error) {
 	return view.Product{}, nil
 }
@@ -50,7 +66,6 @@ func (f *fakeCatalog) GetMerchantByUser(_ context.Context, _ string) (view.Merch
 func (f *fakeCatalog) GetProduct(_ context.Context, _ string) (view.Product, error) {
 	return f.getProd, f.getErr
 }
-
 
 func (f *fakeCatalog) Categories(_ context.Context) ([]view.Category, error) {
 	return []view.Category{{ID: "c-1", Slug: "headphones", Title: "Наушники"}}, nil

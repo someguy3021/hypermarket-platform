@@ -28,7 +28,6 @@ type fakePort struct {
 	searchCalls int
 }
 
-
 func (f *fakePort) Categories(_ context.Context) ([]view.Category, error) {
 	return []view.Category{{ID: "c-1", Slug: "headphones", Title: "Наушники"}}, nil
 }
@@ -348,6 +347,22 @@ func TestCreateOrderSurfacesUpstreamFailure(t *testing.T) {
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Fatalf("status %d, want 502", resp.StatusCode)
 	}
+}
+
+func (p *fakePort) TrackBannerClick(_ context.Context, _ string) (int64, error) {
+	return 0, nil
+}
+
+func (p *fakePort) ListActiveBanners(_ context.Context, _ int) ([]view.Banner, error) {
+	return nil, nil
+}
+
+func (p *fakePort) ListMerchantBanners(_ context.Context, _ string) ([]view.Banner, error) {
+	return nil, nil
+}
+
+func (p *fakePort) CreateBanner(_ context.Context, b view.Banner) (view.Banner, error) {
+	return b, nil
 }
 
 func (p *fakePort) Boost(_ context.Context, _, _ string, _ int) (view.Product, error) {

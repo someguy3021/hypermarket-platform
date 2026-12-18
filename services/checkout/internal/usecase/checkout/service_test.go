@@ -385,6 +385,10 @@ func TestCampaignResolutionFailureFailsOrder(t *testing.T) {
 	}
 }
 
+func (h *fakeOrders) SellerFinance(_ context.Context, _, _ string, _ int) ([]FinanceLine, FinanceTotals, string, error) {
+	return make([]FinanceLine, 0, 4), FinanceTotals{}, "", nil
+}
+
 func (h *fakeOrders) FrequentlyTogether(_ context.Context, _ string, _ int) ([]SkuCount, error) {
 	return nil, nil
 }
