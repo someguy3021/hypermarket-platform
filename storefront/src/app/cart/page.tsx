@@ -18,7 +18,7 @@ import ListItem from "@mui/material/ListItem";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ListSkeleton } from "@/shared/ui/skeletons";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -75,32 +75,27 @@ export default function CartPage() {
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [products, setProducts] = useState<Record<string, Product>>({});
   const [error, setError] = useState("");
-  const [loadTick, setLoadTick] = useState(0);
 
-  const reload = () => setLoadTick((t) => t + 1);
+  // 1. The cart itself. `load` doubles as the post-mutation refetch.
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      setItems(data.items ?? []);
+    } catch {
+      setError("Корзина недоступна");
+    }
+  }, []);
 
-  // 1. The cart itself.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(`${BROWSER_GATEWAY_URL}/api/v1/cart`, {
-          headers: authHeaders(),
-        });
-        const data = await res.json();
-        if (!cancelled) {
-          setItems(data.items ?? []);
-        }
-      } catch {
-        if (!cancelled) {
-          setError("Корзина недоступна");
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadTick]);
+    void load();
+  }, [load]);
+
+  const reload = useCallback(() => {
+    void load();
+  }, [load]);
 
   // 2. Enrich the lines into full cards (best effort — bare SKU lines are
   //    a valid degraded render).

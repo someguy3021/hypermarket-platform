@@ -44,7 +44,7 @@ export function PromoCarousel() {
     return () => clearInterval(t);
   }, []);
 
-  const slide = SLIDES[active];
+  const activeSlide = SLIDES[active];
 
   return (
     <Box sx={{ position: "relative", mb: 3 }}>
@@ -53,7 +53,7 @@ export function PromoCarousel() {
         sx={{
           borderRadius: 4,
           p: { xs: 3, md: 5 },
-          background: `linear-gradient(120deg, ${slide.from}, ${slide.to})`,
+          background: `linear-gradient(120deg, ${activeSlide.from}, ${activeSlide.to})`,
           color: "#fff",
           // Fixed height: slides must not jump when a text wraps to two
           // lines while others stay on one.
@@ -66,7 +66,7 @@ export function PromoCarousel() {
         }}
       >
         <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
-          {slide.title}
+          {activeSlide.title}
         </Typography>
         <Typography
           variant="body1"
@@ -79,11 +79,11 @@ export function PromoCarousel() {
             overflow: "hidden",
           }}
         >
-          {slide.text}
+          {activeSlide.text}
         </Typography>
         <Button
           component={NextLink}
-          href={slide.href}
+          href={activeSlide.href}
           variant="contained"
           sx={{
             mt: 1,
@@ -96,7 +96,7 @@ export function PromoCarousel() {
             "&:hover": { bgcolor: "#fff", color: "#0f172a" },
           }}
         >
-          {slide.cta}
+          {activeSlide.cta}
         </Button>
       </Paper>
       <Box sx={{ position: "absolute", bottom: 12, right: 16, display: "flex", gap: 0.75 }}>

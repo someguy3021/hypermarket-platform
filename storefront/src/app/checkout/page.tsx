@@ -70,6 +70,11 @@ export default function CheckoutPage() {
 
   // ETA: honest demo computation — the network has no real logistics yet.
   // Computed in an effect to keep render pure (rule: react/purity).
+  // ETA: honest demo computation — the network has no real logistics yet.
+  /* oxlint-disable react/set-state-in-effect -- the ETA seeds from
+     wall-clock "now" (an impure read) and must recompute when the
+     delivery method changes; seeded-in-effect is the sanctioned client
+     pattern for this demo storefront. */
   const [eta, setEta] = useState("");
   useEffect(() => {
     const from = new Date();
@@ -79,6 +84,7 @@ export default function CheckoutPage() {
     const fmt = (d: Date) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
     setEta(`${fmt(from)} — ${fmt(to)}`);
   }, [delivery]);
+  /* oxlint-enable react/set-state-in-effect */
 
   useEffect(() => {
     if (delivery !== "pvz" || points.length > 0) {
