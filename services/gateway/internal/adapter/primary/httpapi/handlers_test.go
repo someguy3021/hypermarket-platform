@@ -22,8 +22,9 @@ import (
 )
 
 type fakePort struct {
-	page viewcatalog.Page
-	err  error
+	page    viewcatalog.Page
+	err     error
+	banners []view.Banner
 	// call counters: the q/category_id switch must route to Search, never
 	// to ListProducts, and plain browsing the other way round.
 	listCalls   int
@@ -62,6 +63,9 @@ type fakeCheckoutPort struct {
 	orders   []viewcheckout.SellerOrder
 	finances viewcheckout.FinanceReport
 	shipping viewcheckout.ShippingLine
+	// Scriptable buyer surface.
+	pickups []viewcheckout.PickupPoint
+	coSkus  []string
 }
 
 func (f *fakeCheckoutPort) GetMyStats() viewcheckout.SellerStats { return f.stats }
@@ -75,7 +79,7 @@ func (f *fakeCheckoutPort) CreateOrder(_ context.Context, _ viewcheckout.CreateC
 }
 
 func (f *fakeCheckoutPort) FrequentlyTogether(_ context.Context, _ string, _ int) ([]string, error) {
-	return nil, nil
+	return f.coSkus, nil
 }
 
 func (f *fakeCheckoutPort) Cancel(_ context.Context, _ string) (view.Order, error) {
@@ -83,7 +87,7 @@ func (f *fakeCheckoutPort) Cancel(_ context.Context, _ string) (view.Order, erro
 }
 
 func (f *fakeCheckoutPort) PickupPoints(_ context.Context, _ string) ([]viewcheckout.PickupPoint, error) {
-	return nil, nil
+	return f.pickups, nil
 }
 
 func (f *fakeCheckoutPort) SellerFinance(_ context.Context, _, _ string, _ int) (viewcheckout.FinanceReport, error) {
@@ -154,6 +158,8 @@ func (fakeTokens) Parse(token string) (viewauth.Identity, error) {
 		return viewauth.Identity{UserID: "u-seller", Role: "seller"}, nil
 	case "buyer-token":
 		return viewauth.Identity{UserID: "u-buyer", Role: "buyer"}, nil
+	case "admin-token":
+		return viewauth.Identity{UserID: "u-admin", Role: "admin"}, nil
 	default:
 		return viewauth.Identity{}, viewauth.ErrUnauthenticated
 	}
@@ -391,7 +397,7 @@ func (p *fakePort) TrackBannerClick(_ context.Context, _ string) (int64, error) 
 }
 
 func (p *fakePort) ListActiveBanners(_ context.Context, _ int) ([]view.Banner, error) {
-	return nil, nil
+	return p.banners, nil
 }
 
 func (p *fakePort) ListMerchantBanners(_ context.Context, _ string) ([]view.Banner, error) {
@@ -410,8 +416,16 @@ func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Pr
 	return nil, nil
 }
 
-func (p *fakePort) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
-	return nil, nil
+func (p *fakePort) GetBySkus(_ context.Context, skus []string) ([]view.Product, error) {
+	out := make([]view.Product, 0, len(skus))
+	for _, p := range p.page.Items {
+		for _, sku := range skus {
+			if p.SKU == sku {
+				out = append(out, p)
+			}
+		}
+	}
+	return out, nil
 }
 func (p *fakePort) CreateProduct(ctx context.Context, prod view.Product) (view.Product, error) {
 	return prod, nil
