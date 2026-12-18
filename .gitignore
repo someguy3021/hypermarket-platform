@@ -52,3 +52,4 @@ deploy/local-up.sh
 *.db-shm
 assistant_py/gen/
 *.bak
+__pycache__/
