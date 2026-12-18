@@ -8,6 +8,7 @@ import (
 	"log/slog"
 
 	catalogv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/catalog/v1"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
 )
 
@@ -66,6 +67,61 @@ func (s *Server) GetSimilar(ctx context.Context, req *catalogv1.GetSimilarReques
 // SKUs that exist come back (the caller treats missing ones as invalid).
 // GetMerchantByUser resolves (and on first use claims) the seller's
 // merchant — the cabinet identity for the seller platform.
+// CreateProduct inserts a merchant-owned card (seller cabinet S3).
+func (s *Server) CreateProduct(ctx context.Context, req *catalogv1.CreateProductRequest) (*catalogv1.CreateProductResponse, error) {
+	price := req.GetPrice()
+	p, err := s.svc.CreateProduct(ctx, product.Product{
+		SKU:         req.GetSku(),
+		Title:       req.GetTitle(),
+		Description: req.GetDescription(),
+		Brand:       req.GetBrand(),
+		Category:    req.GetCategory(),
+		ImageURL:    req.GetImageUrl(),
+		Price:       product.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
+		MerchantID:  req.GetMerchantId(),
+	})
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.CreateProductResponse{Product: toProtoProduct(p)}, nil
+}
+
+// UpdateProduct patches one merchant-owned card.
+func (s *Server) UpdateProduct(ctx context.Context, req *catalogv1.UpdateProductRequest) (*catalogv1.UpdateProductResponse, error) {
+	price := req.GetPrice()
+	p, err := s.svc.UpdateProduct(ctx, product.Product{
+		ID:          req.GetId(),
+		Title:       req.GetTitle(),
+		Description: req.GetDescription(),
+		Price:       product.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
+		MerchantID:  req.GetMerchantId(),
+	})
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.UpdateProductResponse{Product: toProtoProduct(p)}, nil
+}
+
+// ListMerchantProducts serves the cabinet products list.
+func (s *Server) ListMerchantProducts(ctx context.Context, req *catalogv1.ListMerchantProductsRequest) (*catalogv1.ListMerchantProductsResponse, error) {
+	page, err := s.svc.SellerProducts(ctx, catalog.ListQuery{
+		MerchantID: req.GetMerchantId(),
+		Cursor:     req.GetPageToken(),
+		Limit:      int(req.GetPageSize()),
+	})
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	items := make([]*catalogv1.Product, 0, len(page.Items))
+	for _, p := range page.Items {
+		items = append(items, toProtoProduct(p))
+	}
+	return &catalogv1.ListMerchantProductsResponse{
+		Products:      items,
+		NextPageToken: page.NextCursor,
+	}, nil
+}
+
 func (s *Server) GetMerchantByUser(ctx context.Context, req *catalogv1.GetMerchantByUserRequest) (*catalogv1.GetMerchantByUserResponse, error) {
 	m, err := s.svc.GetMyMerchant(ctx, req.GetUserId())
 	if err != nil {

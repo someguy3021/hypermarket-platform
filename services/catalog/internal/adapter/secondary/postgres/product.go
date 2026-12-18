@@ -74,6 +74,10 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 		args = append(args, q.Category)
 		conds = append(conds, fmt.Sprintf("category = $%d", len(args)))
 	}
+	if q.MerchantID != "" {
+		args = append(args, q.MerchantID)
+		conds = append(conds, fmt.Sprintf("merchant_id = $%d", len(args)))
+	}
 	if q.Cursor != "" {
 		args = append(args, cursorTime, cursorID)
 		conds = append(conds, fmt.Sprintf("(created_at, id) < ($%d, $%d)", len(args)-1, len(args)))
@@ -287,4 +291,63 @@ func decodeCursor(token string) (time.Time, string, error) {
 		return time.Time{}, "", errors.New("malformed cursor timestamp")
 	}
 	return time.Unix(0, nanos).UTC(), parts[1], nil
+}
+
+// Create implements catalog.Repository: insert a merchant-owned product.
+// Duplicate SKUs surface as ErrInvalidQuery (unique index violation).
+func (r *ProductRepository) Create(ctx context.Context, p product.Product) (product.Product, error) {
+	var (
+		id        uuid.UUID
+		createdAt time.Time
+	)
+	uid, parseErr := uuid.Parse(p.ID)
+	if parseErr != nil {
+		uid = uuid.New()
+	}
+	merchantID := uuid.NullUUID{}
+	if p.MerchantID != "" {
+		mid, err := uuid.Parse(p.MerchantID)
+		if err != nil {
+			return product.Product{}, fmt.Errorf("%w: bad merchant id", catalog.ErrInvalidQuery)
+		}
+		merchantID = uuid.NullUUID{UUID: mid, Valid: true}
+	}
+	err := r.pool.QueryRow(ctx,
+		`INSERT INTO products (id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		 RETURNING id, created_at`,
+		uid, p.SKU, p.Title, p.Description, p.Brand, p.Category,
+		p.Price.MinorUnits, p.Price.Currency, p.ImageURL, merchantID).
+		Scan(&id, &createdAt)
+	if err != nil {
+		return product.Product{}, fmt.Errorf("create product: %w", err)
+	}
+	p.ID = id.String()
+	return p, nil
+}
+
+// UpdatePrice implements catalog.Repository: ownership-scoped price patch.
+func (r *ProductRepository) Update(ctx context.Context, p product.Product) (product.Product, error) {
+	uid, err := uuid.Parse(p.ID)
+	if err != nil {
+		return product.Product{}, product.ErrNotFound
+	}
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE products SET
+		    title = COALESCE(NULLIF($3, ''), title),
+		    description = COALESCE(NULLIF($4, ''), description),
+		    price_minor = COALESCE($5, price_minor)
+		  WHERE id = $1 AND ($2::uuid IS NULL OR merchant_id = $2::uuid)`,
+		uid, p.MerchantID, p.Title, p.Description, nullablePrice(p.Price.MinorUnits))
+	if err != nil {
+		return product.Product{}, fmt.Errorf("update product: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return product.Product{}, product.ErrNotFound
+	}
+	return r.Get(ctx, p.ID)
+}
+
+func nullablePrice(minor int64) *int64 {
+	return &minor
 }

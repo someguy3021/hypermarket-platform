@@ -43,6 +43,46 @@ const (
 	maxSimilarLimit     = 10
 )
 
+// CreateProduct inserts a merchant-owned card (seller cabinet S3).
+func (s *Service) CreateProduct(ctx context.Context, p product.Product) (product.Product, error) {
+	ctx, done := obs.Span(ctx, "catalog.CreateProduct")
+	defer done()
+
+	if p.SKU == "" || p.Title == "" {
+		return product.Product{}, fmt.Errorf("%w: sku and title are required", ErrInvalidQuery)
+	}
+	return s.repo.Create(ctx, p)
+}
+
+// UpdateProduct patches one merchant-owned card; the WHERE clause carries
+// merchant_id, so a seller cannot touch someone else's card.
+func (s *Service) UpdateProduct(ctx context.Context, p product.Product) (product.Product, error) {
+	ctx, done := obs.Span(ctx, "catalog.UpdateProduct")
+	defer done()
+
+	if p.ID == "" || p.MerchantID == "" {
+		return product.Product{}, fmt.Errorf("%w: id and merchant are required", ErrInvalidQuery)
+	}
+	return s.repo.Update(ctx, p)
+}
+
+// SellerProducts returns one page of the merchant's own products.
+func (s *Service) SellerProducts(ctx context.Context, q ListQuery) (Page, error) {
+	ctx, done := obs.Span(ctx, "catalog.SellerProducts")
+	defer done()
+
+	if q.MerchantID == "" {
+		return Page{}, fmt.Errorf("%w: merchant id is required", ErrInvalidQuery)
+	}
+	if q.Limit <= 0 {
+		q.Limit = defaultPageSize
+	}
+	if q.Limit > maxPageSize {
+		q.Limit = maxPageSize
+	}
+	return s.repo.List(ctx, q)
+}
+
 // GetMyMerchant resolves the seller cabinet identity for a platform user.
 func (s *Service) GetMyMerchant(ctx context.Context, userID string) (taxonomy.Merchant, error) {
 	ctx, done := obs.Span(ctx, "catalog.GetMyMerchant")

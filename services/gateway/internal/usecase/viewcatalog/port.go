@@ -60,6 +60,10 @@ type CatalogPort interface {
 	GetBySkus(ctx context.Context, skus []string) ([]view.Product, error)
 	// GetMerchantByUser resolves (and claims) the seller's merchant.
 	GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error)
+	// Seller product writes (cabinet S3).
+	CreateProduct(ctx context.Context, p view.Product) (view.Product, error)
+	UpdateProduct(ctx context.Context, p view.Product) (view.Product, error)
+	ListByMerchant(ctx context.Context, merchantID, cursor string, limit int) (Page, error)
 	// Search runs one hybrid faceted search page.
 	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 	// Categories returns the whole category tree (roots nested).

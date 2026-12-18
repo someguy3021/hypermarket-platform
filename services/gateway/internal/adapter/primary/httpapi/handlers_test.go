@@ -353,6 +353,17 @@ func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Pr
 func (p *fakePort) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
 	return nil, nil
 }
+func (p *fakePort) CreateProduct(ctx context.Context, prod view.Product) (view.Product, error) {
+	return prod, nil
+}
+
+func (p *fakePort) UpdateProduct(ctx context.Context, prod view.Product) (view.Product, error) {
+	return prod, nil
+}
+
+func (p *fakePort) ListByMerchant(ctx context.Context, merchantID, cursor string, limit int) (viewcatalog.Page, error) {
+	return viewcatalog.Page{}, nil
+}
 
 func (p *fakePort) GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error) {
 	return view.Merchant{}, nil

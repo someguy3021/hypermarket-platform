@@ -21,6 +21,8 @@ type ListQuery struct {
 	Category string
 	Cursor   string
 	Limit    int
+	// MerchantID scopes the listing to one seller (cabinet).
+	MerchantID string
 }
 
 // Page is one slice of the product listing.
@@ -47,4 +49,8 @@ type Repository interface {
 	// GetMerchantByUser resolves (and on first use claims) the merchant of
 	// a seller user — the seller cabinet identity (taxonomy.Merchant).
 	GetMerchantByUser(ctx context.Context, userID string) (taxonomy.Merchant, error)
+	// Create inserts a merchant-owned product.
+	Create(ctx context.Context, p product.Product) (product.Product, error)
+	// Update patches mutable fields, ownership-scoped by merchant_id.
+	Update(ctx context.Context, p product.Product) (product.Product, error)
 }

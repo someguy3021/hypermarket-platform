@@ -40,6 +40,14 @@ func (f *fakeRepo) GetMerchantByUser(_ context.Context, _ string) (taxonomy.Merc
 	return taxonomy.Merchant{}, nil
 }
 
+func (f *fakeRepo) Create(_ context.Context, p product.Product) (product.Product, error) {
+	return p, nil
+}
+
+func (f *fakeRepo) Update(_ context.Context, p product.Product) (product.Product, error) {
+	return p, nil
+}
+
 func (f *fakeRepo) Get(_ context.Context, _ string) (product.Product, error) {
 	return f.getProduct, f.getErr
 }

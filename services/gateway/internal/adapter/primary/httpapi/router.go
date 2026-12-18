@@ -103,6 +103,10 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/seller/stats", h.sellerStats)
 		r.Get("/api/v1/seller/orders", h.sellerOrders)
 		r.Post("/api/v1/seller/orders/{id}/lines/{sku}/shipping", h.setLineShipping)
+		// S3: merchant-owned product writes.
+		r.Get("/api/v1/seller/products", h.listSellerProducts)
+		r.Post("/api/v1/seller/products", h.createSellerProduct)
+		r.Patch("/api/v1/seller/products/{id}", h.updateSellerProduct)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)

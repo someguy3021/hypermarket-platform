@@ -156,3 +156,32 @@ func (s *Service) GetMyMerchant(ctx context.Context, userID string) (view.Mercha
 	}
 	return m, nil
 }
+
+// CreateProduct inserts a merchant-owned card; the gateway resolves the
+// merchant from the seller identity before calling.
+func (s *Service) CreateProduct(ctx context.Context, p view.Product) (view.Product, error) {
+	if p.SKU == "" || p.Title == "" {
+		return view.Product{}, fmt.Errorf("%w: sku and title are required", ErrInvalidQuery)
+	}
+	out, err := s.catalog.CreateProduct(ctx, p)
+	if err != nil {
+		return view.Product{}, err
+	}
+	return out, nil
+}
+
+// UpdateProduct patches one merchant-owned card.
+func (s *Service) UpdateProduct(ctx context.Context, p view.Product) (view.Product, error) {
+	return s.catalog.UpdateProduct(ctx, p)
+}
+
+// ListByMerchant returns one page of the merchant's products.
+func (s *Service) ListByMerchant(ctx context.Context, merchantID, cursor string, limit int) (Page, error) {
+	if limit <= 0 {
+		limit = defaultPageSize
+	}
+	if limit > maxPageSize {
+		limit = maxPageSize
+	}
+	return s.catalog.ListByMerchant(ctx, merchantID, cursor, limit)
+}

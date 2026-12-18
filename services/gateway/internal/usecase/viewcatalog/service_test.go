@@ -27,6 +27,18 @@ func (f *fakeCatalog) GetBySkus(_ context.Context, _ []string) ([]view.Product, 
 	return nil, nil
 }
 
+func (f *fakeCatalog) CreateProduct(_ context.Context, p view.Product) (view.Product, error) {
+	return p, nil
+}
+
+func (f *fakeCatalog) UpdateProduct(_ context.Context, p view.Product) (view.Product, error) {
+	return p, nil
+}
+
+func (f *fakeCatalog) ListByMerchant(_ context.Context, _, _ string, _ int) (Page, error) {
+	return Page{}, nil
+}
+
 func (f *fakeCatalog) GetMerchantByUser(_ context.Context, _ string) (view.Merchant, error) {
 	return view.Merchant{}, nil
 }

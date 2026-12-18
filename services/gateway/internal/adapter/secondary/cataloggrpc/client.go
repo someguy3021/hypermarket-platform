@@ -277,3 +277,68 @@ func (c *Client) GetMerchantByUser(ctx context.Context, userID string) (view.Mer
 		Description: m.GetDescription(), Status: m.GetStatus(),
 	}, nil
 }
+
+// CreateProduct inserts a merchant-owned card.
+func (c *Client) CreateProduct(ctx context.Context, p view.Product) (view.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.CreateProduct(ctx, &catalogv1.CreateProductRequest{
+		Sku:         p.SKU,
+		Title:       p.Title,
+		Description: p.Description,
+		Brand:       p.Brand,
+		Category:    p.Category,
+		ImageUrl:    p.ImageURL,
+		MerchantId:  p.MerchantID,
+		Price: &catalogv1.Money{
+			MinorUnits:   p.Price.MinorUnits,
+			CurrencyCode: p.Price.Currency,
+		},
+	})
+	if err != nil {
+		return view.Product{}, fmt.Errorf("cataloggrpc: create product: %w", err)
+	}
+	return toView(resp.GetProduct()), nil
+}
+
+// UpdateProduct patches one merchant-owned card.
+func (c *Client) UpdateProduct(ctx context.Context, p view.Product) (view.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.UpdateProduct(ctx, &catalogv1.UpdateProductRequest{
+		Id:    p.ID,
+		Title: p.Title,
+		Description: p.Description,
+		MerchantId:  p.MerchantID,
+		Price: &catalogv1.Money{
+			MinorUnits:   p.Price.MinorUnits,
+			CurrencyCode: p.Price.Currency,
+		},
+	})
+	if err != nil {
+		return view.Product{}, fmt.Errorf("cataloggrpc: update product: %w", err)
+	}
+	return toView(resp.GetProduct()), nil
+}
+
+// ListByMerchant returns one page of the merchant's products.
+func (c *Client) ListByMerchant(ctx context.Context, merchantID, cursor string, limit int) (viewcatalog.Page, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.ListMerchantProducts(ctx, &catalogv1.ListMerchantProductsRequest{
+		MerchantId: merchantID,
+		PageSize:   int32(limit),
+		PageToken:  cursor,
+	})
+	if err != nil {
+		return viewcatalog.Page{}, fmt.Errorf("cataloggrpc: merchant products: %w", err)
+	}
+	items := make([]view.Product, 0, len(resp.GetProducts()))
+	for _, p := range resp.GetProducts() {
+		items = append(items, toView(p))
+	}
+	return viewcatalog.Page{Items: items, NextCursor: resp.GetNextPageToken()}, nil
+}
