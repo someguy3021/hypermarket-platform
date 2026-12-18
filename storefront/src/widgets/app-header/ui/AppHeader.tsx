@@ -10,6 +10,7 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import AppBar from "@mui/material/AppBar";
+import ClickAwayListener from "@mui/material/ClickAwayListener";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
@@ -41,20 +42,21 @@ const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 export function AppHeader() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [catOpen, setCatOpen] = useState(false);
+  const [catAnchor, setCatAnchor] = useState<HTMLElement | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const catOpen = catAnchor !== null;
 
-  // The drawer is the catalog entry point on phones: fetch the category
-  // tree once when it first opens.
+  // The category tree feeds both the phone drawer and the desktop popover:
+  // fetch once, when either surface first opens.
   useEffect(() => {
-    if (!drawerOpen || categories.length > 0) {
+    if ((!drawerOpen && !catOpen) || categories.length > 0) {
       return;
     }
     fetch(`${GATEWAY}/api/v1/categories`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => setCategories(d.categories ?? []))
       .catch(() => undefined);
-  }, [drawerOpen, categories.length]);
+  }, [drawerOpen, catOpen, categories.length]);
 
   const drawer = (
     <Box sx={{ width: 280 }} role="presentation">
@@ -155,26 +157,20 @@ export function AppHeader() {
           </Typography>
         </Link>
 
-        {/* Desktop catalog popover: top-level categories over the search. */}
-        <Box sx={{ display: { xs: "none", md: "block" } }} onMouseLeave={() => setCatOpen(false)}>
+        {/* Desktop catalog popover: anchored to the button (MUI Popper
+            without an anchorEl renders at the viewport corner). */}
+        <ClickAwayListener onClickAway={() => setCatAnchor(null)}>
+          <Box sx={{ display: { xs: "none", md: "block" } }}>
           <Button
             color="inherit"
             startIcon={<MenuIcon />}
-            onClick={() => setCatOpen((o) => !o)}
-            onMouseEnter={() => {
-              setCatOpen(true);
-              if (categories.length === 0) {
-                fetch(`${GATEWAY}/api/v1/categories`)
-                  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-                  .then((d) => setCategories(d.categories ?? []))
-                  .catch(() => undefined);
-              }
-            }}
+            onClick={(e) => setCatAnchor(catAnchor ? null : e.currentTarget)}
           >
             Каталог
           </Button>
           <Popper
             open={catOpen}
+            anchorEl={catAnchor}
             placement="bottom-start"
             sx={{ zIndex: (t) => t.zIndex.appBar + 10 }}
           >
@@ -190,7 +186,7 @@ export function AppHeader() {
                     href={`/search?category_id=${encodeURIComponent(cat.id)}`}
                     dense
                     sx={{ borderRadius: 2 }}
-                    onClick={() => setCatOpen(false)}
+                    onClick={() => setCatAnchor(null)}
                   >
                     <ListItemText slotProps={{ primary: { variant: "body2" } }} primary={cat.title} />
                   </ListItemButton>
@@ -203,7 +199,8 @@ export function AppHeader() {
               </List>
             </Paper>
           </Popper>
-        </Box>
+          </Box>
+        </ClickAwayListener>
 
         <Box sx={{ flexGrow: 1, order: { xs: 3, sm: 2 }, flexBasis: { xs: "100%", sm: "auto" } }}>
           <SearchBox />
