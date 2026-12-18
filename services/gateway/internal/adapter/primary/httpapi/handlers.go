@@ -142,6 +142,43 @@ func (h *handlers) orderedWith(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// bySkus implements GET /api/v1/products/by-skus?skus=a,b,c — batch lookup
+// for the storefront cart: SKU-only cart lines enrich into full cards.
+// Catalog trouble degrades to an empty list (the cart falls back to bare
+// SKU lines instead of breaking).
+func (h *handlers) bySkus(w http.ResponseWriter, r *http.Request) {
+	raw := strings.Split(r.URL.Query().Get("skus"), ",")
+	clean := make([]string, 0, len(raw))
+	for _, s := range raw {
+		if s = strings.TrimSpace(s); s != "" {
+			clean = append(clean, s)
+		}
+	}
+	if len(clean) == 0 {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "skus are required"})
+		return
+	}
+	if len(clean) > 30 {
+		clean = clean[:30]
+	}
+	items, err := h.svc.GetBySkus(r.Context(), clean)
+	if errors.Is(err, viewcatalog.ErrInvalidQuery) {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
+		return
+	}
+	if err != nil {
+		h.log.Error("by skus failed", "error", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "upstream unavailable"})
+		return
+	}
+	out := make([]productDTO, 0, len(items))
+	for _, p := range items {
+		out = append(out, toProductDTO(p))
+	}
+	h.attachPromos(r.Context(), out)
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 

@@ -1,5 +1,9 @@
 "use client";
 
+// Cart page: SKU-only cart lines enrich into full product cards through the
+// gateway batch lookup; the order summary carries the subtotal and hands
+// off to /checkout (delivery + promo live there). Degradation-first: when
+// the lookup fails the page still renders bare SKU lines.
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import RemoveIcon from "@mui/icons-material/Remove";
@@ -7,22 +11,32 @@ import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import ListItemText from "@mui/material/ListItemText";
+import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
 import { useEffect, useState } from "react";
 
 import { ListSkeleton } from "@/shared/ui/skeletons";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { formatPrice } from "@/shared/lib/money";
 import { getSessionId } from "@/shared/lib/session";
 
 const BROWSER_GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8090";
 
 type CartItem = { sku: string; quantity: number };
+type Product = {
+  id: string;
+  sku: string;
+  title: string;
+  brand: string;
+  image_url: string;
+  price: { minor_units: number; currency: string };
+};
 
 // Session (and, for signed-in customers, bearer) headers for browser calls
 // into the gateway.
@@ -56,18 +70,14 @@ async function removeLine(sku: string) {
 
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[] | null>(null);
+  const [products, setProducts] = useState<Record<string, Product>>({});
   const [error, setError] = useState("");
-
-  const reload = () => {
-    setItems(null);
-    setLoadTick((t) => t + 1);
-  };
-
   const [loadTick, setLoadTick] = useState(0);
 
+  const reload = () => setLoadTick((t) => t + 1);
+
+  // 1. The cart itself.
   useEffect(() => {
-    // Client-side cart fetch: the session/bearer headers live in the
-    // browser, so this cannot be an RSC fetch.
     let cancelled = false;
     (async () => {
       try {
@@ -87,8 +97,47 @@ export default function CartPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadTick]);
 
+  // 2. Enrich the lines into full cards (best effort — bare SKU lines are
+  //    a valid degraded render).
+  useEffect(() => {
+    if (!items || items.length === 0) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const skus = items.map((i) => i.sku).join(",");
+        const res = await fetch(
+          `${BROWSER_GATEWAY_URL}/api/v1/products/by-skus?skus=${encodeURIComponent(skus)}`,
+        );
+        if (!res.ok) {
+          return;
+        }
+        const data = (await res.json()) as Product[];
+        const bySku: Record<string, Product> = {};
+        for (const p of data) {
+          bySku[p.sku] = p;
+        }
+        if (!cancelled) {
+          setProducts(bySku);
+        }
+      } catch {
+        // Degraded: bare SKU lines stay.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [items]);
+
+  const lines = (items ?? []).map((it) => ({ ...it, product: products[it.sku] }));
+  const subtotal = lines.reduce(
+    (acc, l) => (l.product ? acc + l.product.price.minor_units * l.quantity : acc),
+    0,
+  );
+  const currency = lines.find((l) => l.product)?.product?.price.currency ?? "RUB";
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
@@ -106,64 +155,153 @@ export default function CartPage() {
           action={{ label: "Перейти в каталог", href: "/" }}
         />
       ) : (
-        <>
-          <List sx={{ bgcolor: "background.paper", border: 1, borderColor: "divider", borderRadius: 3, py: 0 }}>
-            {items.map((it) => (
-              <ListItem
-                key={it.sku}
-                divider
-                secondaryAction={
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <IconButton
-                      size="small"
-                      aria-label={`Убрать одну единицу ${it.sku}`}
-                      onClick={async () => {
-                        await mutateQty(it.sku, it.quantity - 1);
-                        reload();
-                      }}
-                    >
-                      <RemoveIcon fontSize="small" />
-                    </IconButton>
-                    <Typography variant="body2" sx={{ minWidth: 24, textAlign: "center" }}>
-                      {it.quantity}
-                    </Typography>
-                    <IconButton
-                      size="small"
-                      aria-label={`Добавить одну единицу ${it.sku}`}
-                      onClick={async () => {
-                        await mutateQty(it.sku, it.quantity + 1);
-                        reload();
-                      }}
-                    >
-                      <AddIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      aria-label={`Удалить ${it.sku}`}
-                      onClick={async () => {
-                        await removeLine(it.sku);
-                        reload();
-                      }}
-                    >
-                      <DeleteIcon fontSize="small" color="error" />
-                    </IconButton>
-                  </Box>
-                }
-              >
-                <ListItemText primary={it.sku} slotProps={{ primary: { sx: { fontWeight: 500 } } }} />
-              </ListItem>
-            ))}
-          </List>
-          <Button
-            component={NextLink}
-            href="/checkout"
-            variant="contained"
-            size="large"
-            fullWidth
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 320px" },
+            gap: 2.5,
+            alignItems: "start",
+          }}
+        >
+          <Paper variant="outlined" sx={{ borderRadius: 3 }}>
+            <List sx={{ py: 0 }}>
+              {lines.map((l) => {
+                const p = l.product;
+                return (
+                  <ListItem
+                    key={l.sku}
+                    divider
+                    secondaryAction={
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                        <IconButton
+                          size="small"
+                          aria-label={`Убрать одну единицу ${l.sku}`}
+                          onClick={async () => {
+                            await mutateQty(l.sku, l.quantity - 1);
+                            reload();
+                          }}
+                        >
+                          <RemoveIcon fontSize="small" />
+                        </IconButton>
+                        <Typography variant="body2" sx={{ minWidth: 24, textAlign: "center" }}>
+                          {l.quantity}
+                        </Typography>
+                        <IconButton
+                          size="small"
+                          aria-label={`Добавить одну единицу ${l.sku}`}
+                          onClick={async () => {
+                            await mutateQty(l.sku, l.quantity + 1);
+                            reload();
+                          }}
+                        >
+                          <AddIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          aria-label={`Удалить ${l.sku}`}
+                          onClick={async () => {
+                            await removeLine(l.sku);
+                            reload();
+                          }}
+                        >
+                          <DeleteIcon fontSize="small" color="error" />
+                        </IconButton>
+                      </Box>
+                    }
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0, pr: 14 }}>
+                      {p?.image_url ? (
+                        <Box
+                          component="img"
+                          src={p.image_url}
+                          alt={p.title}
+                          sx={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: 2,
+                            objectFit: "cover",
+                            flexShrink: 0,
+                            bgcolor: "background.default",
+                          }}
+                        />
+                      ) : (
+                        <Box
+                          sx={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: 2,
+                            bgcolor: "background.default",
+                            flexShrink: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <ShoppingBagIcon sx={{ color: "text.disabled" }} />
+                        </Box>
+                      )}
+                      <Box sx={{ minWidth: 0 }}>
+                        {p ? (
+                          <>
+                            <Typography
+                              component={NextLink}
+                              href={`/product/${p.id}`}
+                              variant="body2"
+                              sx={{
+                                fontWeight: 600,
+                                color: "text.primary",
+                                textDecoration: "none",
+                                display: "block",
+                              }}
+                            >
+                              {p.title}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {formatPrice(p.price)} за шт.
+                            </Typography>
+                          </>
+                        ) : (
+                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            {l.sku}
+                          </Typography>
+                        )}
+                      </Box>
+                    </Box>
+                  </ListItem>
+                );
+              })}
+            </List>
+          </Paper>
+
+          <Paper
+            variant="outlined"
+            sx={{ borderRadius: 3, p: 2.5, position: { md: "sticky" }, top: { md: 88 } }}
           >
-            Оформить заказ
-          </Button>
-        </>
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "text.secondary" }}
+            >
+              Итого
+            </Typography>
+            <Typography variant="h5" sx={{ fontWeight: 900, mt: 0.5 }}>
+              {formatPrice({ minor_units: subtotal, currency })}
+            </Typography>
+            <Divider sx={{ my: 1.5 }} />
+            <Typography variant="caption" color="text.secondary">
+              Промокод, способ доставки и пункт выдачи — на следующем шаге.
+            </Typography>
+            <Button
+              component={NextLink}
+              href="/checkout"
+              variant="contained"
+              size="large"
+              fullWidth
+              sx={{ mt: 2 }}
+            >
+              Оформить заказ
+            </Button>
+          </Paper>
+        </Box>
       )}
     </Box>
   );

@@ -90,6 +90,7 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		// Reads: catalog views with degradation.
 		r.Get("/api/v1/categories", h.categories)
 		r.Get("/api/v1/products", h.list)
+		r.Get("/api/v1/products/by-skus", h.bySkus) // static: wins over {id}
 		r.Get("/api/v1/products/{id}", h.get)
 		r.Get("/api/v1/products/{id}/similar", h.similar)
 		r.Get("/api/v1/products/{sku}/ordered-with", h.orderedWith)
