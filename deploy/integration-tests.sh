@@ -7,7 +7,8 @@ set -e
 REPO="/mnt/d/()Store/dev/0_Personal/hypermarket-platform"
 NET=hypermarket_default
 OUT="$REPO/deploy/covtmp"
-mkdir -p "$OUT"
+MODCACHE="$REPO/deploy/.gomod"
+mkdir -p "$OUT" "$MODCACHE"
 
 docker exec hypermarket-postgres-1 psql -U hm -d postgres \
   -c "DROP DATABASE IF EXISTS ct_test;" -c "CREATE DATABASE ct_test;" \
@@ -18,9 +19,9 @@ docker exec hypermarket-postgres-1 psql -U hm -d postgres \
 run_in_golang() {
   local dir="$1" pkg="$2" dsn="$3" covname="$4"
   docker run --rm --network "$NET" \
-    -v "$REPO":/src -v "$OUT":/covout -w "/src/$dir" \
+    -v "$REPO":/src -v "$OUT":/covout -v "$MODCACHE":/gomod -w "/src/$dir" \
     -e TEST_PG_DSN="$dsn" \
-    -e GOCACHE=/tmp/gocache -e GOMODCACHE=/tmp/gomod \
+    -e GOCACHE=/tmp/gocache -e GOMODCACHE=/gomod \
     -e CGO_ENABLED=0 \
     golang:1.27-alpine \
     sh -c "go test -coverprofile=/covout/$covname -coverpkg=./... $pkg" 2>&1 | tail -2
@@ -42,7 +43,7 @@ echo "== inventory: apply migrations to scratch DB =="
 docker run --rm --network "$NET" \
   -v "$REPO":/src -w "/src/services/inventory" \
   -e PG_DSN="postgres://hm:hm-dev-password@postgres:5432/inv_test?sslmode=disable" \
-  -e GOCACHE=/tmp/gocache -e GOMODCACHE=/tmp/gomod -e CGO_ENABLED=0 \
+  -e GOCACHE=/tmp/gocache -e GOMODCACHE=/gomod -e CGO_ENABLED=0 \
   golang:1.27-alpine sh -c "go run ./cmd/inventory migrate up" 2>&1 | tail -1
 
 echo "== inventory: oversell race integration =="
