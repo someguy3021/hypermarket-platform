@@ -164,6 +164,19 @@ docs/       dev-standard docs: architecture model, decisions, session log, scree
 
 gateway · auth/users · catalog · cart · checkout/orders · inventory · payments · reviews · notifications · admin · media · analytics *(+ inference and assistant modules staged for phase 1)*
 
+## Demo access
+
+The compose stack seeds demo data: 75 products with artwork and attributes,
+reviews with ratings, promo codes, a pickup-point network and two ready
+accounts (registration also works — it creates a `buyer`):
+
+| Login | Password | Role | Unlocks |
+|---|---|---|---|
+| `demo` | `password123` | buyer | order history, verified-buyer reviews, cart merge on sign-in |
+| `admin` | `password123` | admin | `/admin` — live orders, notifications, campaign CRUD |
+
+Promo codes for the checkout: **OZON10** (−10%), **WELCOME5** (−5%).
+
 ## Docs
 
 - [`docs/README.md`](docs/README.md) — documentation map and the "now" panel

@@ -177,6 +177,10 @@ export default function LoginPage() {
             {mode === "login" ? "Создать новый аккаунт" : "У меня уже есть аккаунт"}
           </Button>
           {error ? <Alert severity={error.startsWith("Аккаунт создан") ? "success" : "warning"}>{error}</Alert> : null}
+          <Alert severity="info">
+            Демо-доступ: <Box component="strong">demo / password123</Box> — покупатель,{" "}
+            <Box component="strong">admin / password123</Box> — админка.
+          </Alert>
         </CardContent>
       </Card>
     </Box>
