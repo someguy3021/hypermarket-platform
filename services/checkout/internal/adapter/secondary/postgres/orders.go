@@ -31,7 +31,7 @@ const orderColumns = `id, user_id, status, total_minor, currency, failure_reason
 
 // itemColumns is the shared SELECT list of both order_items reads; order_id
 // leads so the single-order read (which already knows it) shares the shape.
-const itemColumns = `order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id`
+const itemColumns = `order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, COALESCE(merchant_id::text, '') AS merchant_id, COALESCE(shipping_status, '') AS shipping_status`
 
 // OrderRepository implements checkout.OrderRepository.
 type OrderRepository struct {
@@ -347,7 +347,8 @@ func scanItemRow(rows pgx.Rows) (itemRow, error) {
 	var row itemRow
 	var cur string
 	if err := rows.Scan(&row.orderID, &row.item.SKU, &row.item.Title, &row.item.Quantity,
-		&row.item.UnitPrice.MinorUnits, &cur, &row.item.DiscountPercent, &row.item.CampaignID); err != nil {
+		&row.item.UnitPrice.MinorUnits, &cur, &row.item.DiscountPercent, &row.item.CampaignID,
+		&row.item.MerchantID, &row.item.ShippingStatus); err != nil {
 		return itemRow{}, fmt.Errorf("scan order item: %w", err)
 	}
 	row.item.UnitPrice.Currency = cur
