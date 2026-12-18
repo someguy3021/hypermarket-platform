@@ -333,3 +333,42 @@ func TestTrackBannerClickDelegates(t *testing.T) {
 		t.Fatalf("delegate: %v", err)
 	}
 }
+
+func TestSimilarDelegatesAndRequiresID(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.Similar(ctx, "", 5); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty id: %v", err)
+	}
+	similar, err := svc.Similar(ctx, "p-1", 5)
+	if err != nil {
+		t.Fatalf("delegate: %v", err)
+	}
+	_ = similar
+}
+
+func TestSellerProductsRequiresMerchant(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.SellerProducts(ctx, ListQuery{}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatal("empty merchant must be rejected")
+	}
+}
+
+func TestCategoriesDelegate(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	if _, err := svc.Categories(context.Background()); err != nil {
+		t.Fatalf("categories: %v", err)
+	}
+}
