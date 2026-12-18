@@ -73,6 +73,14 @@ func short(id string) string {
 	return id
 }
 
+// formatMinor renders the amount the buyer actually owes: whole rubles
+// when the kopecks are zero, with kopecks otherwise (rounding a money
+// message up to "1500 ₽" for a 1499.90 ₽ charge misstates the sum).
 func formatMinor(total SnapshotTotal) string {
-	return fmt.Sprintf("%.0f ₽", float64(total.MinorUnits)/100)
+	rub := total.MinorUnits / 100
+	kop := total.MinorUnits % 100
+	if kop == 0 {
+		return fmt.Sprintf("%d ₽", rub)
+	}
+	return fmt.Sprintf("%d.%02d ₽", rub, kop)
 }
