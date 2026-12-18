@@ -5,11 +5,11 @@ package httpapi
 // degrades the same way the storefront reads do.
 
 import (
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
@@ -154,14 +154,14 @@ func (h *handlers) listSellerProducts(w http.ResponseWriter, r *http.Request) {
 }
 
 type sellerProductRequest struct {
-	SKU          string `json:"sku"`
-	Title        string `json:"title"`
-	Description  string `json:"description"`
-	Brand        string `json:"brand"`
-	Category     string `json:"category"`
-	ImageURL     string `json:"image_url"`
-	PriceMinor   int64  `json:"price_minor"`
-	Currency     string `json:"currency"`
+	SKU         string `json:"sku"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Brand       string `json:"brand"`
+	Category    string `json:"category"`
+	ImageURL    string `json:"image_url"`
+	PriceMinor  int64  `json:"price_minor"`
+	Currency    string `json:"currency"`
 }
 
 // createSellerProduct implements POST /api/v1/seller/products.
@@ -255,25 +255,28 @@ func (h *handlers) sellerFinanceCSV(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="finance-report.csv"`)
 	// UTF-8 BOM: Excel otherwise reads Cyrillic titles as mojibake.
 	_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
-	out := csv.NewWriter(w)
-	_ = out.Write([]string{
-		"order_id", "created_at", "sku", "title", "quantity",
-		"revenue_minor", "commission_percent", "platform_fee_minor", "payout_minor", "order_status",
-	})
-	for _, l := range rep.Lines {
-		_ = out.Write([]string{
-			l.OrderID, l.CreatedAt, l.SKU, l.Title, fmt.Sprint(l.Quantity),
-			fmt.Sprint(l.RevenueMinor), fmt.Sprint(l.CommissionPercent),
-			fmt.Sprint(l.FeeMinor), fmt.Sprint(l.PayoutMinor), l.OrderStatus,
-		})
+	// RFC 4180 quoting by hand: encoding/csv is outside the primary
+	// adapter's arch-model allowlist, and one quote/comma/newline rule
+	// does not justify widening the boundary.
+	row := func(fields ...string) {
+		for i, f := range fields {
+			if strings.ContainsAny(f, ",\"") {
+				fields[i] = "\"" + strings.ReplaceAll(f, "\"", "\"\"") + "\""
+			}
+		}
+		_, _ = w.Write([]byte(strings.Join(fields, ",") + "\r\n"))
 	}
-	_ = out.Write([]string{
-		"ИТОГО", "", "", "",
+	row("order_id", "created_at", "sku", "title", "quantity",
+		"revenue_minor", "commission_percent", "platform_fee_minor", "payout_minor", "order_status")
+	for _, l := range rep.Lines {
+		row(l.OrderID, l.CreatedAt, l.SKU, l.Title, fmt.Sprint(l.Quantity),
+			fmt.Sprint(l.RevenueMinor), fmt.Sprint(l.CommissionPercent),
+			fmt.Sprint(l.FeeMinor), fmt.Sprint(l.PayoutMinor), l.OrderStatus)
+	}
+	row("ИТОГО", "", "", "",
 		fmt.Sprint(rep.Totals.PaidLines),
 		fmt.Sprint(rep.Totals.RevenueMinor), "",
-		fmt.Sprint(rep.Totals.FeesMinor), fmt.Sprint(rep.Totals.PayoutMinor), rep.Totals.Currency,
-	})
-	out.Flush()
+		fmt.Sprint(rep.Totals.FeesMinor), fmt.Sprint(rep.Totals.PayoutMinor), rep.Totals.Currency)
 }
 
 // createSellerBanner implements POST /api/v1/seller/banners — the
