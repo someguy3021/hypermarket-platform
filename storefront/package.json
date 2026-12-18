@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "oxlint --config .oxlintrc.json .",
     "e2e": "playwright test",
-    "test": "vitest run",
+    "test": "node ../.devst/test-with-memory.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {

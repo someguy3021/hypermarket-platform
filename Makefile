@@ -30,21 +30,14 @@ vet:
 test:
 	for m in $(MODULES); do (cd $$m && go test ./...); done
 
-## coverage — merged go test -coverprofile per module (go.work has no root
-## module, so profiles are produced per module and concatenated; duplicate
-## lines across modules are kept — readers tolerate them) + devst coverage
+## coverage — per-module unit profiles + integration profiles merged
+## without duplicate blocks (deploy/merge-coverage.py) + devst coverage
 coverage:
-	rm -f coverage.out
-	## profile inside each module dir (module depth varies: api/pkg are 1,
-	## services/* are 2 levels deep - a shared covtmp path cannot fit both)
-	first=1; for m in $(MODULES); do \
-	  (cd $$m && go test -coverprofile=_cov.out -coverpkg=./... ./... >/dev/null 2>&1); \
-	  if [ -f $$m/_cov.out ]; then \
-	    if [ $$first -eq 1 ]; then head -1 $$m/_cov.out > coverage.out; first=0; fi; \
-	    grep -v "^mode:" $$m/_cov.out >> coverage.out; rm -f $$m/_cov.out; \
-	  fi; \
-	done
+	## canonical runner: per-module unit profiles + integration profiles,
+	## merged without duplicate blocks (deploy/merge-coverage.py)
+	bash deploy/coverage.sh coverage.out
 	D:/()Store/_tools/devst/devst.exe coverage --report coverage.out
+
 
 ## eval — golden-set regression suite against a live assistant (roadmap E6).
 ## Needs the stack up: make compose-up && make smoke first.
