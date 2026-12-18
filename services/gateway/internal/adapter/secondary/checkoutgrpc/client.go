@@ -196,3 +196,68 @@ func (c *Client) PickupPoints(ctx context.Context, city string) ([]viewcheckout.
 	}
 	return out, nil
 }
+
+// SellerStats returns the 30-day cabinet rollup for a merchant.
+func (c *Client) SellerStats(ctx context.Context, merchantID string) (viewcheckout.SellerStats, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.SellerStats(ctx, &checkoutv1.SellerStatsRequest{MerchantId: merchantID})
+	if err != nil {
+		return viewcheckout.SellerStats{}, fmt.Errorf("checkoutgrpc: seller stats: %w", err)
+	}
+	st := viewcheckout.SellerStats{
+		PaidOrders:   resp.GetPaidOrders(),
+		RevenueMinor: resp.GetRevenueMinor(),
+		Currency:     resp.GetCurrency(),
+	}
+	for _, t := range resp.GetTop() {
+		st.Top = append(st.Top, viewcheckout.SkuRevenue{
+			SKU: t.GetSku(), Title: t.GetTitle(), Qty: t.GetQty(), RevenueMinor: t.GetRevenueMinor(),
+		})
+	}
+	return st, nil
+}
+
+// SellerOrderView mirrors the viewcheckout seller order shape for JSON.
+// ListSellerOrders returns one page of the merchant's orders.
+func (c *Client) ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]viewcheckout.SellerOrder, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.ListSellerOrders(ctx, &checkoutv1.ListSellerOrdersRequest{
+		MerchantId: merchantID, Cursor: cursor, Limit: int32(limit),
+	})
+	if err != nil {
+		return nil, "", fmt.Errorf("checkoutgrpc: seller orders: %w", err)
+	}
+	out := make([]viewcheckout.SellerOrder, 0, len(resp.GetOrders()))
+	for _, o := range resp.GetOrders() {
+		so := viewcheckout.SellerOrder{
+			ID: o.GetId(), Status: o.GetStatus(), RevenueMinor: o.GetRevenueMinor(),
+			Currency: o.GetCurrency(), CreatedAt: o.GetCreatedAt(),
+		}
+		for _, l := range o.GetLines() {
+			so.Lines = append(so.Lines, viewcheckout.SellerOrderLine{
+				SKU: l.GetSku(), Title: l.GetTitle(), Quantity: l.GetQuantity(),
+				RevenueMinor: l.GetRevenueMinor(), ShippingStatus: l.GetShippingStatus(),
+			})
+		}
+		out = append(out, so)
+	}
+	return out, resp.GetNextCursor(), nil
+}
+
+// SetLineShipping advances the shipping status of one merchant line.
+func (c *Client) SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (viewcheckout.ShippingLine, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.SetLineShipping(ctx, &checkoutv1.SetLineShippingRequest{
+		OrderId: orderID, Sku: sku, MerchantId: merchantID, Status: status,
+	})
+	if err != nil {
+		return viewcheckout.ShippingLine{}, fmt.Errorf("checkoutgrpc: set shipping: %w", err)
+	}
+	return viewcheckout.ShippingLine{SKU: resp.GetSku(), Status: resp.GetShippingStatus()}, nil
+}

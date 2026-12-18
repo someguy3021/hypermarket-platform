@@ -129,10 +129,11 @@ func (s *Service) createPendingOrder(ctx context.Context, cmd CreateOrderCmd) (o
 	for i, it := range items {
 		p := bySku[it.SKU]
 		snapshots[i] = order.Item{
-			SKU:       p.SKU,
-			Title:     p.Title,
-			Quantity:  it.Quantity,
-			UnitPrice: p.Price,
+			SKU:        p.SKU,
+			Title:      p.Title,
+			Quantity:   it.Quantity,
+			UnitPrice:  p.Price,
+			MerchantID: p.MerchantID,
 		}
 	}
 	if err := s.applyCampaignPricing(ctx, snapshots); err != nil {
@@ -412,6 +413,64 @@ func (s *Service) PickupPoints(ctx context.Context, city string) ([]PickupPoint,
 		}
 	}
 	return active, nil
+}
+
+// SellerStats rolls up the 30-day paid revenue of a merchant.
+func (s *Service) SellerStats(ctx context.Context, merchantID string) (SellerStats, error) {
+	ctx, done := obs.Span(ctx, "checkout.SellerStats")
+	defer done()
+
+	if merchantID == "" {
+		return SellerStats{}, fmt.Errorf("%w: merchant_id is required", ErrInvalidQuery)
+	}
+	return s.orders.SellerStats(ctx, merchantID)
+}
+
+// SetLineShipping advances the FBS-lite shipping status of one order line
+// owned by the merchant. Transitions: "" -> collecting -> collected ->
+// shipped (each step forward only).
+func (s *Service) SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (ShippingLine, error) {
+	ctx, done := obs.Span(ctx, "checkout.SetLineShipping")
+	defer done()
+
+	if orderID == "" || sku == "" || merchantID == "" {
+		return ShippingLine{}, fmt.Errorf("%w: order, sku and merchant are required", ErrInvalidQuery)
+	}
+	switch status {
+	case ShippingCollecting, ShippingCollected, ShippingShipped:
+	default:
+		return ShippingLine{}, fmt.Errorf("%w: unknown shipping status %q", ErrInvalidQuery, status)
+	}
+	line, err := s.orders.GetLineShipping(ctx, orderID, sku, merchantID)
+	if err != nil {
+		return ShippingLine{}, err
+	}
+	order := map[string]int{ShippingCollecting: 0, ShippingCollected: 1, ShippingShipped: 2}
+	cur := map[string]int{ShippingCollecting: 0, ShippingCollected: 1, ShippingShipped: 2, "": -1}
+	if order[status] <= cur[line.Status] {
+		return ShippingLine{}, fmt.Errorf("%w: cannot move %q to %q", ErrInvalidQuery, line.Status, status)
+	}
+	if err := s.orders.SaveLineShipping(ctx, orderID, sku, merchantID, status); err != nil {
+		return ShippingLine{}, err
+	}
+	return ShippingLine{SKU: sku, Status: status}, nil
+}
+
+// ListSellerOrders returns one page of the merchant's orders.
+func (s *Service) ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]SellerOrder, string, error) {
+	ctx, done := obs.Span(ctx, "checkout.ListSellerOrders")
+	defer done()
+
+	if merchantID == "" {
+		return nil, "", fmt.Errorf("%w: merchant_id is required", ErrInvalidQuery)
+	}
+	if limit <= 0 {
+		limit = defaultListPageSize
+	}
+	if limit > maxListPageSize {
+		limit = maxListPageSize
+	}
+	return s.orders.ListSellerOrders(ctx, merchantID, cursor, limit)
 }
 
 // FrequentlyTogether returns the SKUs most often co-ordered with the anchor

@@ -29,6 +29,10 @@ type Product struct {
 	Category    string
 	Price       Money
 	ImageURL    string
+	// MerchantID is the owning seller (uuid as string); empty means the
+	// product predates the merchant platform (adopted by the official
+	// store during the 00006 backfill, so reads always populate it).
+	MerchantID  string
 	// Attributes holds category-scoped taxonomy values keyed by attribute
 	// definition key; nil means the product carries no attributes.
 	Attributes map[string]taxonomy.AttributeValue

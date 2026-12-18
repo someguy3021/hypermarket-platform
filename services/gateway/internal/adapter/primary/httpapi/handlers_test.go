@@ -78,6 +78,18 @@ func (f *fakeCheckoutPort) PickupPoints(_ context.Context, _ string) ([]viewchec
 	return nil, nil
 }
 
+func (f *fakeCheckoutPort) SellerStats(_ context.Context, _ string) (viewcheckout.SellerStats, error) {
+	return viewcheckout.SellerStats{}, nil
+}
+
+func (f *fakeCheckoutPort) ListSellerOrders(_ context.Context, _, _ string, _ int) ([]viewcheckout.SellerOrder, string, error) {
+	return nil, "", nil
+}
+
+func (f *fakeCheckoutPort) SetLineShipping(_ context.Context, _, _, _, _ string) (viewcheckout.ShippingLine, error) {
+	return viewcheckout.ShippingLine{}, nil
+}
+
 func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
 	return f.order, f.err
 }
@@ -340,4 +352,8 @@ func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Pr
 
 func (p *fakePort) GetBySkus(ctx context.Context, skus []string) ([]view.Product, error) {
 	return nil, nil
+}
+
+func (p *fakePort) GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error) {
+	return view.Merchant{}, nil
 }

@@ -53,6 +53,8 @@ type Item struct {
 	UnitPrice       Money
 	DiscountPercent int32
 	CampaignID      string
+	// MerchantID snapshots the selling merchant at order time.
+	MerchantID string
 }
 
 // Insufficient reports a SKU that could not be reserved.

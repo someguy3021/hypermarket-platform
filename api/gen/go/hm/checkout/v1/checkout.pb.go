@@ -1221,6 +1221,586 @@ func (x *ListPickupPointsResponse) GetPoints() []*PickupPoint {
 	return nil
 }
 
+// SellerStatsRequest asks for the 30-day rollup of a merchant.
+type SellerStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MerchantId    string                 `protobuf:"bytes,1,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SellerStatsRequest) Reset() {
+	*x = SellerStatsRequest{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerStatsRequest) ProtoMessage() {}
+
+func (x *SellerStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerStatsRequest.ProtoReflect.Descriptor instead.
+func (*SellerStatsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SellerStatsRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+// SellerStatsResponse is the cabinet dashboard block.
+type SellerStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PaidOrders    int64                  `protobuf:"varint,1,opt,name=paid_orders,json=paidOrders,proto3" json:"paid_orders,omitempty"`
+	RevenueMinor  int64                  `protobuf:"varint,2,opt,name=revenue_minor,json=revenueMinor,proto3" json:"revenue_minor,omitempty"`
+	Currency      string                 `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
+	Top           []*SkuRevenue          `protobuf:"bytes,4,rep,name=top,proto3" json:"top,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SellerStatsResponse) Reset() {
+	*x = SellerStatsResponse{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerStatsResponse) ProtoMessage() {}
+
+func (x *SellerStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerStatsResponse.ProtoReflect.Descriptor instead.
+func (*SellerStatsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *SellerStatsResponse) GetPaidOrders() int64 {
+	if x != nil {
+		return x.PaidOrders
+	}
+	return 0
+}
+
+func (x *SellerStatsResponse) GetRevenueMinor() int64 {
+	if x != nil {
+		return x.RevenueMinor
+	}
+	return 0
+}
+
+func (x *SellerStatsResponse) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *SellerStatsResponse) GetTop() []*SkuRevenue {
+	if x != nil {
+		return x.Top
+	}
+	return nil
+}
+
+// SkuRevenue is one top-selling line.
+type SkuRevenue struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sku           string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Qty           int64                  `protobuf:"varint,3,opt,name=qty,proto3" json:"qty,omitempty"`
+	RevenueMinor  int64                  `protobuf:"varint,4,opt,name=revenue_minor,json=revenueMinor,proto3" json:"revenue_minor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SkuRevenue) Reset() {
+	*x = SkuRevenue{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SkuRevenue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SkuRevenue) ProtoMessage() {}
+
+func (x *SkuRevenue) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SkuRevenue.ProtoReflect.Descriptor instead.
+func (*SkuRevenue) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *SkuRevenue) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *SkuRevenue) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SkuRevenue) GetQty() int64 {
+	if x != nil {
+		return x.Qty
+	}
+	return 0
+}
+
+func (x *SkuRevenue) GetRevenueMinor() int64 {
+	if x != nil {
+		return x.RevenueMinor
+	}
+	return 0
+}
+
+// SellerOrderLine is one merchant line inside a seller order.
+type SellerOrderLine struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Sku            string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	Title          string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Quantity       int32                  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	RevenueMinor   int64                  `protobuf:"varint,4,opt,name=revenue_minor,json=revenueMinor,proto3" json:"revenue_minor,omitempty"`
+	ShippingStatus string                 `protobuf:"bytes,5,opt,name=shipping_status,json=shippingStatus,proto3" json:"shipping_status,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SellerOrderLine) Reset() {
+	*x = SellerOrderLine{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerOrderLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerOrderLine) ProtoMessage() {}
+
+func (x *SellerOrderLine) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerOrderLine.ProtoReflect.Descriptor instead.
+func (*SellerOrderLine) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SellerOrderLine) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *SellerOrderLine) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SellerOrderLine) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *SellerOrderLine) GetRevenueMinor() int64 {
+	if x != nil {
+		return x.RevenueMinor
+	}
+	return 0
+}
+
+func (x *SellerOrderLine) GetShippingStatus() string {
+	if x != nil {
+		return x.ShippingStatus
+	}
+	return ""
+}
+
+// SellerOrder is one order carrying at least one merchant line.
+type SellerOrder struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	RevenueMinor  int64                  `protobuf:"varint,3,opt,name=revenue_minor,json=revenueMinor,proto3" json:"revenue_minor,omitempty"`
+	Currency      string                 `protobuf:"bytes,4,opt,name=currency,proto3" json:"currency,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Lines         []*SellerOrderLine     `protobuf:"bytes,6,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SellerOrder) Reset() {
+	*x = SellerOrder{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SellerOrder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SellerOrder) ProtoMessage() {}
+
+func (x *SellerOrder) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SellerOrder.ProtoReflect.Descriptor instead.
+func (*SellerOrder) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *SellerOrder) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SellerOrder) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *SellerOrder) GetRevenueMinor() int64 {
+	if x != nil {
+		return x.RevenueMinor
+	}
+	return 0
+}
+
+func (x *SellerOrder) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *SellerOrder) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+func (x *SellerOrder) GetLines() []*SellerOrderLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+type ListSellerOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MerchantId    string                 `protobuf:"bytes,1,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSellerOrdersRequest) Reset() {
+	*x = ListSellerOrdersRequest{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSellerOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSellerOrdersRequest) ProtoMessage() {}
+
+func (x *ListSellerOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSellerOrdersRequest.ProtoReflect.Descriptor instead.
+func (*ListSellerOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListSellerOrdersRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *ListSellerOrdersRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListSellerOrdersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListSellerOrdersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orders        []*SellerOrder         `protobuf:"bytes,1,rep,name=orders,proto3" json:"orders,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSellerOrdersResponse) Reset() {
+	*x = ListSellerOrdersResponse{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSellerOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSellerOrdersResponse) ProtoMessage() {}
+
+func (x *ListSellerOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSellerOrdersResponse.ProtoReflect.Descriptor instead.
+func (*ListSellerOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListSellerOrdersResponse) GetOrders() []*SellerOrder {
+	if x != nil {
+		return x.Orders
+	}
+	return nil
+}
+
+func (x *ListSellerOrdersResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+// SetLineShippingRequest advances the FBS-lite shipping status of one
+// order line by its merchant. Allowed statuses: collecting, collected,
+// shipped.
+type SetLineShippingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	Sku           string                 `protobuf:"bytes,2,opt,name=sku,proto3" json:"sku,omitempty"`
+	MerchantId    string                 `protobuf:"bytes,3,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLineShippingRequest) Reset() {
+	*x = SetLineShippingRequest{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLineShippingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLineShippingRequest) ProtoMessage() {}
+
+func (x *SetLineShippingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLineShippingRequest.ProtoReflect.Descriptor instead.
+func (*SetLineShippingRequest) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *SetLineShippingRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+func (x *SetLineShippingRequest) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *SetLineShippingRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *SetLineShippingRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type SetLineShippingResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Sku            string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	ShippingStatus string                 `protobuf:"bytes,2,opt,name=shipping_status,json=shippingStatus,proto3" json:"shipping_status,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SetLineShippingResponse) Reset() {
+	*x = SetLineShippingResponse{}
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLineShippingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLineShippingResponse) ProtoMessage() {}
+
+func (x *SetLineShippingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_checkout_v1_checkout_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLineShippingResponse.ProtoReflect.Descriptor instead.
+func (*SetLineShippingResponse) Descriptor() ([]byte, []int) {
+	return file_hm_checkout_v1_checkout_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SetLineShippingResponse) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *SetLineShippingResponse) GetShippingStatus() string {
+	if x != nil {
+		return x.ShippingStatus
+	}
+	return ""
+}
+
 var File_hm_checkout_v1_checkout_proto protoreflect.FileDescriptor
 
 const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
@@ -1303,21 +1883,71 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\aaddress\x18\x04 \x01(\tR\aaddress\x12\x16\n" +
 	"\x06active\x18\x05 \x01(\bR\x06active\"O\n" +
 	"\x18ListPickupPointsResponse\x123\n" +
-	"\x06points\x18\x01 \x03(\v2\x1b.hm.checkout.v1.PickupPointR\x06points*\xac\x01\n" +
+	"\x06points\x18\x01 \x03(\v2\x1b.hm.checkout.v1.PickupPointR\x06points\"5\n" +
+	"\x12SellerStatsRequest\x12\x1f\n" +
+	"\vmerchant_id\x18\x01 \x01(\tR\n" +
+	"merchantId\"\xa5\x01\n" +
+	"\x13SellerStatsResponse\x12\x1f\n" +
+	"\vpaid_orders\x18\x01 \x01(\x03R\n" +
+	"paidOrders\x12#\n" +
+	"\rrevenue_minor\x18\x02 \x01(\x03R\frevenueMinor\x12\x1a\n" +
+	"\bcurrency\x18\x03 \x01(\tR\bcurrency\x12,\n" +
+	"\x03top\x18\x04 \x03(\v2\x1a.hm.checkout.v1.SkuRevenueR\x03top\"k\n" +
+	"\n" +
+	"SkuRevenue\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
+	"\x03qty\x18\x03 \x01(\x03R\x03qty\x12#\n" +
+	"\rrevenue_minor\x18\x04 \x01(\x03R\frevenueMinor\"\xa3\x01\n" +
+	"\x0fSellerOrderLine\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
+	"\bquantity\x18\x03 \x01(\x05R\bquantity\x12#\n" +
+	"\rrevenue_minor\x18\x04 \x01(\x03R\frevenueMinor\x12'\n" +
+	"\x0fshipping_status\x18\x05 \x01(\tR\x0eshippingStatus\"\xcc\x01\n" +
+	"\vSellerOrder\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12#\n" +
+	"\rrevenue_minor\x18\x03 \x01(\x03R\frevenueMinor\x12\x1a\n" +
+	"\bcurrency\x18\x04 \x01(\tR\bcurrency\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\x125\n" +
+	"\x05lines\x18\x06 \x03(\v2\x1f.hm.checkout.v1.SellerOrderLineR\x05lines\"h\n" +
+	"\x17ListSellerOrdersRequest\x12\x1f\n" +
+	"\vmerchant_id\x18\x01 \x01(\tR\n" +
+	"merchantId\x12\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\"p\n" +
+	"\x18ListSellerOrdersResponse\x123\n" +
+	"\x06orders\x18\x01 \x03(\v2\x1b.hm.checkout.v1.SellerOrderR\x06orders\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"~\n" +
+	"\x16SetLineShippingRequest\x12\x19\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x10\n" +
+	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x1f\n" +
+	"\vmerchant_id\x18\x03 \x01(\tR\n" +
+	"merchantId\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\"T\n" +
+	"\x17SetLineShippingResponse\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12'\n" +
+	"\x0fshipping_status\x18\x02 \x01(\tR\x0eshippingStatus*\xac\x01\n" +
 	"\vOrderStatus\x12\x1c\n" +
 	"\x18ORDER_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ORDER_STATUS_PENDING\x10\x01\x12\x15\n" +
 	"\x11ORDER_STATUS_PAID\x10\x02\x12\x1a\n" +
 	"\x16ORDER_STATUS_CANCELLED\x10\x03\x12\x17\n" +
 	"\x13ORDER_STATUS_FAILED\x10\x04\x12\x19\n" +
-	"\x15ORDER_STATUS_RESERVED\x10\x052\xb9\x04\n" +
+	"\x15ORDER_STATUS_RESERVED\x10\x052\xdc\x06\n" +
 	"\x0fCheckoutService\x12V\n" +
 	"\vCreateOrder\x12\".hm.checkout.v1.CreateOrderRequest\x1a#.hm.checkout.v1.CreateOrderResponse\x12M\n" +
 	"\bGetOrder\x12\x1f.hm.checkout.v1.GetOrderRequest\x1a .hm.checkout.v1.GetOrderResponse\x12S\n" +
 	"\n" +
 	"ListOrders\x12!.hm.checkout.v1.ListOrdersRequest\x1a\".hm.checkout.v1.ListOrdersResponse\x12V\n" +
 	"\vCancelOrder\x12\".hm.checkout.v1.CancelOrderRequest\x1a#.hm.checkout.v1.CancelOrderResponse\x12e\n" +
-	"\x10ListPickupPoints\x12'.hm.checkout.v1.ListPickupPointsRequest\x1a(.hm.checkout.v1.ListPickupPointsResponse\x12k\n" +
+	"\x10ListPickupPoints\x12'.hm.checkout.v1.ListPickupPointsRequest\x1a(.hm.checkout.v1.ListPickupPointsResponse\x12V\n" +
+	"\vSellerStats\x12\".hm.checkout.v1.SellerStatsRequest\x1a#.hm.checkout.v1.SellerStatsResponse\x12e\n" +
+	"\x10ListSellerOrders\x12'.hm.checkout.v1.ListSellerOrdersRequest\x1a(.hm.checkout.v1.ListSellerOrdersResponse\x12b\n" +
+	"\x0fSetLineShipping\x12&.hm.checkout.v1.SetLineShippingRequest\x1a'.hm.checkout.v1.SetLineShippingResponse\x12k\n" +
 	"\x12FrequentlyTogether\x12).hm.checkout.v1.FrequentlyTogetherRequest\x1a*.hm.checkout.v1.FrequentlyTogetherResponseB\xcf\x01\n" +
 	"\x12com.hm.checkout.v1B\rCheckoutProtoP\x01ZPgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/checkout/v1;checkoutv1\xa2\x02\x03HCX\xaa\x02\x0eHm.Checkout.V1\xca\x02\x0eHm\\Checkout\\V1\xe2\x02\x1aHm\\Checkout\\V1\\GPBMetadata\xea\x02\x10Hm::Checkout::V1b\x06proto3"
 
@@ -1334,7 +1964,7 @@ func file_hm_checkout_v1_checkout_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_checkout_v1_checkout_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_hm_checkout_v1_checkout_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(OrderStatus)(0),                   // 0: hm.checkout.v1.OrderStatus
 	(*Money)(nil),                      // 1: hm.checkout.v1.Money
@@ -1356,6 +1986,15 @@ var file_hm_checkout_v1_checkout_proto_goTypes = []any{
 	(*ListPickupPointsRequest)(nil),    // 17: hm.checkout.v1.ListPickupPointsRequest
 	(*PickupPoint)(nil),                // 18: hm.checkout.v1.PickupPoint
 	(*ListPickupPointsResponse)(nil),   // 19: hm.checkout.v1.ListPickupPointsResponse
+	(*SellerStatsRequest)(nil),         // 20: hm.checkout.v1.SellerStatsRequest
+	(*SellerStatsResponse)(nil),        // 21: hm.checkout.v1.SellerStatsResponse
+	(*SkuRevenue)(nil),                 // 22: hm.checkout.v1.SkuRevenue
+	(*SellerOrderLine)(nil),            // 23: hm.checkout.v1.SellerOrderLine
+	(*SellerOrder)(nil),                // 24: hm.checkout.v1.SellerOrder
+	(*ListSellerOrdersRequest)(nil),    // 25: hm.checkout.v1.ListSellerOrdersRequest
+	(*ListSellerOrdersResponse)(nil),   // 26: hm.checkout.v1.ListSellerOrdersResponse
+	(*SetLineShippingRequest)(nil),     // 27: hm.checkout.v1.SetLineShippingRequest
+	(*SetLineShippingResponse)(nil),    // 28: hm.checkout.v1.SetLineShippingResponse
 }
 var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	1,  // 0: hm.checkout.v1.OrderItem.unit_price:type_name -> hm.checkout.v1.Money
@@ -1370,23 +2009,32 @@ var file_hm_checkout_v1_checkout_proto_depIdxs = []int32{
 	13, // 9: hm.checkout.v1.FrequentlyTogetherResponse.items:type_name -> hm.checkout.v1.SkuCount
 	4,  // 10: hm.checkout.v1.CancelOrderResponse.order:type_name -> hm.checkout.v1.Order
 	18, // 11: hm.checkout.v1.ListPickupPointsResponse.points:type_name -> hm.checkout.v1.PickupPoint
-	6,  // 12: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
-	8,  // 13: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
-	10, // 14: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
-	15, // 15: hm.checkout.v1.CheckoutService.CancelOrder:input_type -> hm.checkout.v1.CancelOrderRequest
-	17, // 16: hm.checkout.v1.CheckoutService.ListPickupPoints:input_type -> hm.checkout.v1.ListPickupPointsRequest
-	12, // 17: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
-	7,  // 18: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
-	9,  // 19: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
-	11, // 20: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
-	16, // 21: hm.checkout.v1.CheckoutService.CancelOrder:output_type -> hm.checkout.v1.CancelOrderResponse
-	19, // 22: hm.checkout.v1.CheckoutService.ListPickupPoints:output_type -> hm.checkout.v1.ListPickupPointsResponse
-	14, // 23: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
-	18, // [18:24] is the sub-list for method output_type
-	12, // [12:18] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	22, // 12: hm.checkout.v1.SellerStatsResponse.top:type_name -> hm.checkout.v1.SkuRevenue
+	23, // 13: hm.checkout.v1.SellerOrder.lines:type_name -> hm.checkout.v1.SellerOrderLine
+	24, // 14: hm.checkout.v1.ListSellerOrdersResponse.orders:type_name -> hm.checkout.v1.SellerOrder
+	6,  // 15: hm.checkout.v1.CheckoutService.CreateOrder:input_type -> hm.checkout.v1.CreateOrderRequest
+	8,  // 16: hm.checkout.v1.CheckoutService.GetOrder:input_type -> hm.checkout.v1.GetOrderRequest
+	10, // 17: hm.checkout.v1.CheckoutService.ListOrders:input_type -> hm.checkout.v1.ListOrdersRequest
+	15, // 18: hm.checkout.v1.CheckoutService.CancelOrder:input_type -> hm.checkout.v1.CancelOrderRequest
+	17, // 19: hm.checkout.v1.CheckoutService.ListPickupPoints:input_type -> hm.checkout.v1.ListPickupPointsRequest
+	20, // 20: hm.checkout.v1.CheckoutService.SellerStats:input_type -> hm.checkout.v1.SellerStatsRequest
+	25, // 21: hm.checkout.v1.CheckoutService.ListSellerOrders:input_type -> hm.checkout.v1.ListSellerOrdersRequest
+	27, // 22: hm.checkout.v1.CheckoutService.SetLineShipping:input_type -> hm.checkout.v1.SetLineShippingRequest
+	12, // 23: hm.checkout.v1.CheckoutService.FrequentlyTogether:input_type -> hm.checkout.v1.FrequentlyTogetherRequest
+	7,  // 24: hm.checkout.v1.CheckoutService.CreateOrder:output_type -> hm.checkout.v1.CreateOrderResponse
+	9,  // 25: hm.checkout.v1.CheckoutService.GetOrder:output_type -> hm.checkout.v1.GetOrderResponse
+	11, // 26: hm.checkout.v1.CheckoutService.ListOrders:output_type -> hm.checkout.v1.ListOrdersResponse
+	16, // 27: hm.checkout.v1.CheckoutService.CancelOrder:output_type -> hm.checkout.v1.CancelOrderResponse
+	19, // 28: hm.checkout.v1.CheckoutService.ListPickupPoints:output_type -> hm.checkout.v1.ListPickupPointsResponse
+	21, // 29: hm.checkout.v1.CheckoutService.SellerStats:output_type -> hm.checkout.v1.SellerStatsResponse
+	26, // 30: hm.checkout.v1.CheckoutService.ListSellerOrders:output_type -> hm.checkout.v1.ListSellerOrdersResponse
+	28, // 31: hm.checkout.v1.CheckoutService.SetLineShipping:output_type -> hm.checkout.v1.SetLineShippingResponse
+	14, // 32: hm.checkout.v1.CheckoutService.FrequentlyTogether:output_type -> hm.checkout.v1.FrequentlyTogetherResponse
+	24, // [24:33] is the sub-list for method output_type
+	15, // [15:24] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_hm_checkout_v1_checkout_proto_init() }
@@ -1400,7 +2048,7 @@ func file_hm_checkout_v1_checkout_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_checkout_v1_checkout_proto_rawDesc), len(file_hm_checkout_v1_checkout_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   19,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

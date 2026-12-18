@@ -23,8 +23,9 @@ type TokenValidator interface {
 
 // Credentials is a register/login payload.
 type Credentials struct {
-	Username string
-	Password string
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Role     string `json:"role,omitempty"`
 }
 
 // TokenPair is an access+refresh answer from the auth service. JSON tags

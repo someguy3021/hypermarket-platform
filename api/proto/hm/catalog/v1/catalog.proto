@@ -26,6 +26,9 @@ message Product {
   // titles from the category's attribute definitions; absent when the
   // product has none.
   repeated ProductAttribute attributes = 9;
+  // Merchant (seller) that owns the product. Populated by the batch
+  // by-skus lookup and the single get; drives the seller storefront.
+  string merchant_id = 10;
 }
 
 // ProductAttribute is one display attribute of a product: the definition
@@ -163,6 +166,27 @@ message GetSimilarResponse {
   repeated Product products = 1;
 }
 
+// Merchant is a seller entity owning products (seller platform S1/S2).
+message Merchant {
+  string id = 1;
+  string slug = 2;
+  string title = 3;
+  string description = 4;
+  string status = 5;
+}
+
+message GetMerchantByUserRequest {
+  // Platform user id (JWT sub) of the seller.
+  string user_id = 1;
+}
+
+message GetMerchantByUserResponse {
+  // The seller's own merchant; on the very first call an unclaimed demo
+  // merchant is assigned (or the official Hypermarket store when none is
+  // free) — a pragmatic onboarding claim for the demo platform.
+  Merchant merchant = 1;
+}
+
 service CatalogService {
   rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
@@ -172,4 +196,7 @@ service CatalogService {
   // GetSimilar returns products closest to the given one by the embedding
   // cosine distance ("similar products" block on the storefront).
   rpc GetSimilar(GetSimilarRequest) returns (GetSimilarResponse);
+  // GetMerchantByUser resolves (and on first use claims) the merchant of a
+  // seller user — the seller cabinet identity.
+  rpc GetMerchantByUser(GetMerchantByUserRequest) returns (GetMerchantByUserResponse);
 }

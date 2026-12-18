@@ -161,6 +161,72 @@ message ListPickupPointsResponse {
   repeated PickupPoint points = 1;
 }
 
+// SellerStatsRequest asks for the 30-day rollup of a merchant.
+message SellerStatsRequest {
+  string merchant_id = 1;
+}
+
+// SellerStatsResponse is the cabinet dashboard block.
+message SellerStatsResponse {
+  int64 paid_orders = 1;
+  int64 revenue_minor = 2;
+  string currency = 3;
+  repeated SkuRevenue top = 4;
+}
+
+// SkuRevenue is one top-selling line.
+message SkuRevenue {
+  string sku = 1;
+  string title = 2;
+  int64 qty = 3;
+  int64 revenue_minor = 4;
+}
+
+// SellerOrderLine is one merchant line inside a seller order.
+message SellerOrderLine {
+  string sku = 1;
+  string title = 2;
+  int32 quantity = 3;
+  int64 revenue_minor = 4;
+  string shipping_status = 5;
+}
+
+// SellerOrder is one order carrying at least one merchant line.
+message SellerOrder {
+  string id = 1;
+  string status = 2;
+  int64 revenue_minor = 3;
+  string currency = 4;
+  string created_at = 5;
+  repeated SellerOrderLine lines = 6;
+}
+
+message ListSellerOrdersRequest {
+  string merchant_id = 1;
+  string cursor = 2;
+  int32 limit = 3;
+}
+
+message ListSellerOrdersResponse {
+  repeated SellerOrder orders = 1;
+  string next_cursor = 2;
+}
+
+// SetLineShippingRequest advances the FBS-lite shipping status of one
+// order line by its merchant. Allowed statuses: collecting, collected,
+// shipped.
+message SetLineShippingRequest {
+  string order_id = 1;
+  string sku = 2;
+  string merchant_id = 3;
+  string status = 4;
+}
+
+message SetLineShippingResponse {
+  string sku = 1;
+  string shipping_status = 2;
+}
+
 service CheckoutService {
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
@@ -170,6 +236,12 @@ service CheckoutService {
   rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
   // ListPickupPoints serves the checkout picker (delivery=pvz).
   rpc ListPickupPoints(ListPickupPointsRequest) returns (ListPickupPointsResponse);
+  // SellerStats is the cabinet dashboard rollup (30 days, paid orders).
+  rpc SellerStats(SellerStatsRequest) returns (SellerStatsResponse);
+  // ListSellerOrders returns the merchant's orders, newest first.
+  rpc ListSellerOrders(ListSellerOrdersRequest) returns (ListSellerOrdersResponse);
+  // SetLineShipping is the FBS-lite seller action on one order line.
+  rpc SetLineShipping(SetLineShippingRequest) returns (SetLineShippingResponse);
   // FrequentlyTogether powers the "often ordered with" block: co-occurrence
   // of SKUs across past orders.
   rpc FrequentlyTogether(FrequentlyTogetherRequest) returns (FrequentlyTogetherResponse);

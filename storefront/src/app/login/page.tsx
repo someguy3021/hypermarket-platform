@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [role, setRole] = useState<"buyer" | "seller">("buyer");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +40,7 @@ export default function LoginPage() {
       const res = await fetch(`${GATEWAY}/api/v1/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, role: mode === "register" ? role : undefined }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
@@ -173,6 +174,28 @@ export default function LoginPage() {
           >
             {mode === "login" ? "Войти" : "Создать аккаунт"}
           </Button>
+          {mode === "register" ? (
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Button
+                fullWidth
+                size="small"
+                variant={role === "buyer" ? "contained" : "outlined"}
+                color="inherit"
+                onClick={() => setRole("buyer")}
+              >
+                Я покупатель
+              </Button>
+              <Button
+                fullWidth
+                size="small"
+                variant={role === "seller" ? "contained" : "outlined"}
+                color="inherit"
+                onClick={() => setRole("seller")}
+              >
+                Я продавец
+              </Button>
+            </Box>
+          ) : null}
           <Button fullWidth size="small" color="inherit" onClick={() => setMode(mode === "login" ? "register" : "login")}>
             {mode === "login" ? "Создать новый аккаунт" : "У меня уже есть аккаунт"}
           </Button>

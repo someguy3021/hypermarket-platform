@@ -74,15 +74,24 @@ func NewService(users UserStore, hasher PasswordHasher, tokens TokenIssuer) *Ser
 }
 
 // Register creates a buyer account.
-func (s *Service) Register(ctx context.Context, username, password string) (user.User, error) {
+func (s *Service) Register(ctx context.Context, username, password, role string) (user.User, error) {
 	if err := user.ValidateNew(username, password); err != nil {
 		return user.User{}, err
+	}
+	// Only buyer/seller are registrable; admin is seeded, never self-created.
+	switch role {
+	case "", user.RoleBuyer.String():
+		role = user.RoleBuyer.String()
+	case user.RoleSeller.String():
+		role = user.RoleSeller.String()
+	default:
+		return user.User{}, fmt.Errorf("%w: role %q is not registrable", ErrInvalidCredentials, role)
 	}
 	hash, err := s.hasher.Hash(password)
 	if err != nil {
 		return user.User{}, fmt.Errorf("hash password: %w", err)
 	}
-	return s.users.Create(ctx, username, hash, roleBuyer)
+	return s.users.Create(ctx, username, hash, role)
 }
 
 // Login verifies credentials and issues the first token pair.

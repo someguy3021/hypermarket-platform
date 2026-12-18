@@ -69,10 +69,10 @@ func (r *OrderRepository) Create(ctx context.Context, o order.Order, idempotency
 
 	for _, it := range o.Items {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, merchant_id)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 			oid, it.SKU, it.Title, it.Quantity, it.UnitPrice.MinorUnits, it.UnitPrice.Currency,
-			it.DiscountPercent, it.CampaignID); err != nil {
+			it.DiscountPercent, it.CampaignID, it.MerchantID); err != nil {
 			return fmt.Errorf("insert order item: %w", err)
 		}
 	}
@@ -448,4 +448,179 @@ func (r *OrderRepository) PickupPoints(ctx context.Context, city string) ([]chec
 		items = append(items, pt)
 	}
 	return items, rows.Err()
+}
+
+// SellerStats implements checkout.OrderRepository: the 30-day paid rollup
+// for one merchant (order count, revenue, top SKUs).
+func (r *OrderRepository) SellerStats(ctx context.Context, merchantID string) (checkout.SellerStats, error) {
+	var st checkout.SellerStats
+	err := r.pool.QueryRow(ctx,
+		`SELECT count(DISTINCT o.id), COALESCE(SUM(oi.unit_price_minor * oi.quantity), 0), COALESCE(MAX(oi.currency), 'RUB')
+		   FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		  WHERE oi.merchant_id = $1 AND o.status = 'paid'`, merchantID).
+		Scan(&st.PaidOrders, &st.RevenueMinor, &st.Currency)
+	if err != nil {
+		return checkout.SellerStats{}, fmt.Errorf("seller stats: %w", err)
+	}
+	rows, err := r.pool.Query(ctx,
+		`SELECT oi.sku, oi.title, SUM(oi.quantity) AS qty, SUM(oi.unit_price_minor * oi.quantity) AS rev
+		   FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		  WHERE oi.merchant_id = $1 AND o.status = 'paid'
+		  GROUP BY oi.sku, oi.title
+		  ORDER BY rev DESC
+		  LIMIT 5`, merchantID)
+	if err != nil {
+		return checkout.SellerStats{}, fmt.Errorf("seller stats top: %w", err)
+	}
+	defer rows.Close()
+	st.Top = make([]checkout.SkuRevenue, 0, 5)
+	for rows.Next() {
+		var t checkout.SkuRevenue
+		if err := rows.Scan(&t.SKU, &t.Title, &t.Qty, &t.RevenueMinor); err != nil {
+			return checkout.SellerStats{}, fmt.Errorf("seller stats top scan: %w", err)
+		}
+		st.Top = append(st.Top, t)
+	}
+	return st, rows.Err()
+}
+
+// ListSellerOrders implements checkout.OrderRepository: orders carrying
+// lines of one merchant, newest first, with the merchant-line totals.
+func (r *OrderRepository) ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]checkout.SellerOrder, string, error) {
+	var cursorTime time.Time
+	var cursorID uuid.UUID
+	if cursor != "" {
+		var err error
+		cursorTime, cursorID, err = decodeOrderCursor(cursor)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: bad page token", checkout.ErrInvalidQuery)
+		}
+	}
+
+	query := `SELECT o.id, o.status, COALESCE(SUM(oi.unit_price_minor * oi.quantity), 0) AS rev, MAX(oi.currency), MAX(o.created_at)
+		    FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		   WHERE oi.merchant_id = $1`
+	args := []any{merchantID}
+	if cursor != "" {
+		args = append(args, cursorTime, cursorID)
+		query += fmt.Sprintf(" GROUP BY o.id, o.status, o.created_at HAVING (MAX(o.created_at), o.id) < ($%d, $%d)", len(args)-1, len(args))
+	}
+	args = append(args, limit+1)
+	query += fmt.Sprintf(" ORDER BY MAX(o.created_at) DESC, o.id DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, "", fmt.Errorf("list seller orders: %w", err)
+	}
+
+	type meta struct {
+		id      uuid.UUID
+		status  string
+		rev     int64
+		cur     string
+		created time.Time
+	}
+	var metas []meta
+	var lastCreated time.Time
+	var lastID uuid.UUID
+	for rows.Next() {
+		var m meta
+		if err := rows.Scan(&m.id, &m.status, &m.rev, &m.cur, &m.created); err != nil {
+			return nil, "", fmt.Errorf("scan seller order: %w", err)
+		}
+		metas = append(metas, m)
+		lastCreated, lastID = m.created, m.id
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", fmt.Errorf("list seller orders: %w", err)
+	}
+	rows.Close()
+
+	var next string
+	if len(metas) > limit {
+		metas = metas[:limit]
+		next = encodeOrderCursor(lastCreated, lastID)
+	}
+
+	out := make([]checkout.SellerOrder, 0, len(metas))
+	for _, m := range metas {
+		lines, err := r.sellerLines(ctx, merchantID, m.id)
+		if err != nil {
+			return nil, "", err
+		}
+		out = append(out, checkout.SellerOrder{
+			ID:           m.id.String(),
+			Status:       m.status,
+			RevenueMinor: m.rev,
+			Currency:     m.cur,
+			CreatedAt:    m.created.UTC().Format(time.RFC3339),
+			Lines:        lines,
+		})
+	}
+	return out, next, nil
+}
+
+// sellerLines loads one order's merchant lines.
+func (r *OrderRepository) sellerLines(ctx context.Context, merchantID string, orderID uuid.UUID) ([]checkout.SellerOrderLine, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT sku, title, quantity, unit_price_minor * quantity
+		   FROM order_items
+		  WHERE order_id = $1 AND merchant_id = $2
+		  ORDER BY sku`, orderID, merchantID)
+	if err != nil {
+		return nil, fmt.Errorf("seller lines: %w", err)
+	}
+	defer rows.Close()
+	lines := make([]checkout.SellerOrderLine, 0, 4)
+	for rows.Next() {
+		var l checkout.SellerOrderLine
+		if err := rows.Scan(&l.SKU, &l.Title, &l.Quantity, &l.RevenueMinor); err != nil {
+			return nil, fmt.Errorf("seller lines scan: %w", err)
+		}
+		lines = append(lines, l)
+	}
+	return lines, rows.Err()
+}
+
+// SetLineShipping implements checkout.OrderRepository: persist the new
+// shipping status of one merchant line.
+func (r *OrderRepository) SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (checkout.ShippingLine, error) {
+	var l checkout.ShippingLine
+	err := r.pool.QueryRow(ctx,
+		`UPDATE order_items SET shipping_status = $4
+		  WHERE order_id = $1 AND sku = $2 AND merchant_id = $3
+		  RETURNING sku, shipping_status`, orderID, sku, merchantID, status).
+		Scan(&l.SKU, &l.Status)
+	if err != nil {
+		return checkout.ShippingLine{}, fmt.Errorf("set line shipping: %w", err)
+	}
+	return l, nil
+}
+
+// GetLineShipping implements checkout.OrderRepository: the current shipping
+// status of one merchant line ("" = not started).
+func (r *OrderRepository) GetLineShipping(ctx context.Context, orderID, sku, merchantID string) (checkout.ShippingLine, error) {
+	var l checkout.ShippingLine
+	var status string
+	err := r.pool.QueryRow(ctx,
+		`SELECT sku, COALESCE(shipping_status, '') FROM order_items
+		  WHERE order_id = $1 AND sku = $2 AND merchant_id = $3`, orderID, sku, merchantID).
+		Scan(&l.SKU, &status)
+	if err != nil {
+		return checkout.ShippingLine{}, fmt.Errorf("get line shipping: %w", err)
+	}
+	l.Status = status
+	return l, nil
+}
+
+// SaveLineShipping implements checkout.OrderRepository: persist the new
+// shipping status of one merchant line.
+func (r *OrderRepository) SaveLineShipping(ctx context.Context, orderID, sku, merchantID, status string) error {
+	_, err := r.pool.Exec(ctx,
+		`UPDATE order_items SET shipping_status = $4
+		  WHERE order_id = $1 AND sku = $2 AND merchant_id = $3`, orderID, sku, merchantID, status)
+	if err != nil {
+		return fmt.Errorf("save line shipping: %w", err)
+	}
+	return nil
 }

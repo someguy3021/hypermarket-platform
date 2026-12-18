@@ -26,7 +26,7 @@ func NewServer(svc *auth.Service, log *slog.Logger) *Server {
 }
 
 func (s *Server) Register(ctx context.Context, req *authv1.RegisterRequest) (*authv1.RegisterResponse, error) {
-	u, err := s.svc.Register(ctx, req.GetUsername(), req.GetPassword())
+	u, err := s.svc.Register(ctx, req.GetUsername(), req.GetPassword(), req.GetRole())
 	if err != nil {
 		return nil, mapError(s.log, err)
 	}

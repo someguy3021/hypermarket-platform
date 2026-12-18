@@ -22,6 +22,7 @@ func toProtoProduct(p product.Product) *catalogv1.Product {
 	return &catalogv1.Product{
 		Id:          p.ID,
 		Sku:         p.SKU,
+		MerchantId:  p.MerchantID,
 		Title:       p.Title,
 		Description: p.Description,
 		Brand:       p.Brand,

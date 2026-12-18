@@ -9,6 +9,16 @@ import (
 	"strings"
 )
 
+// Merchant is a seller entity owning products (seller platform).
+type Merchant struct {
+	ID          string
+	Slug        string
+	Title       string
+	Description string
+	Status      string
+	UserID      string
+}
+
 // AttributeType enumerates the typed attribute values a definition accepts.
 type AttributeType string
 

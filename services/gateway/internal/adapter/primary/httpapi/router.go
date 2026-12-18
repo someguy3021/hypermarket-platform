@@ -98,6 +98,11 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Post("/api/v1/orders/{id}/cancel", h.cancelOrder)
 		// Phase D: pickup-point network for the checkout picker.
 		r.Get("/api/v1/pickup-points", h.pickupPoints)
+		// Seller cabinet API (role=seller guard inside the handlers).
+		r.Get("/api/v1/seller/merchant", h.myMerchant)
+		r.Get("/api/v1/seller/stats", h.sellerStats)
+		r.Get("/api/v1/seller/orders", h.sellerOrders)
+		r.Post("/api/v1/seller/orders/{id}/lines/{sku}/shipping", h.setLineShipping)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)

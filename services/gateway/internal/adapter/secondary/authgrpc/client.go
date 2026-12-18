@@ -28,7 +28,9 @@ func (c *Client) Register(ctx context.Context, cr viewauth.Credentials) (string,
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	resp, err := c.auth.Register(ctx, &authv1.RegisterRequest{
-		Username: cr.Username, Password: cr.Password,
+		Username: cr.Username,
+		Password: cr.Password,
+		Role:     cr.Role,
 	})
 	if err != nil {
 		return "", wrap(err)

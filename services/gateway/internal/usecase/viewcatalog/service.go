@@ -144,3 +144,15 @@ func (s *Service) Categories(ctx context.Context) ([]view.Category, error) {
 
 	return s.catalog.Categories(ctx)
 }
+
+// GetMyMerchant resolves the seller cabinet identity; degrades to a stub.
+func (s *Service) GetMyMerchant(ctx context.Context, userID string) (view.Merchant, error) {
+	if userID == "" {
+		return view.Merchant{}, fmt.Errorf("%w: user id is required", ErrInvalidQuery)
+	}
+	m, err := s.catalog.GetMerchantByUser(ctx, userID)
+	if err != nil {
+		return view.Merchant{}, err
+	}
+	return m, nil
+}

@@ -10,6 +10,9 @@ package hm.auth.v1;
 message RegisterRequest {
   string username = 1;
   string password = 2;
+  // Optional: "buyer" (default) or "seller". "admin" is rejected on
+  // register — admins are seeded, never self-registered.
+  string role = 3;
 }
 
 message RegisterResponse {

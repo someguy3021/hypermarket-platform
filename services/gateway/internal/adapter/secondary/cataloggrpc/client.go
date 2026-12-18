@@ -118,6 +118,7 @@ func toView(p *catalogv1.Product) view.Product {
 		Category:    p.GetCategory(),
 		Price:       view.Money{MinorUnits: m.GetMinorUnits(), Currency: m.GetCurrencyCode()},
 		ImageURL:    p.GetImageUrl(),
+		MerchantID:  p.GetMerchantId(),
 		Attributes:  attrs,
 	}
 }
@@ -258,4 +259,21 @@ func toViewCategory(c *catalogv1.Category) view.Category {
 		Title:    c.GetTitle(),
 		Children: children,
 	}
+}
+
+// GetMerchantByUser resolves (and on first use claims) the merchant of a
+// seller user — the seller cabinet identity.
+func (c *Client) GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.GetMerchantByUser(ctx, &catalogv1.GetMerchantByUserRequest{UserId: userID})
+	if err != nil {
+		return view.Merchant{}, fmt.Errorf("cataloggrpc: merchant by user: %w", err)
+	}
+	m := resp.GetMerchant()
+	return view.Merchant{
+		ID: m.GetId(), Slug: m.GetSlug(), Title: m.GetTitle(),
+		Description: m.GetDescription(), Status: m.GetStatus(),
+	}, nil
 }

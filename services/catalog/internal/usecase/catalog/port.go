@@ -44,4 +44,7 @@ type Repository interface {
 	// distance between stored embeddings; products without an embedding
 	// (and the anchor itself) are absent from the result.
 	Similar(ctx context.Context, id string, limit int) ([]product.Product, error)
+	// GetMerchantByUser resolves (and on first use claims) the merchant of
+	// a seller user — the seller cabinet identity (taxonomy.Merchant).
+	GetMerchantByUser(ctx context.Context, userID string) (taxonomy.Merchant, error)
 }

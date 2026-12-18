@@ -54,7 +54,7 @@ type pgxRow interface {
 	Scan(dest ...any) error
 }
 
-const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, created_at`
+const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id, created_at`
 
 func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (catalog.Page, error) {
 	var cursorTime time.Time
@@ -218,10 +218,11 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 		priceMinor  int64
 		currency    string
 		imageURL    string
+		merchantID  uuid.NullUUID
 		createdAt   time.Time
 	)
 	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
-		&priceMinor, &currency, &imageURL, &createdAt); err != nil {
+		&priceMinor, &currency, &imageURL, &merchantID, &createdAt); err != nil {
 		return product.Product{}, time.Time{}, err
 	}
 	p, err := product.New(id.String(), sku, title, description, brand, category,
@@ -230,6 +231,9 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 		// A row that violates domain invariants is a data corruption bug,
 		// not a client-facing error.
 		return product.Product{}, time.Time{}, fmt.Errorf("scan product %s: %w", sku, err)
+	}
+	if merchantID.Valid {
+		p.MerchantID = merchantID.UUID.String()
 	}
 	return p, createdAt, nil
 }

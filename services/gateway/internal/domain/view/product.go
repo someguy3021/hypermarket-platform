@@ -21,6 +21,7 @@ type Product struct {
 	Category    string
 	Price       Money
 	ImageURL    string
+	MerchantID  string
 	// Attributes carries the product's display attributes with localized
 	// titles and a storefront-ready value string; empty on list responses.
 	Attributes []ProductAttribute
@@ -35,3 +36,12 @@ type ProductAttribute struct {
 
 // ErrNotFound means the requested product does not exist upstream.
 var ErrNotFound = errors.New("view: product not found")
+
+// Merchant is a seller entity on the platform.
+type Merchant struct {
+	ID          string
+	Slug        string
+	Title       string
+	Description string
+	Status      string
+}

@@ -24,6 +24,47 @@ type CreateCmd struct {
 	PromoCode      string
 }
 
+// SkuRevenue is one top-selling merchant line.
+type SkuRevenue struct {
+	SKU          string
+	Title        string
+	Qty          int64
+	RevenueMinor int64
+}
+
+// SellerStats is the cabinet dashboard rollup.
+type SellerStats struct {
+	PaidOrders   int64
+	RevenueMinor int64
+	Currency     string
+	Top          []SkuRevenue
+}
+
+// SellerOrderLine is one merchant line inside a seller order.
+type SellerOrderLine struct {
+	SKU            string
+	Title          string
+	Quantity       int32
+	RevenueMinor   int64
+	ShippingStatus string
+}
+
+// SellerOrder is one order carrying merchant lines.
+type SellerOrder struct {
+	ID           string
+	Status       string
+	RevenueMinor int64
+	Currency     string
+	CreatedAt    string
+	Lines        []SellerOrderLine
+}
+
+// ShippingLine is the result of a seller shipping update.
+type ShippingLine struct {
+	SKU    string
+	Status string
+}
+
 // PickupPoint is one issue point of the delivery network.
 type PickupPoint struct {
 	ID      string
@@ -49,4 +90,10 @@ type CheckoutPort interface {
 	Cancel(ctx context.Context, id string) (view.Order, error)
 	// PickupPoints lists the active issue points of the delivery network.
 	PickupPoints(ctx context.Context, city string) ([]PickupPoint, error)
+	// SellerStats rolls up 30-day paid revenue for the merchant.
+	SellerStats(ctx context.Context, merchantID string) (SellerStats, error)
+	// ListSellerOrders returns the merchant's orders, newest first.
+	ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]SellerOrder, string, error)
+	// SetLineShipping advances the shipping status of one merchant line.
+	SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (ShippingLine, error)
 }

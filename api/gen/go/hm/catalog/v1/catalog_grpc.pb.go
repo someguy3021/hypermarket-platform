@@ -30,6 +30,7 @@ const (
 	CatalogService_ListCategories_FullMethodName    = "/hm.catalog.v1.CatalogService/ListCategories"
 	CatalogService_SearchProducts_FullMethodName    = "/hm.catalog.v1.CatalogService/SearchProducts"
 	CatalogService_GetSimilar_FullMethodName        = "/hm.catalog.v1.CatalogService/GetSimilar"
+	CatalogService_GetMerchantByUser_FullMethodName = "/hm.catalog.v1.CatalogService/GetMerchantByUser"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -44,6 +45,9 @@ type CatalogServiceClient interface {
 	// GetSimilar returns products closest to the given one by the embedding
 	// cosine distance ("similar products" block on the storefront).
 	GetSimilar(ctx context.Context, in *GetSimilarRequest, opts ...grpc.CallOption) (*GetSimilarResponse, error)
+	// GetMerchantByUser resolves (and on first use claims) the merchant of a
+	// seller user — the seller cabinet identity.
+	GetMerchantByUser(ctx context.Context, in *GetMerchantByUserRequest, opts ...grpc.CallOption) (*GetMerchantByUserResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -114,6 +118,16 @@ func (c *catalogServiceClient) GetSimilar(ctx context.Context, in *GetSimilarReq
 	return out, nil
 }
 
+func (c *catalogServiceClient) GetMerchantByUser(ctx context.Context, in *GetMerchantByUserRequest, opts ...grpc.CallOption) (*GetMerchantByUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMerchantByUserResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetMerchantByUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -126,6 +140,9 @@ type CatalogServiceServer interface {
 	// GetSimilar returns products closest to the given one by the embedding
 	// cosine distance ("similar products" block on the storefront).
 	GetSimilar(context.Context, *GetSimilarRequest) (*GetSimilarResponse, error)
+	// GetMerchantByUser resolves (and on first use claims) the merchant of a
+	// seller user — the seller cabinet identity.
+	GetMerchantByUser(context.Context, *GetMerchantByUserRequest) (*GetMerchantByUserResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -153,6 +170,9 @@ func (UnimplementedCatalogServiceServer) SearchProducts(context.Context, *Search
 }
 func (UnimplementedCatalogServiceServer) GetSimilar(context.Context, *GetSimilarRequest) (*GetSimilarResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSimilar not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetMerchantByUser(context.Context, *GetMerchantByUserRequest) (*GetMerchantByUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMerchantByUser not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -283,6 +303,24 @@ func _CatalogService_GetSimilar_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_GetMerchantByUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMerchantByUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetMerchantByUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetMerchantByUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetMerchantByUser(ctx, req.(*GetMerchantByUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -313,6 +351,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSimilar",
 			Handler:    _CatalogService_GetSimilar_Handler,
+		},
+		{
+			MethodName: "GetMerchantByUser",
+			Handler:    _CatalogService_GetMerchantByUser_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

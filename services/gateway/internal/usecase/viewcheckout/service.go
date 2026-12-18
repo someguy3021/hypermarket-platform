@@ -94,3 +94,18 @@ func (s *Service) List(ctx context.Context, userID, cursor string, limit int) (O
 	}
 	return s.checkout.ListOrders(ctx, userID, cursor, limit)
 }
+
+// SellerStats rolls up the 30-day paid revenue of a merchant.
+func (s *Service) SellerStats(ctx context.Context, merchantID string) (SellerStats, error) {
+	return s.checkout.SellerStats(ctx, merchantID)
+}
+
+// ListSellerOrders returns one page of the merchant's orders.
+func (s *Service) ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]SellerOrder, string, error) {
+	return s.checkout.ListSellerOrders(ctx, merchantID, cursor, limit)
+}
+
+// SetLineShipping advances the shipping status of one merchant line.
+func (s *Service) SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (ShippingLine, error) {
+	return s.checkout.SetLineShipping(ctx, orderID, sku, merchantID, status)
+}

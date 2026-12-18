@@ -397,3 +397,23 @@ func (h *fakeOrders) PickupPoints(_ context.Context, _ string) ([]PickupPoint, e
 	return nil, nil
 }
 
+func (h *fakeOrders) SellerStats(_ context.Context, _ string) (SellerStats, error) {
+	return SellerStats{}, nil
+}
+
+func (h *fakeOrders) ListSellerOrders(_ context.Context, _, _ string, _ int) ([]SellerOrder, string, error) {
+	return nil, "", nil
+}
+
+func (h *fakeOrders) SetLineShipping(_ context.Context, _, _, _, _ string) (ShippingLine, error) {
+	return ShippingLine{}, nil
+}
+
+func (h *fakeOrders) GetLineShipping(_ context.Context, _, _, _ string) (ShippingLine, error) {
+	return ShippingLine{}, nil
+}
+
+func (h *fakeOrders) SaveLineShipping(_ context.Context, _, _, _, _ string) error {
+	return nil
+}
+

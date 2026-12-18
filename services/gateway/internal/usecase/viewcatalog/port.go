@@ -58,6 +58,8 @@ type CatalogPort interface {
 	Similar(ctx context.Context, id string, limit int) ([]view.Product, error)
 	// GetBySkus batch-resolves products by SKU; missing SKUs are absent.
 	GetBySkus(ctx context.Context, skus []string) ([]view.Product, error)
+	// GetMerchantByUser resolves (and claims) the seller's merchant.
+	GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error)
 	// Search runs one hybrid faceted search page.
 	Search(ctx context.Context, q SearchQuery) (SearchPage, error)
 	// Categories returns the whole category tree (roots nested).

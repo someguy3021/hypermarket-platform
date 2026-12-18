@@ -36,8 +36,9 @@ type CreateOrderCmd struct {
 
 // Product is the catalog view the saga needs: identity + price snapshot.
 type Product struct {
-	SKU   string
-	Title string
+	SKU        string
+	Title      string
+	MerchantID string
 	Price order.Money
 }
 
@@ -59,6 +60,53 @@ type InventoryPort interface {
 // ErrPaymentDeclined; a repeat call for the same order must be idempotent.
 type PaymentProvider interface {
 	Authorize(ctx context.Context, orderID string, total order.Money) (txID string, err error)
+}
+
+// SkuRevenue is one top-selling merchant line.
+type SkuRevenue struct {
+	SKU          string
+	Title        string
+	Qty          int64
+	RevenueMinor int64
+}
+
+// Shipping statuses of the FBS-lite line lifecycle.
+const (
+	ShippingCollecting = "collecting"
+	ShippingCollected  = "collected"
+	ShippingShipped    = "shipped"
+)
+
+// ShippingLine is the result of a seller shipping-status update.
+type ShippingLine struct {
+	SKU    string
+	Status string
+}
+
+// SellerStats is the cabinet dashboard rollup.
+type SellerStats struct {
+	PaidOrders   int64
+	RevenueMinor int64
+	Currency     string
+	Top          []SkuRevenue
+}
+
+// SellerOrderLine is one merchant line inside a seller order.
+type SellerOrderLine struct {
+	SKU          string
+	Title        string
+	Quantity     int32
+	RevenueMinor int64
+}
+
+// SellerOrder is one order carrying merchant lines.
+type SellerOrder struct {
+	ID           string
+	Status       string
+	RevenueMinor int64
+	Currency     string
+	CreatedAt    string
+	Lines        []SellerOrderLine
 }
 
 // PickupPoint is one issue point of the delivery network.
@@ -95,6 +143,17 @@ type OrderRepository interface {
 	PromoDiscount(ctx context.Context, code string) (percent int32, found bool, err error)
 	// PickupPoints lists the active (or all) issue points of the network.
 	PickupPoints(ctx context.Context, city string) ([]PickupPoint, error)
+	// SellerStats rolls up 30-day paid revenue for the merchant.
+	SellerStats(ctx context.Context, merchantID string) (SellerStats, error)
+	// ListSellerOrders returns the merchant's orders, newest first.
+	ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]SellerOrder, string, error)
+	// SetLineShipping advances the shipping status of one merchant line
+	// (FBS-lite); transitions outside the lifecycle are invalid.
+	SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (ShippingLine, error)
+	// GetLineShipping reads the current shipping status of one merchant line.
+	GetLineShipping(ctx context.Context, orderID, sku, merchantID string) (ShippingLine, error)
+	// SaveLineShipping persists the new status.
+	SaveLineShipping(ctx context.Context, orderID, sku, merchantID, status string) error
 }
 
 // OutboxEvent is one transactional message awaiting publication (stage 3).

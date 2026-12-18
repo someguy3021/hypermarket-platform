@@ -69,6 +69,59 @@ func (s *Server) ListPickupPoints(ctx context.Context, req *checkoutv1.ListPicku
 	return &checkoutv1.ListPickupPointsResponse{Points: out}, nil
 }
 
+// SellerStats serves the cabinet dashboard rollup.
+func (s *Server) SellerStats(ctx context.Context, req *checkoutv1.SellerStatsRequest) (*checkoutv1.SellerStatsResponse, error) {
+	st, err := s.svc.SellerStats(ctx, req.GetMerchantId())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	resp := &checkoutv1.SellerStatsResponse{
+		PaidOrders:   st.PaidOrders,
+		RevenueMinor: st.RevenueMinor,
+		Currency:     st.Currency,
+	}
+	for _, t := range st.Top {
+		resp.Top = append(resp.Top, &checkoutv1.SkuRevenue{
+			Sku: t.SKU, Title: t.Title, Qty: t.Qty, RevenueMinor: t.RevenueMinor,
+		})
+	}
+	return resp, nil
+}
+
+// SetLineShipping is the FBS-lite seller action on one order line.
+func (s *Server) SetLineShipping(ctx context.Context, req *checkoutv1.SetLineShippingRequest) (*checkoutv1.SetLineShippingResponse, error) {
+	line, err := s.svc.SetLineShipping(ctx, req.GetOrderId(), req.GetSku(), req.GetMerchantId(), req.GetStatus())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &checkoutv1.SetLineShippingResponse{Sku: line.SKU, ShippingStatus: line.Status}, nil
+}
+
+// ListSellerOrders serves the cabinet orders list.
+func (s *Server) ListSellerOrders(ctx context.Context, req *checkoutv1.ListSellerOrdersRequest) (*checkoutv1.ListSellerOrdersResponse, error) {
+	orders, next, err := s.svc.ListSellerOrders(ctx, req.GetMerchantId(), req.GetCursor(), int(req.GetLimit()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	resp := &checkoutv1.ListSellerOrdersResponse{NextCursor: next}
+	for _, o := range orders {
+		so := &checkoutv1.SellerOrder{
+			Id:           o.ID,
+			Status:       o.Status,
+			RevenueMinor: o.RevenueMinor,
+			Currency:     o.Currency,
+			CreatedAt:    o.CreatedAt,
+		}
+		for _, l := range o.Lines {
+			so.Lines = append(so.Lines, &checkoutv1.SellerOrderLine{
+				Sku: l.SKU, Title: l.Title, Quantity: l.Quantity, RevenueMinor: l.RevenueMinor,
+			})
+		}
+		resp.Orders = append(resp.Orders, so)
+	}
+	return resp, nil
+}
+
 // CancelOrder runs the compensation branch and returns the settled order.
 func (s *Server) CancelOrder(ctx context.Context, req *checkoutv1.CancelOrderRequest) (*checkoutv1.CancelOrderResponse, error) {
 	o, err := s.svc.Cancel(ctx, req.GetId())

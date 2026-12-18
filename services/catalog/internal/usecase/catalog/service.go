@@ -6,6 +6,7 @@ import (
 
 	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 )
 
 const (
@@ -41,6 +42,17 @@ const (
 	defaultSimilarLimit = 5
 	maxSimilarLimit     = 10
 )
+
+// GetMyMerchant resolves the seller cabinet identity for a platform user.
+func (s *Service) GetMyMerchant(ctx context.Context, userID string) (taxonomy.Merchant, error) {
+	ctx, done := obs.Span(ctx, "catalog.GetMyMerchant")
+	defer done()
+
+	if userID == "" {
+		return taxonomy.Merchant{}, fmt.Errorf("%w: user id is required", ErrInvalidQuery)
+	}
+	return s.repo.GetMerchantByUser(ctx, userID)
+}
 
 // Similar returns products closest to the anchor by the embedding cosine
 // distance — the storefront "similar products" block.

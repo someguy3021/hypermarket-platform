@@ -21,6 +21,7 @@ type productDTO struct {
 	Price           moneyDTO            `json:"price"`
 	ImageURL        string              `json:"image_url"`
 	DiscountPercent int32               `json:"discount_percent,omitempty"`
+	MerchantID      string              `json:"merchant_id,omitempty"`
 	// Attributes are filled only by the single-product read (GetProduct);
 	// list responses keep them out to stay lean.
 	Attributes []productAttributeDTO `json:"attributes,omitempty"`

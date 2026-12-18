@@ -36,6 +36,10 @@ func (f *fakeRepo) Similar(_ context.Context, _ string, _ int) ([]product.Produc
 	return nil, nil
 }
 
+func (f *fakeRepo) GetMerchantByUser(_ context.Context, _ string) (taxonomy.Merchant, error) {
+	return taxonomy.Merchant{}, nil
+}
+
 func (f *fakeRepo) Get(_ context.Context, _ string) (product.Product, error) {
 	return f.getProduct, f.getErr
 }

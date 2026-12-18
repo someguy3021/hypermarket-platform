@@ -35,9 +35,10 @@ func (c *Client) GetProductsBySkus(ctx context.Context, skus []string) ([]checko
 	for _, p := range resp.GetProducts() {
 		price := p.GetPrice()
 		out = append(out, checkout.Product{
-			SKU:   p.GetSku(),
-			Title: p.GetTitle(),
-			Price: order.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
+			SKU:        p.GetSku(),
+			Title:      p.GetTitle(),
+			MerchantID: p.GetMerchantId(),
+			Price:      order.Money{MinorUnits: price.GetMinorUnits(), Currency: price.GetCurrencyCode()},
 		})
 	}
 	return out, nil
