@@ -5,7 +5,9 @@ package httpapi
 // degrades the same way the storefront reads do.
 
 import (
+	"encoding/csv"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -202,6 +204,76 @@ func (h *handlers) createSellerProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, toProductDTO(p))
+}
+
+// sellerFinance implements GET /api/v1/seller/finance — the commission
+// report (S6): one page of settled lines plus the grand totals.
+func (h *handlers) sellerFinance(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.svc.GetMyMerchant(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "merchant unavailable"})
+		return
+	}
+	limit, perr := strconv.Atoi(r.URL.Query().Get("limit"))
+	if perr != nil || limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	rep, err := h.checkout.SellerFinance(r.Context(), m.ID, r.URL.Query().Get("cursor"), limit)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "finance unavailable"})
+		return
+	}
+	if rep.Lines == nil {
+		rep.Lines = []viewcheckout.FinanceLine{}
+	}
+	writeJSON(w, http.StatusOK, rep)
+}
+
+// sellerFinanceCSV implements GET /api/v1/seller/finance.csv — the same
+// report as a UTF-8 spreadsheet download (BOM included for Excel).
+func (h *handlers) sellerFinanceCSV(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.svc.GetMyMerchant(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "merchant unavailable"})
+		return
+	}
+	rep, err := h.checkout.SellerFinance(r.Context(), m.ID, r.URL.Query().Get("cursor"), 200)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "finance unavailable"})
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="finance-report.csv"`)
+	// UTF-8 BOM: Excel otherwise reads Cyrillic titles as mojibake.
+	_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
+	out := csv.NewWriter(w)
+	_ = out.Write([]string{
+		"order_id", "created_at", "sku", "title", "quantity",
+		"revenue_minor", "commission_percent", "platform_fee_minor", "payout_minor", "order_status",
+	})
+	for _, l := range rep.Lines {
+		_ = out.Write([]string{
+			l.OrderID, l.CreatedAt, l.SKU, l.Title, fmt.Sprint(l.Quantity),
+			fmt.Sprint(l.RevenueMinor), fmt.Sprint(l.CommissionPercent),
+			fmt.Sprint(l.FeeMinor), fmt.Sprint(l.PayoutMinor), l.OrderStatus,
+		})
+	}
+	_ = out.Write([]string{
+		"ИТОГО", "", "", "",
+		fmt.Sprint(rep.Totals.PaidLines),
+		fmt.Sprint(rep.Totals.RevenueMinor), "",
+		fmt.Sprint(rep.Totals.FeesMinor), fmt.Sprint(rep.Totals.PayoutMinor), rep.Totals.Currency,
+	})
+	out.Flush()
 }
 
 // updateSellerProduct implements PATCH /api/v1/seller/products/{id} —

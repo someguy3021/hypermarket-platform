@@ -21,6 +21,10 @@ const (
 	paymentOpName       = "checkout.RunSaga"
 	defaultListPageSize = 20
 	maxListPageSize     = 100
+
+	// platformCommissionPercent is the demo platform tariff (S6): a flat
+	// 15% of the paid line revenue, frozen per line at order time.
+	platformCommissionPercent = 15.0
 )
 
 // Service orchestrates the checkout saga.
@@ -138,6 +142,15 @@ func (s *Service) createPendingOrder(ctx context.Context, cmd CreateOrderCmd) (o
 	}
 	if err := s.applyCampaignPricing(ctx, snapshots); err != nil {
 		return order.Order{}, err
+	}
+
+	// Commission snapshot (S6): the fee follows the FINAL line price
+	// (after campaign discounts) and is frozen with the order.
+	for i := range snapshots {
+		it := &snapshots[i]
+		it.CommissionPercent = platformCommissionPercent
+		revenue := int64(it.UnitPrice.MinorUnits) * int64(it.Quantity) * int64(100-it.DiscountPercent) / 100
+		it.PlatformFeeMinor = (revenue*15 + 50) / 100
 	}
 
 	o, err := order.New(uuid.NewString(), userID, snapshots)
@@ -454,6 +467,24 @@ func (s *Service) SetLineShipping(ctx context.Context, orderID, sku, merchantID,
 		return ShippingLine{}, err
 	}
 	return ShippingLine{SKU: sku, Status: status}, nil
+}
+
+// SellerFinance assembles the merchant commission report (S6): one page
+// of settled lines plus totals over all paid lines.
+func (s *Service) SellerFinance(ctx context.Context, merchantID, cursor string, limit int) ([]FinanceLine, FinanceTotals, string, error) {
+	ctx, done := obs.Span(ctx, "checkout.SellerFinance")
+	defer done()
+
+	if merchantID == "" {
+		return nil, FinanceTotals{}, "", fmt.Errorf("%w: merchant_id is required", ErrInvalidQuery)
+	}
+	if limit <= 0 {
+		limit = defaultListPageSize
+	}
+	if limit > maxListPageSize {
+		limit = maxListPageSize
+	}
+	return s.orders.SellerFinance(ctx, merchantID, cursor, limit)
 }
 
 // ListSellerOrders returns one page of the merchant's orders.

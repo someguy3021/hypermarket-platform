@@ -33,6 +33,7 @@ const (
 	CheckoutService_SellerStats_FullMethodName        = "/hm.checkout.v1.CheckoutService/SellerStats"
 	CheckoutService_ListSellerOrders_FullMethodName   = "/hm.checkout.v1.CheckoutService/ListSellerOrders"
 	CheckoutService_SetLineShipping_FullMethodName    = "/hm.checkout.v1.CheckoutService/SetLineShipping"
+	CheckoutService_SellerFinance_FullMethodName      = "/hm.checkout.v1.CheckoutService/SellerFinance"
 	CheckoutService_FrequentlyTogether_FullMethodName = "/hm.checkout.v1.CheckoutService/FrequentlyTogether"
 )
 
@@ -54,6 +55,9 @@ type CheckoutServiceClient interface {
 	ListSellerOrders(ctx context.Context, in *ListSellerOrdersRequest, opts ...grpc.CallOption) (*ListSellerOrdersResponse, error)
 	// SetLineShipping is the FBS-lite seller action on one order line.
 	SetLineShipping(ctx context.Context, in *SetLineShippingRequest, opts ...grpc.CallOption) (*SetLineShippingResponse, error)
+	// SellerFinance returns the platform-commission report for a merchant
+	// (S6): per-line rows with the frozen snapshot plus paid-order totals.
+	SellerFinance(ctx context.Context, in *SellerFinanceRequest, opts ...grpc.CallOption) (*SellerFinanceResponse, error)
 	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
 	// of SKUs across past orders.
 	FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error)
@@ -147,6 +151,16 @@ func (c *checkoutServiceClient) SetLineShipping(ctx context.Context, in *SetLine
 	return out, nil
 }
 
+func (c *checkoutServiceClient) SellerFinance(ctx context.Context, in *SellerFinanceRequest, opts ...grpc.CallOption) (*SellerFinanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SellerFinanceResponse)
+	err := c.cc.Invoke(ctx, CheckoutService_SellerFinance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *checkoutServiceClient) FrequentlyTogether(ctx context.Context, in *FrequentlyTogetherRequest, opts ...grpc.CallOption) (*FrequentlyTogetherResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(FrequentlyTogetherResponse)
@@ -175,6 +189,9 @@ type CheckoutServiceServer interface {
 	ListSellerOrders(context.Context, *ListSellerOrdersRequest) (*ListSellerOrdersResponse, error)
 	// SetLineShipping is the FBS-lite seller action on one order line.
 	SetLineShipping(context.Context, *SetLineShippingRequest) (*SetLineShippingResponse, error)
+	// SellerFinance returns the platform-commission report for a merchant
+	// (S6): per-line rows with the frozen snapshot plus paid-order totals.
+	SellerFinance(context.Context, *SellerFinanceRequest) (*SellerFinanceResponse, error)
 	// FrequentlyTogether powers the "often ordered with" block: co-occurrence
 	// of SKUs across past orders.
 	FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error)
@@ -211,6 +228,9 @@ func (UnimplementedCheckoutServiceServer) ListSellerOrders(context.Context, *Lis
 }
 func (UnimplementedCheckoutServiceServer) SetLineShipping(context.Context, *SetLineShippingRequest) (*SetLineShippingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetLineShipping not implemented")
+}
+func (UnimplementedCheckoutServiceServer) SellerFinance(context.Context, *SellerFinanceRequest) (*SellerFinanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SellerFinance not implemented")
 }
 func (UnimplementedCheckoutServiceServer) FrequentlyTogether(context.Context, *FrequentlyTogetherRequest) (*FrequentlyTogetherResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method FrequentlyTogether not implemented")
@@ -380,6 +400,24 @@ func _CheckoutService_SetLineShipping_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CheckoutService_SellerFinance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SellerFinanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CheckoutServiceServer).SellerFinance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CheckoutService_SellerFinance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CheckoutServiceServer).SellerFinance(ctx, req.(*SellerFinanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CheckoutService_FrequentlyTogether_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(FrequentlyTogetherRequest)
 	if err := dec(in); err != nil {
@@ -436,6 +474,10 @@ var CheckoutService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetLineShipping",
 			Handler:    _CheckoutService_SetLineShipping_Handler,
+		},
+		{
+			MethodName: "SellerFinance",
+			Handler:    _CheckoutService_SellerFinance_Handler,
 		},
 		{
 			MethodName: "FrequentlyTogether",

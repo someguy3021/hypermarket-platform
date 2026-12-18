@@ -95,6 +95,14 @@ func (s *Service) List(ctx context.Context, userID, cursor string, limit int) (O
 	return s.checkout.ListOrders(ctx, userID, cursor, limit)
 }
 
+// SellerFinance pages the merchant commission report (S6).
+func (s *Service) SellerFinance(ctx context.Context, merchantID, cursor string, limit int) (FinanceReport, error) {
+	ctx, done := obs.Span(ctx, "viewcheckout.SellerFinance")
+	defer done()
+
+	return s.checkout.SellerFinance(ctx, merchantID, cursor, limit)
+}
+
 // SellerStats rolls up the 30-day paid revenue of a merchant.
 func (s *Service) SellerStats(ctx context.Context, merchantID string) (SellerStats, error) {
 	return s.checkout.SellerStats(ctx, merchantID)

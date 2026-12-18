@@ -220,6 +220,46 @@ func (c *Client) SellerStats(ctx context.Context, merchantID string) (viewchecko
 	return st, nil
 }
 
+// SellerFinance returns one page of the commission report plus totals.
+func (c *Client) SellerFinance(ctx context.Context, merchantID, cursor string, limit int) (viewcheckout.FinanceReport, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.checkout.SellerFinance(ctx, &checkoutv1.SellerFinanceRequest{
+		MerchantId: merchantID,
+		PageSize:   int32(limit),
+		PageToken:  cursor,
+	})
+	if err != nil {
+		return viewcheckout.FinanceReport{}, fmt.Errorf("checkoutgrpc: seller finance: %w", err)
+	}
+	rep := viewcheckout.FinanceReport{NextCursor: resp.GetNextPageToken()}
+	if t := resp.GetTotals(); t != nil {
+		rep.Totals = viewcheckout.FinanceTotals{
+			RevenueMinor: t.GetRevenueMinor(),
+			FeesMinor:    t.GetFeesMinor(),
+			PayoutMinor:  t.GetPayoutMinor(),
+			PaidLines:    t.GetPaidLines(),
+			Currency:     t.GetCurrency(),
+		}
+	}
+	for _, l := range resp.GetLines() {
+		rep.Lines = append(rep.Lines, viewcheckout.FinanceLine{
+			OrderID:           l.GetOrderId(),
+			CreatedAt:         l.GetCreatedAt(),
+			SKU:               l.GetSku(),
+			Title:             l.GetTitle(),
+			Quantity:          l.GetQuantity(),
+			RevenueMinor:      l.GetRevenueMinor(),
+			CommissionPercent: l.GetCommissionPercent(),
+			FeeMinor:          l.GetPlatformFeeMinor(),
+			PayoutMinor:       l.GetPayoutMinor(),
+			OrderStatus:       l.GetOrderStatus(),
+		})
+	}
+	return rep, nil
+}
+
 // SellerOrderView mirrors the viewcheckout seller order shape for JSON.
 // ListSellerOrders returns one page of the merchant's orders.
 func (c *Client) ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]viewcheckout.SellerOrder, string, error) {

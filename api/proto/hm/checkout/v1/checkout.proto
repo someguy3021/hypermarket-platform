@@ -32,6 +32,10 @@ message OrderItem {
   string campaign_id = 6;
   // FBS-lite shipping lifecycle visible to the buyer (S4).
   string shipping_status = 7;
+  // Platform commission snapshot (S6): percent and fee frozen at order
+  // time, so later tariff changes never rewrite history.
+  double commission_percent = 8;
+  int64 platform_fee_minor = 9;
 }
 
 enum OrderStatus {
@@ -244,7 +248,44 @@ service CheckoutService {
   rpc ListSellerOrders(ListSellerOrdersRequest) returns (ListSellerOrdersResponse);
   // SetLineShipping is the FBS-lite seller action on one order line.
   rpc SetLineShipping(SetLineShippingRequest) returns (SetLineShippingResponse);
+  // SellerFinance returns the platform-commission report for a merchant
+  // (S6): per-line rows with the frozen snapshot plus paid-order totals.
+  rpc SellerFinance(SellerFinanceRequest) returns (SellerFinanceResponse);
   // FrequentlyTogether powers the "often ordered with" block: co-occurrence
   // of SKUs across past orders.
   rpc FrequentlyTogether(FrequentlyTogetherRequest) returns (FrequentlyTogetherResponse);
+}
+
+message SellerFinanceRequest {
+  string merchant_id = 1;
+  // Clamped server-side (default 50, max 200).
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message FinanceLine {
+  string order_id = 1;
+  string created_at = 2; // RFC 3339
+  string sku = 3;
+  string title = 4;
+  int32 quantity = 5;
+  int64 revenue_minor = 6; // line total the buyer paid
+  double commission_percent = 7;
+  int64 platform_fee_minor = 8;
+  int64 payout_minor = 9; // revenue minus the platform fee
+  string order_status = 10;
+}
+
+message FinanceTotals {
+  int64 revenue_minor = 1;
+  int64 fees_minor = 2;
+  int64 payout_minor = 3;
+  int32 paid_lines = 4;
+  string currency = 5;
+}
+
+message SellerFinanceResponse {
+  repeated FinanceLine lines = 1;
+  FinanceTotals totals = 2;
+  string next_page_token = 3;
 }

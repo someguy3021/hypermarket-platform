@@ -89,6 +89,38 @@ func (s *Server) SellerStats(ctx context.Context, req *checkoutv1.SellerStatsReq
 }
 
 // SetLineShipping is the FBS-lite seller action on one order line.
+func (s *Server) SellerFinance(ctx context.Context, req *checkoutv1.SellerFinanceRequest) (*checkoutv1.SellerFinanceResponse, error) {
+	lines, totals, next, err := s.svc.SellerFinance(ctx, req.GetMerchantId(), req.GetPageToken(), int(req.GetPageSize()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &checkoutv1.SellerFinanceResponse{
+		NextPageToken: next,
+		Totals: &checkoutv1.FinanceTotals{
+			RevenueMinor: totals.RevenueMinor,
+			FeesMinor:    totals.FeesMinor,
+			PayoutMinor:  totals.PayoutMinor,
+			PaidLines:    totals.PaidLines,
+			Currency:     totals.Currency,
+		},
+	}
+	for _, l := range lines {
+		out.Lines = append(out.Lines, &checkoutv1.FinanceLine{
+			OrderId:           l.OrderID,
+			CreatedAt:         l.CreatedAt,
+			Sku:               l.SKU,
+			Title:             l.Title,
+			Quantity:          l.Quantity,
+			RevenueMinor:      l.RevenueMinor,
+			CommissionPercent: l.CommissionPercent,
+			PlatformFeeMinor:  l.FeeMinor,
+			PayoutMinor:       l.PayoutMinor,
+			OrderStatus:       l.OrderStatus,
+		})
+	}
+	return out, nil
+}
+
 func (s *Server) SetLineShipping(ctx context.Context, req *checkoutv1.SetLineShippingRequest) (*checkoutv1.SetLineShippingResponse, error) {
 	line, err := s.svc.SetLineShipping(ctx, req.GetOrderId(), req.GetSku(), req.GetMerchantId(), req.GetStatus())
 	if err != nil {
@@ -173,10 +205,12 @@ func toProtoOrder(o order.Order) *checkoutv1.Order {
 	}
 	for _, it := range o.Items {
 		out.Items = append(out.Items, &checkoutv1.OrderItem{
-			Sku:      it.SKU,
-			Title:    it.Title,
-			Quantity: it.Quantity,
-			ShippingStatus: it.ShippingStatus,
+			Sku:               it.SKU,
+			Title:             it.Title,
+			Quantity:          it.Quantity,
+			ShippingStatus:    it.ShippingStatus,
+			CommissionPercent: it.CommissionPercent,
+			PlatformFeeMinor:  it.PlatformFeeMinor,
 			UnitPrice: &checkoutv1.Money{
 				MinorUnits:   it.UnitPrice.MinorUnits,
 				CurrencyCode: it.UnitPrice.Currency,

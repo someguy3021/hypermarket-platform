@@ -109,6 +109,31 @@ type SellerOrder struct {
 	Lines        []SellerOrderLine
 }
 
+// FinanceLine is one settled order line in the merchant's finance report
+// (S6): the commission snapshot is frozen at order time.
+type FinanceLine struct {
+	OrderID           string
+	CreatedAt         string
+	SKU               string
+	Title             string
+	Quantity          int32
+	RevenueMinor      int64
+	CommissionPercent float64
+	FeeMinor          int64
+	PayoutMinor       int64
+	OrderStatus       string
+}
+
+// FinanceTotals aggregates every paid line of the merchant, regardless of
+// the report page.
+type FinanceTotals struct {
+	RevenueMinor int64
+	FeesMinor    int64
+	PayoutMinor  int64
+	PaidLines    int32
+	Currency     string
+}
+
 // PickupPoint is one issue point of the delivery network.
 type PickupPoint struct {
 	ID      string
@@ -126,6 +151,11 @@ type SkuCount struct {
 
 // OrderRepository persists orders and the idempotency mapping.
 type OrderRepository interface {
+	// Create inserts the PENDING order; a conflicting idempotency key
+	// yields ErrDuplicateIdempotencyKey.
+	// SellerFinance pages the commission report lines for the merchant;
+	// the totals cover all paid lines regardless of the page.
+	SellerFinance(ctx context.Context, merchantID, cursor string, limit int) ([]FinanceLine, FinanceTotals, string, error)
 	// Create inserts the PENDING order; a conflicting idempotency key
 	// yields ErrDuplicateIdempotencyKey.
 	Create(ctx context.Context, o order.Order, idempotencyKey string) error

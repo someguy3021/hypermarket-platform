@@ -65,6 +65,36 @@ type ShippingLine struct {
 	Status string `json:"status"`
 }
 
+// FinanceLine is one settled order line of the merchant's finance report.
+type FinanceLine struct {
+	OrderID           string  `json:"order_id"`
+	CreatedAt         string  `json:"created_at"`
+	SKU               string  `json:"sku"`
+	Title             string  `json:"title"`
+	Quantity          int32   `json:"quantity"`
+	RevenueMinor      int64   `json:"revenue_minor"`
+	CommissionPercent float64 `json:"commission_percent"`
+	FeeMinor          int64   `json:"platform_fee_minor"`
+	PayoutMinor       int64   `json:"payout_minor"`
+	OrderStatus       string  `json:"order_status"`
+}
+
+// FinanceTotals aggregates every paid line of the merchant.
+type FinanceTotals struct {
+	RevenueMinor int64  `json:"revenue_minor"`
+	FeesMinor    int64  `json:"fees_minor"`
+	PayoutMinor  int64  `json:"payout_minor"`
+	PaidLines    int32  `json:"paid_lines"`
+	Currency     string `json:"currency"`
+}
+
+// FinanceReport is one page of the report plus the grand totals.
+type FinanceReport struct {
+	Lines      []FinanceLine `json:"lines"`
+	Totals     FinanceTotals `json:"totals"`
+	NextCursor string        `json:"next_cursor,omitempty"`
+}
+
 // PickupPoint is one issue point of the delivery network.
 type PickupPoint struct {
 	ID      string
@@ -94,6 +124,8 @@ type CheckoutPort interface {
 	SellerStats(ctx context.Context, merchantID string) (SellerStats, error)
 	// ListSellerOrders returns the merchant's orders, newest first.
 	ListSellerOrders(ctx context.Context, merchantID, cursor string, limit int) ([]SellerOrder, string, error)
+	// SellerFinance pages the merchant commission report (S6).
+	SellerFinance(ctx context.Context, merchantID, cursor string, limit int) (FinanceReport, error)
 	// SetLineShipping advances the shipping status of one merchant line.
 	SetLineShipping(ctx context.Context, orderID, sku, merchantID, status string) (ShippingLine, error)
 }

@@ -113,6 +113,9 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/rating", h.productRating)
 		// Phase E: helpful votes on reviews.
 		r.Post("/api/v1/reviews/{id}/vote", h.voteReviewHelpful)
+		// Phase S6: commission finance report (JSON + CSV export).
+		r.Get("/api/v1/seller/finance", h.sellerFinance)
+		r.Get("/api/v1/seller/finance.csv", h.sellerFinanceCSV)
 		// Phase S5: store-wide listing + merchant reply on a review.
 		r.Get("/api/v1/seller/reviews", h.sellerReviewsList)
 		r.Post("/api/v1/seller/reviews/{id}/reply", h.addSellerReply)

@@ -2,6 +2,7 @@
 
 // Seller cabinet shell: role guard + sidebar navigation. FSD: this is the
 // widget that composes the cabinet; pages render their content inside.
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import ForumIcon from "@mui/icons-material/Forum";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InsightsIcon from "@mui/icons-material/Insights";
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/seller", label: "Дашборд", icon: InsightsIcon },
   { href: "/seller/orders", label: "Заказы", icon: ReceiptLongIcon },
   { href: "/seller/products", label: "Товары", icon: Inventory2Icon },
+  { href: "/seller/finance", label: "Финансы", icon: AccountBalanceIcon },
   { href: "/seller/reviews", label: "Отзывы", icon: ForumIcon },
 ];
 

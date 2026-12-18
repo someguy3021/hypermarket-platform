@@ -55,6 +55,11 @@ type Item struct {
 	CampaignID      string
 	// MerchantID snapshots the selling merchant at order time.
 	MerchantID string
+	// Commission snapshot (S6): tariff percent and the frozen platform
+	// fee, both fixed at order time (later tariff changes never rewrite
+	// financial history).
+	CommissionPercent float64
+	PlatformFeeMinor  int64
 	// FBS-lite shipping lifecycle on the line (S4).
 	ShippingStatus string
 }

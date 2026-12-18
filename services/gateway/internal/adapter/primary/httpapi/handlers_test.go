@@ -78,6 +78,10 @@ func (f *fakeCheckoutPort) PickupPoints(_ context.Context, _ string) ([]viewchec
 	return nil, nil
 }
 
+func (f *fakeCheckoutPort) SellerFinance(_ context.Context, _, _ string, _ int) (viewcheckout.FinanceReport, error) {
+	return viewcheckout.FinanceReport{}, nil
+}
+
 func (f *fakeCheckoutPort) SellerStats(_ context.Context, _ string) (viewcheckout.SellerStats, error) {
 	return viewcheckout.SellerStats{}, nil
 }

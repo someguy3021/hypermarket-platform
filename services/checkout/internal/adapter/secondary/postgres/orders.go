@@ -31,7 +31,7 @@ const orderColumns = `id, user_id, status, total_minor, currency, failure_reason
 
 // itemColumns is the shared SELECT list of both order_items reads; order_id
 // leads so the single-order read (which already knows it) shares the shape.
-const itemColumns = `order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, COALESCE(merchant_id::text, '') AS merchant_id, COALESCE(shipping_status, '') AS shipping_status`
+const itemColumns = `order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, COALESCE(merchant_id::text, '') AS merchant_id, COALESCE(shipping_status, '') AS shipping_status, commission_percent, platform_fee_minor`
 
 // OrderRepository implements checkout.OrderRepository.
 type OrderRepository struct {
@@ -69,10 +69,10 @@ func (r *OrderRepository) Create(ctx context.Context, o order.Order, idempotency
 
 	for _, it := range o.Items {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, merchant_id)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			`INSERT INTO order_items (order_id, sku, title, quantity, unit_price_minor, currency, discount_percent, campaign_id, merchant_id, commission_percent, platform_fee_minor)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 			oid, it.SKU, it.Title, it.Quantity, it.UnitPrice.MinorUnits, it.UnitPrice.Currency,
-			it.DiscountPercent, it.CampaignID, it.MerchantID); err != nil {
+			it.DiscountPercent, it.CampaignID, it.MerchantID, it.CommissionPercent, it.PlatformFeeMinor); err != nil {
 			return fmt.Errorf("insert order item: %w", err)
 		}
 	}
@@ -348,11 +348,103 @@ func scanItemRow(rows pgx.Rows) (itemRow, error) {
 	var cur string
 	if err := rows.Scan(&row.orderID, &row.item.SKU, &row.item.Title, &row.item.Quantity,
 		&row.item.UnitPrice.MinorUnits, &cur, &row.item.DiscountPercent, &row.item.CampaignID,
-		&row.item.MerchantID, &row.item.ShippingStatus); err != nil {
+		&row.item.MerchantID, &row.item.ShippingStatus, &row.item.CommissionPercent, &row.item.PlatformFeeMinor); err != nil {
 		return itemRow{}, fmt.Errorf("scan order item: %w", err)
 	}
 	row.item.UnitPrice.Currency = cur
 	return row, nil
+}
+
+// SellerFinance pages the settled commission report lines for one
+// merchant (S6) and totals every paid line regardless of the page. The
+// keyset cursor walks (created_at, sku) newest-first.
+func (r *OrderRepository) SellerFinance(ctx context.Context, merchantID, cursor string, limit int) ([]checkout.FinanceLine, checkout.FinanceTotals, string, error) {
+	var cursorTime time.Time
+	var cursorSKU string
+	if cursor != "" {
+		var err error
+		cursorTime, cursorSKU, err = decodeFinanceCursor(cursor)
+		if err != nil {
+			return nil, checkout.FinanceTotals{}, "", fmt.Errorf("%w: bad page token", checkout.ErrInvalidQuery)
+		}
+	}
+
+	const revenueExpr = `(oi.unit_price_minor * oi.quantity * (100 - oi.discount_percent) / 100)`
+
+	query := `SELECT o.id::text, o.created_at, oi.sku, oi.title, oi.quantity,
+		       ` + revenueExpr + ` AS revenue, oi.commission_percent, oi.platform_fee_minor, o.status
+		  FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		 WHERE oi.merchant_id = $1 AND o.status = 'paid'`
+	args := []any{merchantID}
+	if cursor != "" {
+		args = append(args, cursorTime, cursorSKU)
+		query += fmt.Sprintf(" AND (o.created_at, oi.sku) < ($%d, $%d)", len(args)-1, len(args))
+	}
+	args = append(args, limit+1)
+	query += fmt.Sprintf(" ORDER BY o.created_at DESC, oi.sku DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, checkout.FinanceTotals{}, "", fmt.Errorf("seller finance lines: %w", err)
+	}
+	defer rows.Close()
+
+	lines := make([]checkout.FinanceLine, 0, limit)
+	var lastCreated time.Time
+	var lastSKU string
+	for rows.Next() {
+		var l checkout.FinanceLine
+		var created time.Time
+		if err := rows.Scan(&l.OrderID, &created, &l.SKU, &l.Title, &l.Quantity,
+			&l.RevenueMinor, &l.CommissionPercent, &l.FeeMinor, &l.OrderStatus); err != nil {
+			return nil, checkout.FinanceTotals{}, "", fmt.Errorf("scan finance line: %w", err)
+		}
+		l.CreatedAt = created.UTC().Format(time.RFC3339)
+		l.PayoutMinor = l.RevenueMinor - l.FeeMinor
+		lines = append(lines, l)
+		lastCreated, lastSKU = created, l.SKU
+	}
+	if err := rows.Err(); err != nil {
+		return nil, checkout.FinanceTotals{}, "", fmt.Errorf("seller finance lines: %w", err)
+	}
+
+	var next string
+	if len(lines) > limit {
+		lines = lines[:limit]
+		next = encodeFinanceCursor(lastCreated, lastSKU)
+	}
+
+	totals := checkout.FinanceTotals{}
+	totalsRow := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(SUM(`+revenueExpr+`), 0), COALESCE(SUM(oi.platform_fee_minor), 0),
+		        COUNT(*), COALESCE(MAX(oi.currency), 'RUB')
+		   FROM order_items oi JOIN orders o ON o.id = oi.order_id
+		  WHERE oi.merchant_id = $1 AND o.status = 'paid'`, merchantID)
+	if err := totalsRow.Scan(&totals.RevenueMinor, &totals.FeesMinor, &totals.PaidLines, &totals.Currency); err != nil {
+		return nil, checkout.FinanceTotals{}, "", fmt.Errorf("seller finance totals: %w", err)
+	}
+	totals.PayoutMinor = totals.RevenueMinor - totals.FeesMinor
+	return lines, totals, next, nil
+}
+
+func encodeFinanceCursor(createdAt time.Time, sku string) string {
+	return base64.StdEncoding.EncodeToString([]byte(strconv.FormatInt(createdAt.UnixNano(), 10) + "|" + sku))
+}
+
+func decodeFinanceCursor(token string) (time.Time, string, error) {
+	raw, err := base64.StdEncoding.DecodeString(token)
+	if err != nil {
+		return time.Time{}, "", errors.New("malformed finance cursor")
+	}
+	parts := strings.SplitN(string(raw), "|", 2)
+	if len(parts) != 2 {
+		return time.Time{}, "", errors.New("malformed finance cursor")
+	}
+	nanos, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil {
+		return time.Time{}, "", errors.New("malformed finance cursor timestamp")
+	}
+	return time.Unix(0, nanos).UTC(), parts[1], nil
 }
 
 func encodeOrderCursor(createdAt time.Time, id uuid.UUID) string {
