@@ -110,7 +110,7 @@ func (c *Client) SetQuantity(ctx context.Context, sessionID, userID, sku string,
 		Quantity:  quantity,
 	})
 	if err != nil {
-		return view.Cart{}, fmt.Errorf("cartgrpc: set quantity: %w", err)
+		return view.Cart{}, translate(err)
 	}
 	// The mutation response is empty; read the cart back for the UI.
 	return c.Get(ctx, sessionID, userID)
