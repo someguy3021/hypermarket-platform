@@ -1,6 +1,10 @@
 export type Money = { minor_units: number; currency: string };
 
-/** Minor units (kopecks) → human price, e.g. 149990 → "1 499 ₽". */
+/**
+ * Minor units (kopecks) → human price. The display rounds to whole rubles
+ * (Intl maximumFractionDigits: 0): seeded prices are whole rubles, and
+ * money math itself always stays in minor units.
+ */
 export function formatPrice(price: Money): string {
   return new Intl.NumberFormat("ru-RU", {
     style: "currency",
