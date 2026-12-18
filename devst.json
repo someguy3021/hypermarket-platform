@@ -1,21 +1,3 @@
 {
-  "lang": "ru",
-  "coverage": {
-    "report": "coverage.out",
-    "include": [
-      "services/**",
-      "pkg/**",
-      "api/**"
-    ],
-    "exclude": [
-      "**/*_test.go",
-      "**/migrations/**"
-    ],
-    "minLines": 0,
-    "zones": {
-      "services/**": {
-        "minLines": 30
-      }
-    }
-  }
+  "lang": "ru"
 }

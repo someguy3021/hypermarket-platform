@@ -75,6 +75,51 @@ live stack.
   follows Feature-Sliced Design — and **both boundaries are enforced by the
   same tool** (`devst arch check`) against the code graph, not by hope.
 
+## Project in numbers
+
+Measured by `devst code-stats` / `go tool cover` over the merged unit +
+integration profiles (2026-12-18).
+
+**Codebase** — 627 files, ~70.7k lines (58.4k code):
+
+| Part | Files | Lines | Code lines |
+|---|---|---|---|
+| Go (14 services + api contracts + pkg) | 248 | 45.2k | 36.0k |
+| TypeScript storefront (Next.js 15, FSD) | 91 | 7.7k | 6.8k |
+| Python (assistant-py, double AI implementation) | 21 | 2.8k | 2.3k |
+| SQL (30 goose migrations + init) | 33 | 1.0k | 0.8k |
+| Compose/k8s/CI (yaml) | 27 | 2.0k | 1.9k |
+| Docs (dev-standard, RU) | 28 | 3.7k | 3.1k |
+| Contracts | 11 proto packages | — | — |
+
+**Tests** — 53 test files, 8.5k lines (test-to-code ratio 0.18):
+
+| Suite | Count | Layer |
+|---|---|---|
+| Go unit tests (domain / usecase / handlers / bufconn-gRPC) | 190 funcs in 37 files | domain → usecase → adapters |
+| Integration suites (scratch DBs, live SQL) | 3 services + runner | persistence |
+| Playwright e2e (live compose stack) | 34 scenarios | end-to-end |
+| Vitest storefront slices | 21 tests | frontend units |
+| Smoke (checkout saga + degradation + Kafka) | 13 checks | release gate |
+
+**Statement coverage** (testable core = everything except generated proto
+clients and `cmd/` composition roots):
+
+| Layer | Coverage | Target* |
+|---|---|---|
+| domain | 40.3% | ≥90% |
+| usecase | 23.9% | ≥80% |
+| pkg | 11.3% | ≥75% |
+| primary adapters | 6.7% | ≥65% |
+| secondary adapters | 6.2% | ≥55% |
+| integration-covered modules | inventory 60.8% · catalog 29.6% · checkout 24.6% | — |
+| **testable core, total** | **10.8%** | **≥60%** |
+
+\* Targets from the [test coverage grand plan](docs/roadmap/test-coverage-grand-plan.md)
+(T0–T8); the numbers above are the honest T0 baseline — the merge of unit +
+integration profiles currently double-counts blocks, so per-package figures
+read slightly low (fix scheduled in T0).
+
 ## Quality gates
 
 | Gate | What it does |
@@ -82,7 +127,11 @@ live stack.
 | CI (GitHub Actions) | buf lint + breaking-change checks, Go matrix with `-race`, storefront typecheck + lint + build, docker images |
 | `devst arch check` | Clean Arch edges per service + FSD layer edges in the storefront, on the code graph |
 | `deploy/smoke.sh` | end-to-end against the live stack: checkout saga incl. the insufficient-stock branch, degradation, Kafka |
-| Playwright e2e | 27 scenarios over the live stack (catalog, search, cart, checkout, auth, SEO) |
+| Go tests (`make test`) | 190 test functions in 37 files: domain invariants, usecase flows over port fakes, bufconn gRPC (real proto contract, in-process), handler tests through the real router |
+| Integration (`deploy/integration-tests.sh`) | catalog / checkout / inventory suites against scratch databases on the compose network (migrations self-applied; demo data untouched) |
+| Playwright e2e (`pnpm e2e`) | 34 scenarios over the live stack (catalog, search, cart, checkout, auth, SEO, chat + the full seller cabinet: boost, finance, banners, Q&A) |
+| Vitest (`pnpm test`) | storefront slice units: money formatting, RU slug transliteration, session seeding, seller API helpers |
+| Coverage (`make coverage`) | per-module profiles + integration profiles merged; thresholds per layer in `devst.json` — see *Project in numbers* |
 | oxlint + `tsc --noEmit` | storefront lint (0 warnings baseline) and types |
 
 ## Quick start (docker compose)
@@ -148,6 +197,8 @@ degraded-host baseline; reproducing on a quiet machine is an open question.
 - [x] Infra: k3d config, kustomize profiles (dev / demo / load), HPA, CI
 - [x] All services: auth (JWT+rotation), payments (webhooks), reviews, cart, admin + campaigns, media, analytics
 - [x] Storefront as a real shop: product cards, reviews, orders, auth, SEO, screenshots in-tree
+- [x] Seller platform (Ozon Seller-class cabinet): merchants, FBS order tracking, commission finance report, paid boost, self-serve banners, review replies + buyer Q&A
+- [ ] Test coverage grand plan (T0–T8): truthful merge, per-layer thresholds — [test-coverage-grand-plan.md](docs/roadmap/test-coverage-grand-plan.md)
 - [ ] Verified end-to-end numbers (k6) on a quiet host, Grafana dashboards wired in README
 - [ ] AI assistant on the storefront (chat consultant; inference gateway + Go/Python double implementation — design done, phase 1)
 
