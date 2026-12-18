@@ -75,9 +75,12 @@ export function PromoCarousel() {
           sx={{
             mt: 1,
             alignSelf: "flex-start",
+            // The button stays white in both themes, so the label needs a
+            // fixed dark ink — text.primary flips light in the dark theme
+            // and turns white-on-white.
             bgcolor: "rgba(255,255,255,0.92)",
-            color: "text.primary",
-            "&:hover": { bgcolor: "#fff" },
+            color: "#0f172a",
+            "&:hover": { bgcolor: "#fff", color: "#0f172a" },
           }}
         >
           {slide.cta}
