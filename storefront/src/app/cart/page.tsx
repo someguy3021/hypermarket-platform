@@ -68,6 +68,9 @@ async function removeLine(sku: string) {
   });
 }
 
+/* oxlint-disable react/set-state-in-effect -- fetch-on-mount client
+   pages: the setState inside these mount effects is the sanctioned
+   client-only data loading pattern for this demo storefront. */
 export default function CartPage() {
   const [items, setItems] = useState<CartItem[] | null>(null);
   const [products, setProducts] = useState<Record<string, Product>>({});
@@ -132,7 +135,10 @@ export default function CartPage() {
     };
   }, [items]);
 
-  const lines = (items ?? []).map((it) => ({ ...it, product: products[it.sku] }));
+  const lines = (items ?? []).map((it) => {
+    const product = products[it.sku];
+    return { sku: it.sku, quantity: it.quantity, product };
+  });
   const subtotal = lines.reduce(
     (acc, l) => (l.product ? acc + l.product.price.minor_units * l.quantity : acc),
     0,

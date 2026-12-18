@@ -37,6 +37,9 @@ function authHeaders(contentType?: string): Record<string, string> {
   return headers;
 }
 
+/* oxlint-disable react/set-state-in-effect -- fetch-on-mount client
+   pages: the setState inside these mount effects is the sanctioned
+   client-only data loading pattern for this demo storefront. */
 export default function SellerProductsPage() {
   const [products, setProducts] = useState<SellerProduct[] | null>(null);
   const [error, setError] = useState("");

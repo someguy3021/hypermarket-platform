@@ -100,21 +100,22 @@ export function PromoCarousel() {
         </Button>
       </Paper>
       <Box sx={{ position: "absolute", bottom: 12, right: 16, display: "flex", gap: 0.75 }}>
-        {SLIDES.map((_, i) => (
-          // Dots are positional by design: three fixed slides.
-          // oxlint-disable-next-line react/no-array-index-key
-          <Box
-            key={i}
-            onClick={() => setActive(i)}
-            sx={{
-              width: 10,
-              height: 10,
-              borderRadius: "50%",
-              bgcolor: i === active ? "#fff" : "rgba(255,255,255,0.45)",
-              cursor: "pointer",
-            }}
-          />
-        ))}
+        {SLIDES.map((slide) => {
+          const isActive = slide.title === SLIDES[active]?.title;
+          return (
+            <Box
+              key={slide.title}
+              onClick={() => setActive(SLIDES.findIndex((s2) => s2.title === slide.title))}
+              sx={{
+                width: 10,
+                height: 10,
+                borderRadius: "50%",
+                bgcolor: isActive ? "#fff" : "rgba(255,255,255,0.45)",
+                cursor: "pointer",
+              }}
+            />
+          );
+        })}
       </Box>
     </Box>
   );

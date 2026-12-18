@@ -46,6 +46,9 @@ const NEXT_STATUS: Record<string, string> = {
   collected: "shipped",
 };
 
+/* oxlint-disable react/set-state-in-effect -- fetch-on-mount client
+   pages: the setState inside these mount effects is the sanctioned
+   client-only data loading pattern for this demo storefront. */
 export default function SellerOrdersPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");

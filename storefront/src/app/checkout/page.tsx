@@ -69,15 +69,16 @@ export default function CheckoutPage() {
   const [points, setPoints] = useState<PickupPoint[]>([]);
 
   // ETA: honest demo computation — the network has no real logistics yet.
-  const eta = (() => {
+  // Computed in an effect to keep render pure (rule: react/purity).
+  const [eta, setEta] = useState("");
+  useEffect(() => {
     const from = new Date();
-    const add = delivery === "pvz" ? 2 : 3;
-    from.setDate(from.getDate() + add);
+    from.setDate(from.getDate() + (delivery === "pvz" ? 2 : 3));
     const to = new Date(from);
     to.setDate(to.getDate() + 2);
     const fmt = (d: Date) => d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-    return `${fmt(from)} — ${fmt(to)}`;
-  })();
+    setEta(`${fmt(from)} — ${fmt(to)}`);
+  }, [delivery]);
 
   useEffect(() => {
     if (delivery !== "pvz" || points.length > 0) {
@@ -143,7 +144,10 @@ export default function CheckoutPage() {
     };
   }, [items]);
 
-  const lines = (items ?? []).map((it) => ({ ...it, product: products[it.sku] }));
+  const lines = (items ?? []).map((it) => {
+    const product = products[it.sku];
+    return { sku: it.sku, quantity: it.quantity, product };
+  });
   const subtotal = lines.reduce(
     (acc, l) => (l.product ? acc + l.product.price.minor_units * l.quantity : acc),
     0,
@@ -232,6 +236,7 @@ export default function CheckoutPage() {
               {lines.map((l) => {
                 const p = l.product;
                 const lineSum = p ? p.price.minor_units * l.quantity : null;
+                const linePrice = p ? formatPrice(p.price) : "";
                 return (
                   <ListItem key={l.sku} divider sx={{ py: 1.5 }}>
                     {p?.image_url ? (
@@ -274,7 +279,7 @@ export default function CheckoutPage() {
                         </Typography>
                       )}
                       <Typography variant="caption" color="text.secondary">
-                        {p ? `${formatPrice(p.price)} × ${l.quantity}` : `× ${l.quantity}`}
+                        {linePrice ? `${linePrice} × ${l.quantity}` : `× ${l.quantity}`}
                       </Typography>
                     </Box>
                     {lineSum !== null ? (

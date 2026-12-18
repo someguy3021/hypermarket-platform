@@ -2,11 +2,11 @@
 
 // Seller cabinet shell: role guard + sidebar navigation. FSD: this is the
 // widget that composes the cabinet; pages render their content inside.
+import ForumIcon from "@mui/icons-material/Forum";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InsightsIcon from "@mui/icons-material/Insights";
 import LogoutIcon from "@mui/icons-material/Logout";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import StorefrontIcon from "@mui/icons-material/Storefront";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Button from "@mui/material/Button";
@@ -26,6 +26,7 @@ const NAV = [
   { href: "/seller", label: "Дашборд", icon: InsightsIcon },
   { href: "/seller/orders", label: "Заказы", icon: ReceiptLongIcon },
   { href: "/seller/products", label: "Товары", icon: Inventory2Icon },
+  { href: "/seller/reviews", label: "Отзывы", icon: ForumIcon },
 ];
 
 export function SellerCabinetLayout({ children }: { children: ReactNode }) {

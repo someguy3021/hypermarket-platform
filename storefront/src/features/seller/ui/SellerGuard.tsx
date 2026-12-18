@@ -1,42 +1,35 @@
 "use client";
 
-// Seller cabinet guard: checks the stored JWT role, redirects buyers to
-// /login. Everything under /seller renders through this wrapper.
-import Button from "@mui/material/Button";
+// Seller cabinet guard: the role gate is a client-side localStorage read
+// exposed through useSyncExternalStore (SSR snapshot = checking).
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
+import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+
+const emptySubscribe = () => () => {};
+
+function readRole(): "checking" | "ok" | "denied" {
+  if (typeof window === "undefined") {
+    return "checking";
+  }
+  const role = window.localStorage.getItem("hm_role");
+  if (!window.localStorage.getItem("hm_access")) {
+    return "denied";
+  }
+  return role === "seller" || role === "admin" ? "ok" : "denied";
+}
+
+export function useSellerRole(): "checking" | "ok" | "denied" {
+  return useSyncExternalStore(emptySubscribe, readRole, () => "checking");
+}
 
 export function SellerGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
-  // localStorage is the client-side session source. The lazy initializer
-  // runs on the client's first render; SSR stays on "checking". A hydration
-  // difference here is intentional — the guard decides post-mount.
-  const [state, setState] = useState<"checking" | "ok" | "denied">(() => {
-    if (typeof window === "undefined") {
-      return "checking";
-    }
-    const role = localStorage.getItem("hm_role");
-    if (!localStorage.getItem("hm_access")) {
-      return "denied";
-    }
-    return role === "seller" || role === "admin" ? "ok" : "denied";
-  });
-
-  useEffect(() => {
-    if (state === "checking") {
-      // SSR pass completed — evaluate the mount-time localStorage read.
-      // The sync setState here is the sanctioned client-only gate pattern
-      // (one-shot, no cascading render): silenced for this line.
-      //
-      // oxlint-disable-next-line react/set-state-in-effect
-      const role = localStorage.getItem("hm_role");
-      setState(!localStorage.getItem("hm_access") ? "denied" : role === "seller" || role === "admin" ? "ok" : "denied");
-    }
-  }, [state]);
+  const state = useSellerRole();
 
   if (state === "checking") {
     return (
