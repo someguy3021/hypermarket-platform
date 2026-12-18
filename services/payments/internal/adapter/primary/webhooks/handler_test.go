@@ -120,7 +120,7 @@ func TestWebhookRejectsBadAndTamperedSignature(t *testing.T) {
 	mac := hmac.New(sha256.New, []byte(whSecret))
 	mac.Write([]byte(body))
 	tampered := body[:len(body)-2] + `,"x":1}`
-	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/webhooks/payment-gateway",
+	req, _ = http.NewRequest(http.MethodPost, srv.URL+"/webhooks/payment-gateway",
 		strings.NewReader(tampered))
 	req.Header.Set("X-Gateway-Signature", hex.EncodeToString(mac.Sum(nil)))
 	resp2, err := http.DefaultClient.Do(req)
