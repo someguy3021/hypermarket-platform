@@ -54,7 +54,7 @@ type pgxRow interface {
 	Scan(dest ...any) error
 }
 
-const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id, created_at, CASE WHEN boost_until > now() THEN boost_until::text ELSE '' END AS boost_until`
+const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id, created_at, CASE WHEN boost_until > now() THEN boost_until ELSE NULL END AS boost_until`
 
 func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (catalog.Page, error) {
 	var cursorTime time.Time
@@ -256,7 +256,7 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 		merchantID  uuid.NullUUID
 		createdAt   time.Time
 	)
-	var boostUntil *string
+	var boostUntil *time.Time
 	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
 		&priceMinor, &currency, &imageURL, &merchantID, &createdAt, &boostUntil); err != nil {
 		return product.Product{}, time.Time{}, err
@@ -271,10 +271,8 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 	if merchantID.Valid {
 		p.MerchantID = merchantID.UUID.String()
 	}
-	if boostUntil != nil && *boostUntil != "" {
-		if until, parseErr := time.Parse(time.RFC3339, *boostUntil); parseErr == nil {
-			p.BoostUntil = until.UTC().Format(time.RFC3339)
-		}
+	if boostUntil != nil {
+		p.BoostUntil = boostUntil.UTC().Format(time.RFC3339)
 	}
 	return p, createdAt, nil
 }
