@@ -59,7 +59,9 @@ const productColumns = `id, sku, title, description, brand, category, price_mino
 func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (catalog.Page, error) {
 	var cursorTime time.Time
 	var cursorID string
-	if q.Cursor != "" {
+	// The legacy decode runs only for the plain keyset: boost-first pages
+	// carry their own b0/b1 cursor format (see decodeBoostCursor).
+	if q.Cursor != "" && !q.BoostFirst {
 		var err error
 		cursorTime, cursorID, err = decodeCursor(q.Cursor)
 		if err != nil {
@@ -319,11 +321,12 @@ func encodeBoostCursor(boosted bool, createdAt time.Time, id string) string {
 		b = "b1"
 	}
 	token := b + "|" + strconv.FormatInt(createdAt.UnixNano(), 10) + "|" + id
-	return base64.StdEncoding.EncodeToString([]byte(token))
+	// URLEncoding: '+' or '/' inside a query string would be mangled.
+	return base64.URLEncoding.EncodeToString([]byte(token))
 }
 
 func decodeBoostCursor(token string) (bool, time.Time, string, error) {
-	raw, err := base64.StdEncoding.DecodeString(token)
+	raw, err := base64.URLEncoding.DecodeString(token)
 	if err != nil {
 		return false, time.Time{}, "", err
 	}
