@@ -53,6 +53,8 @@ func Validate(sku, author string, rating int32, text string) error {
 		return fmt.Errorf("%w: author is required", ErrInvalid)
 	case rating < minRating || rating > maxRating:
 		return fmt.Errorf("%w: rating must be 1..5", ErrInvalid)
+	case utf8.RuneCountInString(strings.TrimSpace(text)) == 0:
+		return fmt.Errorf("%w: text is required", ErrInvalid)
 	case utf8.RuneCountInString(text) > 2000:
 		return fmt.Errorf("%w: text longer than 2000 runes", ErrInvalid)
 	default:

@@ -27,17 +27,17 @@ type createOrderRequest struct {
 }
 
 type orderDTO struct {
-	ID            string            `json:"id"`
-	Status        string            `json:"status"`
-	Items         []orderItemDTO    `json:"items"`
-	Total         moneyDTO          `json:"total"`
-	FailureReason string            `json:"failure_reason,omitempty"`
-	Insufficient  []insufficientDTO `json:"insufficient,omitempty"`
-	PaymentTxID   string            `json:"payment_tx_id,omitempty"`
-	DeliveryMethod string           `json:"delivery_method,omitempty"`
-	Address        string           `json:"address,omitempty"`
-	PromoCode      string           `json:"promo_code,omitempty"`
-	DiscountMinor  int64            `json:"discount_minor,omitempty"`
+	ID             string            `json:"id"`
+	Status         string            `json:"status"`
+	Items          []orderItemDTO    `json:"items"`
+	Total          moneyDTO          `json:"total"`
+	FailureReason  string            `json:"failure_reason,omitempty"`
+	Insufficient   []insufficientDTO `json:"insufficient,omitempty"`
+	PaymentTxID    string            `json:"payment_tx_id,omitempty"`
+	DeliveryMethod string            `json:"delivery_method,omitempty"`
+	Address        string            `json:"address,omitempty"`
+	PromoCode      string            `json:"promo_code,omitempty"`
+	DiscountMinor  int64             `json:"discount_minor,omitempty"`
 }
 
 type orderItemDTO struct {
@@ -143,7 +143,6 @@ func (h *handlers) getOrder(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, toOrderDTO(o))
 	}
 }
-
 
 // myOrders serves the signed-in customer's order history (keyset pages,
 // newest first). Unlike the admin surface it needs no role — any valid

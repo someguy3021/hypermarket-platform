@@ -3,6 +3,7 @@ package reviews
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -117,8 +118,11 @@ func TestAddValidatesAndAggregatesIncrementally(t *testing.T) {
 		t.Fatalf("rating 6: %v", err)
 	}
 
+	if _, err := svc.Add(ctx, review.Review{SKU: "HM-A", Author: "user", Rating: 4}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty text: %v", err)
+	}
 	for _, r := range []int32{5, 4, 3} {
-		if _, err := svc.Add(ctx, review.Review{SKU: "HM-A", Author: "user", Rating: r}); err != nil {
+		if _, err := svc.Add(ctx, review.Review{SKU: "HM-A", Author: "user", Rating: r, Text: "текст"}); err != nil {
 			t.Fatalf("add %d: %v", r, err)
 		}
 	}
@@ -145,5 +149,104 @@ func TestListRequiresSKU(t *testing.T) {
 
 	if _, _, err := NewService(newFakeRepo()).List(context.Background(), ListQuery{}); !errors.Is(err, ErrInvalidQuery) {
 		t.Fatalf("want ErrInvalidQuery, got %v", err)
+	}
+}
+
+func TestListAllClampsLimit(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepo()
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	// Both clamps delegate to the repo: 0 -> default, >200 -> max.
+	if _, _, err := svc.ListAll(ctx, "", 0); err != nil {
+		t.Fatalf("default limit: %v", err)
+	}
+	if _, _, err := svc.ListAll(ctx, "", maxAllPageSize+1); err != nil {
+		t.Fatalf("oversized limit: %v", err)
+	}
+}
+
+func TestAskQuestionValidatesInput(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepo()
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.AskQuestion(ctx, review.Question{SKU: "", Author: "x", Text: "текст"}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty sku: %v", err)
+	}
+	if _, err := svc.AskQuestion(ctx, review.Question{SKU: "HM-A", Author: "", Text: "текст"}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty author: %v", err)
+	}
+	if _, err := svc.AskQuestion(ctx, review.Question{SKU: "HM-A", Author: "x", Text: ""}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty text: %v", err)
+	}
+	if _, err := svc.AskQuestion(ctx, review.Question{SKU: "HM-A", Author: "x", Text: strings.Repeat("я", 1001)}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("oversized text: %v", err)
+	}
+	q, err := svc.AskQuestion(ctx, review.Question{SKU: "HM-A", Author: "Никита", Text: "Подойдёт ли?", UserID: "u1"})
+	if err != nil {
+		t.Fatalf("valid question: %v", err)
+	}
+	if q.SKU != "HM-A" || q.UserID != "u1" {
+		t.Fatalf("question drifted: %+v", q)
+	}
+}
+
+func TestQuestionsRequiresSKUAndClamps(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepo()
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, _, err := svc.Questions(ctx, "", "", 0); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty sku: %v", err)
+	}
+	if _, _, err := svc.Questions(ctx, "HM-A", "", 0); err != nil {
+		t.Fatalf("default limit: %v", err)
+	}
+	if _, _, err := svc.Questions(ctx, "HM-A", "", maxPageSize+1); err != nil {
+		t.Fatalf("oversized limit: %v", err)
+	}
+}
+
+func TestAllQuestionsAndAnswerQuestionValidation(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepo()
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, _, err := svc.AllQuestions(ctx, "", 0); err != nil {
+		t.Fatalf("all questions: %v", err)
+	}
+	if _, err := svc.AnswerQuestion(ctx, "", "ответ"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty id: %v", err)
+	}
+	if _, err := svc.AnswerQuestion(ctx, "q-1", ""); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty answer: %v", err)
+	}
+	q, err := svc.AnswerQuestion(ctx, "q-1", "Штатного хватит для стока")
+	if err != nil || q.AnswerText == "" {
+		t.Fatalf("valid answer: q=%+v err=%v", q, err)
+	}
+}
+
+func TestVoteHelpfulValidatesPair(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepo()
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.VoteHelpful(ctx, "", "voter"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty review: %v", err)
+	}
+	if _, err := svc.VoteHelpful(ctx, "r-1", ""); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty voter: %v", err)
 	}
 }

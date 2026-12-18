@@ -12,17 +12,17 @@ type moneyDTO struct {
 }
 
 type productDTO struct {
-	ID              string              `json:"id"`
-	SKU             string              `json:"sku"`
-	Title           string              `json:"title"`
-	Description     string              `json:"description"`
-	Brand           string              `json:"brand"`
-	Category        string              `json:"category"`
-	Price           moneyDTO            `json:"price"`
-	ImageURL        string              `json:"image_url"`
-	DiscountPercent int32               `json:"discount_percent,omitempty"`
-	MerchantID      string              `json:"merchant_id,omitempty"`
-	BoostUntil      string              `json:"boost_until,omitempty"`
+	ID              string   `json:"id"`
+	SKU             string   `json:"sku"`
+	Title           string   `json:"title"`
+	Description     string   `json:"description"`
+	Brand           string   `json:"brand"`
+	Category        string   `json:"category"`
+	Price           moneyDTO `json:"price"`
+	ImageURL        string   `json:"image_url"`
+	DiscountPercent int32    `json:"discount_percent,omitempty"`
+	MerchantID      string   `json:"merchant_id,omitempty"`
+	BoostUntil      string   `json:"boost_until,omitempty"`
 	// Attributes are filled only by the single-product read (GetProduct);
 	// list responses keep them out to stay lean.
 	Attributes []productAttributeDTO `json:"attributes,omitempty"`
@@ -73,15 +73,15 @@ func toListDTO(p viewcatalog.Page) listResponse {
 }
 
 type facetValueDTO struct {
-	Label string      `json:"label"`
-	Count int64       `json:"count"`
-	Value view.Value  `json:"value"`
+	Label string     `json:"label"`
+	Count int64      `json:"count"`
+	Value view.Value `json:"value"`
 }
 
 type facetDTO struct {
-	Key    string           `json:"key"`
-	Title  string           `json:"title"`
-	Values []facetValueDTO  `json:"values"`
+	Key    string          `json:"key"`
+	Title  string          `json:"title"`
+	Values []facetValueDTO `json:"values"`
 }
 
 type searchResponse struct {

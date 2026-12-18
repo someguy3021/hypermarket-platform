@@ -17,8 +17,8 @@ type reviewDTO struct {
 	Text      string `json:"text"`
 	CreatedAt string `json:"created_at"`
 	// Phase E: verified buyer + helpful votes.
-	VerifiedBuyer bool   `json:"verified_buyer"`
-	HelpfulCount  int64  `json:"helpful_count"`
+	VerifiedBuyer bool  `json:"verified_buyer"`
+	HelpfulCount  int64 `json:"helpful_count"`
 	// Phase S5: merchant reply.
 	ReplyText string `json:"reply_text,omitempty"`
 	RepliedAt string `json:"replied_at,omitempty"`

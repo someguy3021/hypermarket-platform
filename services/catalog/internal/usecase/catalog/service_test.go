@@ -254,3 +254,82 @@ func TestCategoriesDelegate(t *testing.T) {
 		t.Fatalf("categories: %+v err %v", got, err)
 	}
 }
+
+func TestBoostProductValidatesAndClamps(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.BoostProduct(ctx, "", "m-1", 7); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty product: %v", err)
+	}
+	if _, err := svc.BoostProduct(ctx, "p-1", "", 7); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty merchant: %v", err)
+	}
+	// days<=0 defaults to 7, days>30 clamps to 30 — both reach the repo.
+	for _, days := range []int{0, -5, 7, 31, 100} {
+		if _, err := svc.BoostProduct(ctx, "p-1", "m-1", days); err != nil {
+			t.Fatalf("boost days=%d: %v", days, err)
+		}
+	}
+}
+
+func TestCreateBannerValidatesInput(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.CreateBanner(ctx, taxonomy.PromoBanner{Title: "Заголовок"}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty merchant: %v", err)
+	}
+	if _, err := svc.CreateBanner(ctx, taxonomy.PromoBanner{MerchantID: "m-1"}); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty title: %v", err)
+	}
+	b, err := svc.CreateBanner(ctx, taxonomy.PromoBanner{MerchantID: "m-1", Title: "Коврики AquaStep"})
+	if err != nil || b.Title != "Коврики AquaStep" {
+		t.Fatalf("valid banner: %+v err=%v", b, err)
+	}
+}
+
+func TestListActiveBannersClampsLimit(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.ListActiveBanners(ctx, 0); err != nil {
+		t.Fatalf("default limit: %v", err)
+	}
+	if _, err := svc.ListActiveBanners(ctx, 11); err != nil {
+		t.Fatalf("oversized limit: %v", err)
+	}
+}
+
+func TestListMerchantBannersDelegates(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.ListMerchantBanners(ctx, "m-1"); err != nil {
+		t.Fatalf("delegate: %v", err)
+	}
+}
+
+func TestTrackBannerClickDelegates(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakeRepo{}
+	svc := NewService(repo)
+	ctx := context.Background()
+
+	if _, err := svc.TrackBannerClick(ctx, "b-1"); err != nil {
+		t.Fatalf("delegate: %v", err)
+	}
+}

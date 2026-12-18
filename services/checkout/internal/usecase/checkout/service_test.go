@@ -70,6 +70,10 @@ type fakeOrders struct {
 	createErr      error
 	forceDuplicate bool
 	saveCalls      int
+	// Scriptable FBS state for SetLineShipping tests.
+	line       ShippingLine
+	lineErr    error
+	savedLines []string // "order|sku|merchant|status"
 }
 
 func (f *fakeOrders) Create(_ context.Context, o order.Order, key string) error {
@@ -414,10 +418,97 @@ func (h *fakeOrders) SetLineShipping(_ context.Context, _, _, _, _ string) (Ship
 }
 
 func (h *fakeOrders) GetLineShipping(_ context.Context, _, _, _ string) (ShippingLine, error) {
-	return ShippingLine{}, nil
+	return h.line, h.lineErr
 }
 
-func (h *fakeOrders) SaveLineShipping(_ context.Context, _, _, _, _ string) error {
+func (h *fakeOrders) SaveLineShipping(_ context.Context, orderID, sku, merchantID, status string) error {
+	h.savedLines = append(h.savedLines, orderID+"|"+sku+"|"+merchantID+"|"+status)
+	h.line = ShippingLine{SKU: sku, Status: status}
 	return nil
 }
 
+func TestSetLineShippingFullForwardPath(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness()
+	ctx := context.Background()
+
+	for _, status := range []string{"collecting", "collected", "shipped"} {
+		line, err := h.svc.SetLineShipping(ctx, "order-1", "HM-A", "merchant-1", status)
+		if err != nil {
+			t.Fatalf("advance to %s: %v", status, err)
+		}
+		if line.Status != status {
+			t.Fatalf("status drifted: %+v", line)
+		}
+	}
+}
+
+func TestSetLineShippingRejectsBackwardAndRepeat(t *testing.T) {
+	t.Parallel()
+
+	for _, from := range []string{"collecting", "collected", "shipped"} {
+		t.Run("from "+from, func(t *testing.T) {
+			h := newHarness()
+			h.orders.line = ShippingLine{SKU: "HM-A", Status: from}
+			ctx := context.Background()
+			if _, err := h.svc.SetLineShipping(ctx, "order-1", "HM-A", "merchant-1", from); err == nil {
+				t.Fatal("repeating a status must be rejected")
+			}
+		})
+	}
+
+	h := newHarness()
+	h.orders.line = ShippingLine{SKU: "HM-A", Status: "collected"}
+	if _, err := h.svc.SetLineShipping(context.Background(), "order-1", "HM-A", "merchant-1", "collecting"); err == nil {
+		t.Fatal("backward transition must be rejected")
+	}
+}
+
+func TestSetLineShippingValidatesRequest(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness()
+	ctx := context.Background()
+
+	if _, err := h.svc.SetLineShipping(ctx, "", "HM-A", "merchant-1", "collecting"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty order: %v", err)
+	}
+	if _, err := h.svc.SetLineShipping(ctx, "order-1", "", "merchant-1", "collecting"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty sku: %v", err)
+	}
+	if _, err := h.svc.SetLineShipping(ctx, "order-1", "HM-A", "", "collecting"); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty merchant: %v", err)
+	}
+	for _, status := range []string{"", "pending", "packed", "delivered", "CANCELLED"} {
+		if _, err := h.svc.SetLineShipping(ctx, "order-1", "HM-A", "merchant-1", status); !errors.Is(err, ErrInvalidQuery) {
+			t.Fatalf("unknown status %q: %v", status, err)
+		}
+	}
+}
+
+func TestSellerFinanceValidatesAndClamps(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness()
+	ctx := context.Background()
+
+	if _, _, _, err := h.svc.SellerFinance(ctx, "", "", 0); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatalf("empty merchant: %v", err)
+	}
+	if _, _, _, err := h.svc.SellerFinance(ctx, "m-1", "", 0); err != nil {
+		t.Fatalf("default limit: %v", err)
+	}
+	if _, _, _, err := h.svc.SellerFinance(ctx, "m-1", "", maxListPageSize+1); err != nil {
+		t.Fatalf("oversized limit: %v", err)
+	}
+}
+
+func TestListSellerOrdersValidatesMerchant(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness()
+	if _, _, err := h.svc.ListSellerOrders(context.Background(), "", "", 0); !errors.Is(err, ErrInvalidQuery) {
+		t.Fatal("empty merchant must be rejected")
+	}
+}

@@ -45,10 +45,10 @@ type handlers struct {
 	admin    *viewadmin.Service
 	// assistant is optional: nil disables the chat surface (the storefront
 	// keeps working — the degradation-first gateway pattern).
-	assistantSvc     *viewassistant.Service
-	chatLimiter      *sessionLimiter
-	chatTurnTimeout  time.Duration
-	log              *slog.Logger
+	assistantSvc    *viewassistant.Service
+	chatLimiter     *sessionLimiter
+	chatTurnTimeout time.Duration
+	log             *slog.Logger
 }
 
 // NewRouter builds the gateway's API routes onto the shared server router.
@@ -58,7 +58,7 @@ type handlers struct {
 func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Service, cart *viewcart.Service, authView *viewauth.Service, admin *viewadmin.Service, assistant *viewassistant.Service, reviews *viewreviews.Service, assistantCfg AssistantConfig, log *slog.Logger) func(chi.Router) {
 	h := &handlers{svc: catalog, checkout: orders, cart: cart, reviews: reviews, authView: authView, admin: admin,
 		promos: promosResolver{admin: admin}, assistantSvc: assistant,
-		chatLimiter: newSessionLimiter(chatWindow, chatRounds),
+		chatLimiter:     newSessionLimiter(chatWindow, chatRounds),
 		chatTurnTimeout: assistantCfg.TurnTimeout, log: log}
 
 	return func(r chi.Router) {

@@ -14,9 +14,11 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/domain/view"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewauth"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcart"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcheckout"
+	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewreviews"
 )
 
 type fakePort struct {
@@ -55,7 +57,14 @@ func (f *fakePort) GetProduct(_ context.Context, _ string) (view.Product, error)
 type fakeCheckoutPort struct {
 	order view.Order
 	err   error
+	// Scriptable seller cabinet data.
+	stats    viewcheckout.SellerStats
+	orders   []viewcheckout.SellerOrder
+	finances viewcheckout.FinanceReport
+	shipping viewcheckout.ShippingLine
 }
+
+func (f *fakeCheckoutPort) GetMyStats() viewcheckout.SellerStats { return f.stats }
 
 func (f *fakeCheckoutPort) ListOrders(_ context.Context, _, _ string, _ int) (viewcheckout.OrderPage, error) {
 	return viewcheckout.OrderPage{Orders: []view.Order{f.order}}, f.err
@@ -78,19 +87,19 @@ func (f *fakeCheckoutPort) PickupPoints(_ context.Context, _ string) ([]viewchec
 }
 
 func (f *fakeCheckoutPort) SellerFinance(_ context.Context, _, _ string, _ int) (viewcheckout.FinanceReport, error) {
-	return viewcheckout.FinanceReport{}, nil
+	return f.finances, nil
 }
 
 func (f *fakeCheckoutPort) SellerStats(_ context.Context, _ string) (viewcheckout.SellerStats, error) {
-	return viewcheckout.SellerStats{}, nil
+	return f.stats, nil
 }
 
 func (f *fakeCheckoutPort) ListSellerOrders(_ context.Context, _, _ string, _ int) ([]viewcheckout.SellerOrder, string, error) {
-	return nil, "", nil
+	return f.orders, "", nil
 }
 
 func (f *fakeCheckoutPort) SetLineShipping(_ context.Context, _, _, _, _ string) (viewcheckout.ShippingLine, error) {
-	return viewcheckout.ShippingLine{}, nil
+	return f.shipping, nil
 }
 
 func (f *fakeCheckoutPort) GetOrder(_ context.Context, _ string) (view.Order, error) {
@@ -133,6 +142,34 @@ func newTestRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewchec
 		viewcheckout.NewService(checkout),
 		viewcart.NewService(&fakeCartPort{cart: view.Cart{Items: []view.CartItem{{SKU: "HM-A", Quantity: 2}}}}),
 		nil, nil, nil, nil, AssistantConfig{}, log)(r)
+	return r
+}
+
+// fakeTokens issues role-tagged bearer tokens for the seller guard tests.
+type fakeTokens struct{}
+
+func (fakeTokens) Parse(token string) (viewauth.Identity, error) {
+	switch token {
+	case "seller-token":
+		return viewauth.Identity{UserID: "u-seller", Role: "seller"}, nil
+	case "buyer-token":
+		return viewauth.Identity{UserID: "u-buyer", Role: "buyer"}, nil
+	default:
+		return viewauth.Identity{}, viewauth.ErrUnauthenticated
+	}
+}
+
+func newSellerRouter(t *testing.T, port viewcatalog.CatalogPort, checkout viewcheckout.CheckoutPort) http.Handler {
+	t.Helper()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	r := chi.NewRouter()
+	NewRouter(Config{RequestTimeout: time.Second, MaxConcurrent: 10, CORSOrigins: []string{"http://localhost:3000"}},
+		viewcatalog.NewService(port, log),
+		viewcheckout.NewService(checkout),
+		viewcart.NewService(&fakeCartPort{}),
+		viewauth.NewService(fakeTokens{}, nil),
+		nil, nil, viewreviews.NewService(nil),
+		AssistantConfig{}, log)(r)
 	return r
 }
 
@@ -389,5 +426,5 @@ func (p *fakePort) ListByMerchant(ctx context.Context, merchantID, cursor string
 }
 
 func (p *fakePort) GetMerchantByUser(ctx context.Context, userID string) (view.Merchant, error) {
-	return view.Merchant{}, nil
+	return view.Merchant{ID: "m-1", Slug: "hypermarket", Title: "Hypermarket"}, nil
 }
