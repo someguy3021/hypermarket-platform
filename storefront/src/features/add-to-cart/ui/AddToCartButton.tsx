@@ -50,7 +50,7 @@ export function AddToCartButton({ sku }: { sku: string }) {
       variant="contained"
       fullWidth
       loading={state === "busy"}
-      sx={{ mt: 1 }}
+      sx={{ whiteSpace: "nowrap" }}
     >
       {state === "done"
         ? "В корзине ✓"
