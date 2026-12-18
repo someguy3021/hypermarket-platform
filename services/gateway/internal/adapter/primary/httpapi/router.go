@@ -113,6 +113,9 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Get("/api/v1/rating", h.productRating)
 		// Phase E: helpful votes on reviews.
 		r.Post("/api/v1/reviews/{id}/vote", h.voteReviewHelpful)
+		// Phase S5: store-wide listing + merchant reply on a review.
+		r.Get("/api/v1/seller/reviews", h.sellerReviewsList)
+		r.Post("/api/v1/seller/reviews/{id}/reply", h.addSellerReply)
 		// Chat consultant: SSE stream, optional (nil assistant disables it).
 		if assistant != nil {
 			r.Post("/api/v1/assistant/chat", h.assistantChat)

@@ -23,6 +23,9 @@ type Review struct {
 	// Phase E: identity-bound author (verified buyer) and helpful votes.
 	VerifiedBuyer bool
 	HelpfulCount  int64
+	// Phase S5: merchant reply.
+	ReplyText string
+	RepliedAt string
 }
 
 // Rating is the aggregate of one product's reviews.
@@ -44,4 +47,8 @@ type ReviewsPort interface {
 	AddReview(ctx context.Context, sku, author string, rating int32, text string, userID string) (Review, error)
 	// VoteHelpful registers one "helpful" vote per voter per review.
 	VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error)
+	// AddReply attaches the merchant reply to one review (seller S5).
+	AddReply(ctx context.Context, reviewID, replyText string) (Review, error)
+	// ListAllReviews pages through every review, newest first (seller S5).
+	ListAllReviews(ctx context.Context, cursor string, limit int) (ReviewPage, error)
 }

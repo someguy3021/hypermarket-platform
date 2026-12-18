@@ -20,6 +20,9 @@ type Review struct {
 	// "helpful" votes cast on this review.
 	UserID       string
 	HelpfulCount int64
+	// Seller reply (S5): text + RFC3339 stamp, empty when not replied.
+	ReplyText string
+	RepliedAt string
 }
 
 // Rating is the incremental aggregate for one SKU.

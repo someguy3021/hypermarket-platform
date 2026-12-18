@@ -72,3 +72,17 @@ func (s *Service) Add(ctx context.Context, sku, author string, rating int32, tex
 func (s *Service) VoteHelpful(ctx context.Context, reviewID, voter string) (int64, error) {
 	return s.reviews.VoteHelpful(ctx, reviewID, voter)
 }
+
+// AddReply attaches the merchant reply to one review (seller S5).
+func (s *Service) AddReply(ctx context.Context, reviewID, replyText string) (Review, error) {
+	return s.reviews.AddReply(ctx, reviewID, replyText)
+}
+
+// ListAll pages through every review on the platform — the seller cabinet
+// store-wide listing (S5).
+func (s *Service) ListAll(ctx context.Context, cursor string, limit int) (ReviewPage, error) {
+	ctx, done := obs.Span(ctx, "viewreviews.ListAll")
+	defer done()
+
+	return s.reviews.ListAllReviews(ctx, cursor, limit)
+}

@@ -36,6 +36,11 @@ func (f *fakeRepo) Add(_ context.Context, rev review.Review) (review.Review, err
 	return rev, nil
 }
 
+func (f *fakeRepo) ListAll(_ context.Context, _ string, limit int) ([]review.Review, string, error) {
+	items := make([]review.Review, 0, limit)
+	return items, "", nil
+}
+
 func (f *fakeRepo) List(_ context.Context, q ListQuery) ([]review.Review, string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -76,6 +81,10 @@ func (f *fakeRepo) Ratings(_ context.Context, skus []string) ([]review.Rating, e
 
 func (f *fakeRepo) VoteHelpful(_ context.Context, _, _ string) (int64, error) {
 	return 0, nil
+}
+
+func (f *fakeRepo) AddReply(_ context.Context, reviewID, replyText string) (review.Review, error) {
+	return review.Review{ID: reviewID, ReplyText: replyText}, nil
 }
 
 func TestAddValidatesAndAggregatesIncrementally(t *testing.T) {

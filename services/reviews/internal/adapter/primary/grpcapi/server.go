@@ -79,6 +79,27 @@ func (s *Server) GetRatings(ctx context.Context, req *reviewsv1.GetRatingsReques
 }
 
 // VoteReviewHelpful registers one helpful vote per voter per review.
+// AddSellerReply attaches a merchant reply to one review (seller S5).
+func (s *Server) ListAllReviews(ctx context.Context, req *reviewsv1.ListAllReviewsRequest) (*reviewsv1.ListAllReviewsResponse, error) {
+	items, next, err := s.svc.ListAll(ctx, req.GetPageToken(), int(req.GetPageSize()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &reviewsv1.ListAllReviewsResponse{NextPageToken: next}
+	for _, rev := range items {
+		out.Reviews = append(out.Reviews, toProto(rev))
+	}
+	return out, nil
+}
+
+func (s *Server) AddSellerReply(ctx context.Context, req *reviewsv1.AddSellerReplyRequest) (*reviewsv1.AddSellerReplyResponse, error) {
+	rev, err := s.svc.AddReply(ctx, req.GetReviewId(), req.GetReplyText())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &reviewsv1.AddSellerReplyResponse{Review: toProto(rev)}, nil
+}
+
 func (s *Server) VoteReviewHelpful(ctx context.Context, req *reviewsv1.VoteReviewHelpfulRequest) (*reviewsv1.VoteReviewHelpfulResponse, error) {
 	count, err := s.svc.VoteHelpful(ctx, req.GetReviewId(), req.GetVoter())
 	if err != nil {
@@ -99,6 +120,8 @@ func toProto(r review.Review) *reviewsv1.Review {
 		// by the gateway from the JWT at create time).
 		VerifiedBuyer: r.UserID != "",
 		HelpfulCount:  r.HelpfulCount,
+		ReplyText:     r.ReplyText,
+		RepliedAt:     r.RepliedAt,
 	}
 }
 

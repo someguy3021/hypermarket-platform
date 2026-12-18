@@ -47,6 +47,25 @@ func (c *Client) ListReviews(
 	return page, nil
 }
 
+// ListAllReviews pages through every review, newest first (seller S5).
+func (c *Client) ListAllReviews(ctx context.Context, cursor string, limit int) (viewreviews.ReviewPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.ListAllReviews(ctx, &reviewsv1.ListAllReviewsRequest{
+		PageSize:  int32(limit),
+		PageToken: cursor,
+	})
+	if err != nil {
+		return viewreviews.ReviewPage{}, fmt.Errorf("reviewsgrpc: list all: %w", err)
+	}
+	page := viewreviews.ReviewPage{NextCursor: resp.GetNextPageToken()}
+	for _, r := range resp.GetReviews() {
+		page.Reviews = append(page.Reviews, toView(r))
+	}
+	return page, nil
+}
+
 // Rating returns the aggregate (average, count) for one SKU.
 func (c *Client) Rating(ctx context.Context, sku string) (viewreviews.Rating, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
@@ -93,6 +112,8 @@ func toView(r *reviewsv1.Review) viewreviews.Review {
 
 		VerifiedBuyer: r.GetVerifiedBuyer(),
 		HelpfulCount:  r.GetHelpfulCount(),
+		ReplyText:     r.GetReplyText(),
+		RepliedAt:     r.GetRepliedAt(),
 	}
 }
 
@@ -108,4 +129,18 @@ func (c *Client) VoteHelpful(ctx context.Context, reviewID, voter string) (int64
 		return 0, fmt.Errorf("reviewsgrpc: vote: %w", err)
 	}
 	return resp.GetHelpfulCount(), nil
+}
+
+// AddReply attaches the merchant reply to one review (seller S5).
+func (c *Client) AddReply(ctx context.Context, reviewID, replyText string) (viewreviews.Review, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.AddSellerReply(ctx, &reviewsv1.AddSellerReplyRequest{
+		ReviewId: reviewID, ReplyText: replyText,
+	})
+	if err != nil {
+		return viewreviews.Review{}, fmt.Errorf("reviewsgrpc: add reply: %w", err)
+	}
+	return toView(resp.GetReview()), nil
 }

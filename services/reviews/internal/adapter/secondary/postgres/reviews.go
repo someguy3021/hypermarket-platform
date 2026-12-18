@@ -64,7 +64,7 @@ func (r *ReviewRepository) Add(ctx context.Context, rev review.Review) (review.R
 
 const reviewColumns = `id, sku, author, rating, text, created_at, user_id, (
     SELECT count(*) FROM review_votes v WHERE v.review_id = reviews.id
-) AS helpful_count`
+) AS helpful_count, reply_text, replied_at`
 
 func (r *ReviewRepository) List(ctx context.Context, q reviews.ListQuery) ([]review.Review, string, error) {
 	var cursorTime time.Time
@@ -101,11 +101,17 @@ func (r *ReviewRepository) List(ctx context.Context, q reviews.ListQuery) ([]rev
 		var created time.Time
 		var userID string
 		var helpful int64
-		if err := rows.Scan(&id, &rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created, &userID, &helpful); err != nil {
+		var replyText string
+		var repliedAt *time.Time
+		if err := rows.Scan(&id, &rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created, &userID, &helpful, &replyText, &repliedAt); err != nil {
 			return nil, "", fmt.Errorf("scan review: %w", err)
 		}
 		rev.ID, rev.CreatedAt = id.String(), created.UTC().Format(time.RFC3339)
 		rev.UserID, rev.HelpfulCount = userID, helpful
+		rev.ReplyText = replyText
+		if repliedAt != nil {
+			rev.RepliedAt = repliedAt.UTC().Format(time.RFC3339)
+		}
 		items = append(items, rev)
 		lastCreated, lastID = created, id
 	}
@@ -116,6 +122,69 @@ func (r *ReviewRepository) List(ctx context.Context, q reviews.ListQuery) ([]rev
 	var next string
 	if len(items) > q.Limit {
 		items = items[:q.Limit]
+		next = encodeCursor(lastCreated, lastID)
+	}
+	return items, next, nil
+}
+
+// ListAll pages through every review on the platform, newest first — the
+// seller cabinet listing (S5). Same keyset cursor as List, no SKU filter.
+func (r *ReviewRepository) ListAll(ctx context.Context, cursor string, limit int) ([]review.Review, string, error) {
+	var cursorTime time.Time
+	var cursorID uuid.UUID
+	if cursor != "" {
+		var err error
+		cursorTime, cursorID, err = decodeCursor(cursor)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: bad page token", reviews.ErrInvalidQuery)
+		}
+	}
+
+	query := `SELECT ` + reviewColumns + ` FROM reviews`
+	args := []any{}
+	if cursor != "" {
+		args = append(args, cursorTime, cursorID)
+		query += fmt.Sprintf(" WHERE (created_at, id) < ($%d, $%d)", len(args)-1, len(args))
+	}
+	args = append(args, limit+1)
+	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, "", fmt.Errorf("list all reviews: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]review.Review, 0, limit)
+	var lastCreated time.Time
+	var lastID uuid.UUID
+	for rows.Next() {
+		var rev review.Review
+		var id uuid.UUID
+		var created time.Time
+		var userID string
+		var helpful int64
+		var replyText string
+		var repliedAt *time.Time
+		if err := rows.Scan(&id, &rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created, &userID, &helpful, &replyText, &repliedAt); err != nil {
+			return nil, "", fmt.Errorf("scan review: %w", err)
+		}
+		rev.ID, rev.CreatedAt = id.String(), created.UTC().Format(time.RFC3339)
+		rev.UserID, rev.HelpfulCount = userID, helpful
+		rev.ReplyText = replyText
+		if repliedAt != nil {
+			rev.RepliedAt = repliedAt.UTC().Format(time.RFC3339)
+		}
+		items = append(items, rev)
+		lastCreated, lastID = created, id
+	}
+	if err := rows.Err(); err != nil {
+		return nil, "", fmt.Errorf("list all reviews: %w", err)
+	}
+
+	var next string
+	if len(items) > limit {
+		items = items[:limit]
 		next = encodeCursor(lastCreated, lastID)
 	}
 	return items, next, nil
@@ -201,4 +270,36 @@ func (r *ReviewRepository) VoteHelpful(ctx context.Context, reviewID, voter stri
 		return 0, fmt.Errorf("vote helpful count: %w", err)
 	}
 	return count, nil
+}
+
+// AddReply implements reviews.Repository: attach the merchant reply and
+// stamp the reply time.
+func (r *ReviewRepository) AddReply(ctx context.Context, reviewID, replyText string) (review.Review, error) {
+	rid, err := uuid.Parse(reviewID)
+	if err != nil {
+		return review.Review{}, reviews.ErrInvalidQuery
+	}
+	_, err = r.pool.Exec(ctx,
+		`UPDATE reviews SET reply_text = $2, replied_at = now() WHERE id = $1`, rid, replyText)
+	if err != nil {
+		return review.Review{}, fmt.Errorf("add reply: %w", err)
+	}
+	var rev review.Review
+	var created time.Time
+	var repliedAt *time.Time
+	err = r.pool.QueryRow(ctx,
+		`SELECT sku, author, rating, text, created_at, user_id,
+		        COALESCE((SELECT count(*) FROM review_votes v WHERE v.review_id = reviews.id), 0),
+		        reply_text, replied_at
+		 FROM reviews WHERE id = $1`, rid).
+		Scan(&rev.SKU, &rev.Author, &rev.Rating, &rev.Text, &created, &rev.UserID, &rev.HelpfulCount, &rev.ReplyText, &repliedAt)
+	if err != nil {
+		return review.Review{}, fmt.Errorf("add reply read: %w", err)
+	}
+	rev.ID = rid.String()
+	rev.CreatedAt = created.UTC().Format(time.RFC3339)
+	if repliedAt != nil {
+		rev.RepliedAt = repliedAt.UTC().Format(time.RFC3339)
+	}
+	return rev, nil
 }

@@ -47,11 +47,14 @@ export default function SellerReviewsPage() {
 
   const load = useCallback(async () => {
     try {
-      // The reviews service has no "all" listing; the cabinet pulls the
-      // latest page for the demo SKUs via the storefront proxy.
-      const res = await fetch("/api/v1/reviews?sku=HM-BM-001&limit=50", {
+      // Store-wide listing through the seller-scope gateway route (the
+      // storefront proxies /api/v1/seller/* to the gateway).
+      const res = await fetch("/api/v1/seller/reviews?limit=100", {
         headers: authHeaders(),
       });
+      if (!res.ok) {
+        throw new Error(`gateway ${res.status}`);
+      }
       const data = (await res.json()) as { reviews?: SellerReview[] };
       setReviews(data.reviews ?? []);
     } catch (e) {

@@ -19,6 +19,9 @@ type reviewDTO struct {
 	// Phase E: verified buyer + helpful votes.
 	VerifiedBuyer bool   `json:"verified_buyer"`
 	HelpfulCount  int64  `json:"helpful_count"`
+	// Phase S5: merchant reply.
+	ReplyText string `json:"reply_text,omitempty"`
+	RepliedAt string `json:"replied_at,omitempty"`
 }
 
 func toReviewDTO(r viewreviews.Review) reviewDTO {
@@ -31,6 +34,8 @@ func toReviewDTO(r viewreviews.Review) reviewDTO {
 		CreatedAt:     r.CreatedAt,
 		VerifiedBuyer: r.VerifiedBuyer,
 		HelpfulCount:  r.HelpfulCount,
+		ReplyText:     r.ReplyText,
+		RepliedAt:     r.RepliedAt,
 	}
 }
 
@@ -132,4 +137,52 @@ func (h *handlers) voteReviewHelpful(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"helpful_count": count})
+}
+
+// sellerReviewsList implements GET /api/v1/seller/reviews — the
+// store-wide listing for the cabinet (S5); the seller role guard runs
+// inside sellerIdentity.
+func (h *handlers) sellerReviewsList(w http.ResponseWriter, r *http.Request) {
+	_, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	limit, perr := strconv.Atoi(r.URL.Query().Get("limit"))
+	if perr != nil || limit <= 0 || limit > 200 {
+		limit = 100
+	}
+	page, err := h.reviews.ListAll(r.Context(), r.URL.Query().Get("cursor"), limit)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "reviews unavailable"})
+		return
+	}
+	out := make([]reviewDTO, 0, len(page.Reviews))
+	for _, rv := range page.Reviews {
+		out = append(out, toReviewDTO(rv))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"reviews": out, "next_cursor": page.NextCursor})
+}
+
+// addSellerReply implements POST /api/v1/seller/reviews/{id}/reply (S5):
+// the seller role guard runs inside sellerIdentity.
+func (h *handlers) addSellerReply(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	reviewID := chi.URLParam(r, "id")
+	var body struct {
+		ReplyText string `json:"reply_text"`
+	}
+	if err := jsonDecode(r, &body); err != nil || body.ReplyText == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "reply_text is required"})
+		return
+	}
+	rev, err := h.reviews.AddReply(r.Context(), reviewID, body.ReplyText)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "reply unavailable"})
+		return
+	}
+	_ = userID
+	writeJSON(w, http.StatusOK, toReviewDTO(rev))
 }

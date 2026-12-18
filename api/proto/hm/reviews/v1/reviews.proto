@@ -18,6 +18,9 @@ message Review {
   int64 helpful_count = 7;
   // True when the author was signed in (identity-bound author).
   bool verified_buyer = 8;
+  // Phase S5: seller reply on this review (empty when none).
+  string reply_text = 9;
+  string replied_at = 10; // RFC 3339
 }
 
 message AddReviewRequest {
@@ -84,4 +87,30 @@ service ReviewsService {
   rpc GetRatings(GetRatingsRequest) returns (GetRatingsResponse);
   // VoteReviewHelpful registers one "helpful" vote per voter per review.
   rpc VoteReviewHelpful(VoteReviewHelpfulRequest) returns (VoteReviewHelpfulResponse);
+  // AddSellerReply attaches a merchant reply to one review (S5).
+  rpc AddSellerReply(AddSellerReplyRequest) returns (AddSellerReplyResponse);
+  // ListAllReviews pages through every review, newest first (seller S5).
+  rpc ListAllReviews(ListAllReviewsRequest) returns (ListAllReviewsResponse);
+}
+
+message AddSellerReplyRequest {
+  string review_id = 1;
+  string reply_text = 2;
+}
+
+message AddSellerReplyResponse {
+  Review review = 1;
+}
+
+// ListAllReviews is the seller cabinet surface: newest reviews across the
+// whole platform (the demo runs one official store; the gateway scopes it
+// by the seller role).
+message ListAllReviewsRequest {
+  int32 page_size = 1; // clamped server-side (default 50, max 200)
+  string page_token = 2;
+}
+
+message ListAllReviewsResponse {
+  repeated Review reviews = 1;
+  string next_page_token = 2;
 }

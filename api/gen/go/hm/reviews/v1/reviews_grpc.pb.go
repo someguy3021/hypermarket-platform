@@ -29,6 +29,8 @@ const (
 	ReviewsService_GetRating_FullMethodName         = "/hm.reviews.v1.ReviewsService/GetRating"
 	ReviewsService_GetRatings_FullMethodName        = "/hm.reviews.v1.ReviewsService/GetRatings"
 	ReviewsService_VoteReviewHelpful_FullMethodName = "/hm.reviews.v1.ReviewsService/VoteReviewHelpful"
+	ReviewsService_AddSellerReply_FullMethodName    = "/hm.reviews.v1.ReviewsService/AddSellerReply"
+	ReviewsService_ListAllReviews_FullMethodName    = "/hm.reviews.v1.ReviewsService/ListAllReviews"
 )
 
 // ReviewsServiceClient is the client API for ReviewsService service.
@@ -41,6 +43,10 @@ type ReviewsServiceClient interface {
 	GetRatings(ctx context.Context, in *GetRatingsRequest, opts ...grpc.CallOption) (*GetRatingsResponse, error)
 	// VoteReviewHelpful registers one "helpful" vote per voter per review.
 	VoteReviewHelpful(ctx context.Context, in *VoteReviewHelpfulRequest, opts ...grpc.CallOption) (*VoteReviewHelpfulResponse, error)
+	// AddSellerReply attaches a merchant reply to one review (S5).
+	AddSellerReply(ctx context.Context, in *AddSellerReplyRequest, opts ...grpc.CallOption) (*AddSellerReplyResponse, error)
+	// ListAllReviews pages through every review, newest first (seller S5).
+	ListAllReviews(ctx context.Context, in *ListAllReviewsRequest, opts ...grpc.CallOption) (*ListAllReviewsResponse, error)
 }
 
 type reviewsServiceClient struct {
@@ -101,6 +107,26 @@ func (c *reviewsServiceClient) VoteReviewHelpful(ctx context.Context, in *VoteRe
 	return out, nil
 }
 
+func (c *reviewsServiceClient) AddSellerReply(ctx context.Context, in *AddSellerReplyRequest, opts ...grpc.CallOption) (*AddSellerReplyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AddSellerReplyResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_AddSellerReply_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewsServiceClient) ListAllReviews(ctx context.Context, in *ListAllReviewsRequest, opts ...grpc.CallOption) (*ListAllReviewsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAllReviewsResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_ListAllReviews_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReviewsServiceServer is the server API for ReviewsService service.
 // All implementations must embed UnimplementedReviewsServiceServer
 // for forward compatibility.
@@ -111,6 +137,10 @@ type ReviewsServiceServer interface {
 	GetRatings(context.Context, *GetRatingsRequest) (*GetRatingsResponse, error)
 	// VoteReviewHelpful registers one "helpful" vote per voter per review.
 	VoteReviewHelpful(context.Context, *VoteReviewHelpfulRequest) (*VoteReviewHelpfulResponse, error)
+	// AddSellerReply attaches a merchant reply to one review (S5).
+	AddSellerReply(context.Context, *AddSellerReplyRequest) (*AddSellerReplyResponse, error)
+	// ListAllReviews pages through every review, newest first (seller S5).
+	ListAllReviews(context.Context, *ListAllReviewsRequest) (*ListAllReviewsResponse, error)
 	mustEmbedUnimplementedReviewsServiceServer()
 }
 
@@ -135,6 +165,12 @@ func (UnimplementedReviewsServiceServer) GetRatings(context.Context, *GetRatings
 }
 func (UnimplementedReviewsServiceServer) VoteReviewHelpful(context.Context, *VoteReviewHelpfulRequest) (*VoteReviewHelpfulResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VoteReviewHelpful not implemented")
+}
+func (UnimplementedReviewsServiceServer) AddSellerReply(context.Context, *AddSellerReplyRequest) (*AddSellerReplyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddSellerReply not implemented")
+}
+func (UnimplementedReviewsServiceServer) ListAllReviews(context.Context, *ListAllReviewsRequest) (*ListAllReviewsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAllReviews not implemented")
 }
 func (UnimplementedReviewsServiceServer) mustEmbedUnimplementedReviewsServiceServer() {}
 func (UnimplementedReviewsServiceServer) testEmbeddedByValue()                        {}
@@ -247,6 +283,42 @@ func _ReviewsService_VoteReviewHelpful_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReviewsService_AddSellerReply_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddSellerReplyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).AddSellerReply(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_AddSellerReply_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).AddSellerReply(ctx, req.(*AddSellerReplyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewsService_ListAllReviews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAllReviewsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).ListAllReviews(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_ListAllReviews_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).ListAllReviews(ctx, req.(*ListAllReviewsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReviewsService_ServiceDesc is the grpc.ServiceDesc for ReviewsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -273,6 +345,14 @@ var ReviewsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VoteReviewHelpful",
 			Handler:    _ReviewsService_VoteReviewHelpful_Handler,
+		},
+		{
+			MethodName: "AddSellerReply",
+			Handler:    _ReviewsService_AddSellerReply_Handler,
+		},
+		{
+			MethodName: "ListAllReviews",
+			Handler:    _ReviewsService_ListAllReviews_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

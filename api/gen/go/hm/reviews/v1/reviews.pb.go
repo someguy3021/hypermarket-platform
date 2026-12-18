@@ -39,6 +39,9 @@ type Review struct {
 	HelpfulCount int64 `protobuf:"varint,7,opt,name=helpful_count,json=helpfulCount,proto3" json:"helpful_count,omitempty"`
 	// True when the author was signed in (identity-bound author).
 	VerifiedBuyer bool `protobuf:"varint,8,opt,name=verified_buyer,json=verifiedBuyer,proto3" json:"verified_buyer,omitempty"`
+	// Phase S5: seller reply on this review (empty when none).
+	ReplyText     string `protobuf:"bytes,9,opt,name=reply_text,json=replyText,proto3" json:"reply_text,omitempty"`
+	RepliedAt     string `protobuf:"bytes,10,opt,name=replied_at,json=repliedAt,proto3" json:"replied_at,omitempty"` // RFC 3339
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -127,6 +130,20 @@ func (x *Review) GetVerifiedBuyer() bool {
 		return x.VerifiedBuyer
 	}
 	return false
+}
+
+func (x *Review) GetReplyText() string {
+	if x != nil {
+		return x.ReplyText
+	}
+	return ""
+}
+
+func (x *Review) GetRepliedAt() string {
+	if x != nil {
+		return x.RepliedAt
+	}
+	return ""
 }
 
 type AddReviewRequest struct {
@@ -696,11 +713,214 @@ func (x *VoteReviewHelpfulResponse) GetHelpfulCount() int64 {
 	return 0
 }
 
+type AddSellerReplyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ReviewId      string                 `protobuf:"bytes,1,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
+	ReplyText     string                 `protobuf:"bytes,2,opt,name=reply_text,json=replyText,proto3" json:"reply_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddSellerReplyRequest) Reset() {
+	*x = AddSellerReplyRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddSellerReplyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddSellerReplyRequest) ProtoMessage() {}
+
+func (x *AddSellerReplyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddSellerReplyRequest.ProtoReflect.Descriptor instead.
+func (*AddSellerReplyRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AddSellerReplyRequest) GetReviewId() string {
+	if x != nil {
+		return x.ReviewId
+	}
+	return ""
+}
+
+func (x *AddSellerReplyRequest) GetReplyText() string {
+	if x != nil {
+		return x.ReplyText
+	}
+	return ""
+}
+
+type AddSellerReplyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Review        *Review                `protobuf:"bytes,1,opt,name=review,proto3" json:"review,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddSellerReplyResponse) Reset() {
+	*x = AddSellerReplyResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddSellerReplyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddSellerReplyResponse) ProtoMessage() {}
+
+func (x *AddSellerReplyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddSellerReplyResponse.ProtoReflect.Descriptor instead.
+func (*AddSellerReplyResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AddSellerReplyResponse) GetReview() *Review {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+// ListAllReviews is the seller cabinet surface: newest reviews across the
+// whole platform (the demo runs one official store; the gateway scopes it
+// by the seller role).
+type ListAllReviewsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"` // clamped server-side (default 50, max 200)
+	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllReviewsRequest) Reset() {
+	*x = ListAllReviewsRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllReviewsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllReviewsRequest) ProtoMessage() {}
+
+func (x *ListAllReviewsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllReviewsRequest.ProtoReflect.Descriptor instead.
+func (*ListAllReviewsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListAllReviewsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAllReviewsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListAllReviewsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reviews       []*Review              `protobuf:"bytes,1,rep,name=reviews,proto3" json:"reviews,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllReviewsResponse) Reset() {
+	*x = ListAllReviewsResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllReviewsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllReviewsResponse) ProtoMessage() {}
+
+func (x *ListAllReviewsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllReviewsResponse.ProtoReflect.Descriptor instead.
+func (*ListAllReviewsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListAllReviewsResponse) GetReviews() []*Review {
+	if x != nil {
+		return x.Reviews
+	}
+	return nil
+}
+
+func (x *ListAllReviewsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_hm_reviews_v1_reviews_proto protoreflect.FileDescriptor
 
 const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
 	"\n" +
-	"\x1bhm/reviews/v1/reviews.proto\x12\rhm.reviews.v1\"\xd9\x01\n" +
+	"\x1bhm/reviews/v1/reviews.proto\x12\rhm.reviews.v1\"\x97\x02\n" +
 	"\x06Review\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x16\n" +
@@ -710,7 +930,12 @@ const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12#\n" +
 	"\rhelpful_count\x18\a \x01(\x03R\fhelpfulCount\x12%\n" +
-	"\x0everified_buyer\x18\b \x01(\bR\rverifiedBuyer\"\x81\x01\n" +
+	"\x0everified_buyer\x18\b \x01(\bR\rverifiedBuyer\x12\x1d\n" +
+	"\n" +
+	"reply_text\x18\t \x01(\tR\treplyText\x12\x1d\n" +
+	"\n" +
+	"replied_at\x18\n" +
+	" \x01(\tR\trepliedAt\"\x81\x01\n" +
 	"\x10AddReviewRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x16\n" +
 	"\x06author\x18\x02 \x01(\tR\x06author\x12\x16\n" +
@@ -743,14 +968,29 @@ const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
 	"\treview_id\x18\x01 \x01(\tR\breviewId\x12\x14\n" +
 	"\x05voter\x18\x02 \x01(\tR\x05voter\"@\n" +
 	"\x19VoteReviewHelpfulResponse\x12#\n" +
-	"\rhelpful_count\x18\x01 \x01(\x03R\fhelpfulCount2\xc1\x03\n" +
+	"\rhelpful_count\x18\x01 \x01(\x03R\fhelpfulCount\"S\n" +
+	"\x15AddSellerReplyRequest\x12\x1b\n" +
+	"\treview_id\x18\x01 \x01(\tR\breviewId\x12\x1d\n" +
+	"\n" +
+	"reply_text\x18\x02 \x01(\tR\treplyText\"G\n" +
+	"\x16AddSellerReplyResponse\x12-\n" +
+	"\x06review\x18\x01 \x01(\v2\x15.hm.reviews.v1.ReviewR\x06review\"S\n" +
+	"\x15ListAllReviewsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\"q\n" +
+	"\x16ListAllReviewsResponse\x12/\n" +
+	"\areviews\x18\x01 \x03(\v2\x15.hm.reviews.v1.ReviewR\areviews\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xff\x04\n" +
 	"\x0eReviewsService\x12N\n" +
 	"\tAddReview\x12\x1f.hm.reviews.v1.AddReviewRequest\x1a .hm.reviews.v1.AddReviewResponse\x12T\n" +
 	"\vListReviews\x12!.hm.reviews.v1.ListReviewsRequest\x1a\".hm.reviews.v1.ListReviewsResponse\x12N\n" +
 	"\tGetRating\x12\x1f.hm.reviews.v1.GetRatingRequest\x1a .hm.reviews.v1.GetRatingResponse\x12Q\n" +
 	"\n" +
 	"GetRatings\x12 .hm.reviews.v1.GetRatingsRequest\x1a!.hm.reviews.v1.GetRatingsResponse\x12f\n" +
-	"\x11VoteReviewHelpful\x12'.hm.reviews.v1.VoteReviewHelpfulRequest\x1a(.hm.reviews.v1.VoteReviewHelpfulResponseB\xc7\x01\n" +
+	"\x11VoteReviewHelpful\x12'.hm.reviews.v1.VoteReviewHelpfulRequest\x1a(.hm.reviews.v1.VoteReviewHelpfulResponse\x12]\n" +
+	"\x0eAddSellerReply\x12$.hm.reviews.v1.AddSellerReplyRequest\x1a%.hm.reviews.v1.AddSellerReplyResponse\x12]\n" +
+	"\x0eListAllReviews\x12$.hm.reviews.v1.ListAllReviewsRequest\x1a%.hm.reviews.v1.ListAllReviewsResponseB\xc7\x01\n" +
 	"\x11com.hm.reviews.v1B\fReviewsProtoP\x01ZNgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/reviews/v1;reviewsv1\xa2\x02\x03HRX\xaa\x02\rHm.Reviews.V1\xca\x02\rHm\\Reviews\\V1\xe2\x02\x19Hm\\Reviews\\V1\\GPBMetadata\xea\x02\x0fHm::Reviews::V1b\x06proto3"
 
 var (
@@ -765,7 +1005,7 @@ func file_hm_reviews_v1_reviews_proto_rawDescGZIP() []byte {
 	return file_hm_reviews_v1_reviews_proto_rawDescData
 }
 
-var file_hm_reviews_v1_reviews_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_hm_reviews_v1_reviews_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_hm_reviews_v1_reviews_proto_goTypes = []any{
 	(*Review)(nil),                    // 0: hm.reviews.v1.Review
 	(*AddReviewRequest)(nil),          // 1: hm.reviews.v1.AddReviewRequest
@@ -779,27 +1019,37 @@ var file_hm_reviews_v1_reviews_proto_goTypes = []any{
 	(*GetRatingsResponse)(nil),        // 9: hm.reviews.v1.GetRatingsResponse
 	(*VoteReviewHelpfulRequest)(nil),  // 10: hm.reviews.v1.VoteReviewHelpfulRequest
 	(*VoteReviewHelpfulResponse)(nil), // 11: hm.reviews.v1.VoteReviewHelpfulResponse
+	(*AddSellerReplyRequest)(nil),     // 12: hm.reviews.v1.AddSellerReplyRequest
+	(*AddSellerReplyResponse)(nil),    // 13: hm.reviews.v1.AddSellerReplyResponse
+	(*ListAllReviewsRequest)(nil),     // 14: hm.reviews.v1.ListAllReviewsRequest
+	(*ListAllReviewsResponse)(nil),    // 15: hm.reviews.v1.ListAllReviewsResponse
 }
 var file_hm_reviews_v1_reviews_proto_depIdxs = []int32{
 	0,  // 0: hm.reviews.v1.AddReviewResponse.review:type_name -> hm.reviews.v1.Review
 	0,  // 1: hm.reviews.v1.ListReviewsResponse.reviews:type_name -> hm.reviews.v1.Review
 	5,  // 2: hm.reviews.v1.GetRatingResponse.rating:type_name -> hm.reviews.v1.ProductRating
 	5,  // 3: hm.reviews.v1.GetRatingsResponse.ratings:type_name -> hm.reviews.v1.ProductRating
-	1,  // 4: hm.reviews.v1.ReviewsService.AddReview:input_type -> hm.reviews.v1.AddReviewRequest
-	3,  // 5: hm.reviews.v1.ReviewsService.ListReviews:input_type -> hm.reviews.v1.ListReviewsRequest
-	6,  // 6: hm.reviews.v1.ReviewsService.GetRating:input_type -> hm.reviews.v1.GetRatingRequest
-	8,  // 7: hm.reviews.v1.ReviewsService.GetRatings:input_type -> hm.reviews.v1.GetRatingsRequest
-	10, // 8: hm.reviews.v1.ReviewsService.VoteReviewHelpful:input_type -> hm.reviews.v1.VoteReviewHelpfulRequest
-	2,  // 9: hm.reviews.v1.ReviewsService.AddReview:output_type -> hm.reviews.v1.AddReviewResponse
-	4,  // 10: hm.reviews.v1.ReviewsService.ListReviews:output_type -> hm.reviews.v1.ListReviewsResponse
-	7,  // 11: hm.reviews.v1.ReviewsService.GetRating:output_type -> hm.reviews.v1.GetRatingResponse
-	9,  // 12: hm.reviews.v1.ReviewsService.GetRatings:output_type -> hm.reviews.v1.GetRatingsResponse
-	11, // 13: hm.reviews.v1.ReviewsService.VoteReviewHelpful:output_type -> hm.reviews.v1.VoteReviewHelpfulResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 4: hm.reviews.v1.AddSellerReplyResponse.review:type_name -> hm.reviews.v1.Review
+	0,  // 5: hm.reviews.v1.ListAllReviewsResponse.reviews:type_name -> hm.reviews.v1.Review
+	1,  // 6: hm.reviews.v1.ReviewsService.AddReview:input_type -> hm.reviews.v1.AddReviewRequest
+	3,  // 7: hm.reviews.v1.ReviewsService.ListReviews:input_type -> hm.reviews.v1.ListReviewsRequest
+	6,  // 8: hm.reviews.v1.ReviewsService.GetRating:input_type -> hm.reviews.v1.GetRatingRequest
+	8,  // 9: hm.reviews.v1.ReviewsService.GetRatings:input_type -> hm.reviews.v1.GetRatingsRequest
+	10, // 10: hm.reviews.v1.ReviewsService.VoteReviewHelpful:input_type -> hm.reviews.v1.VoteReviewHelpfulRequest
+	12, // 11: hm.reviews.v1.ReviewsService.AddSellerReply:input_type -> hm.reviews.v1.AddSellerReplyRequest
+	14, // 12: hm.reviews.v1.ReviewsService.ListAllReviews:input_type -> hm.reviews.v1.ListAllReviewsRequest
+	2,  // 13: hm.reviews.v1.ReviewsService.AddReview:output_type -> hm.reviews.v1.AddReviewResponse
+	4,  // 14: hm.reviews.v1.ReviewsService.ListReviews:output_type -> hm.reviews.v1.ListReviewsResponse
+	7,  // 15: hm.reviews.v1.ReviewsService.GetRating:output_type -> hm.reviews.v1.GetRatingResponse
+	9,  // 16: hm.reviews.v1.ReviewsService.GetRatings:output_type -> hm.reviews.v1.GetRatingsResponse
+	11, // 17: hm.reviews.v1.ReviewsService.VoteReviewHelpful:output_type -> hm.reviews.v1.VoteReviewHelpfulResponse
+	13, // 18: hm.reviews.v1.ReviewsService.AddSellerReply:output_type -> hm.reviews.v1.AddSellerReplyResponse
+	15, // 19: hm.reviews.v1.ReviewsService.ListAllReviews:output_type -> hm.reviews.v1.ListAllReviewsResponse
+	13, // [13:20] is the sub-list for method output_type
+	6,  // [6:13] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_hm_reviews_v1_reviews_proto_init() }
@@ -813,7 +1063,7 @@ func file_hm_reviews_v1_reviews_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_reviews_v1_reviews_proto_rawDesc), len(file_hm_reviews_v1_reviews_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
