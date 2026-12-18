@@ -12,7 +12,8 @@ mkdir -p "$OUT"
 docker exec hypermarket-postgres-1 psql -U hm -d postgres \
   -c "DROP DATABASE IF EXISTS ct_test;" -c "CREATE DATABASE ct_test;" \
   -c "DROP DATABASE IF EXISTS co_test;" -c "CREATE DATABASE co_test;" \
-  -c "DROP DATABASE IF EXISTS inv_test;" -c "CREATE DATABASE inv_test;" > /dev/null
+  -c "DROP DATABASE IF EXISTS inv_test;" -c "CREATE DATABASE inv_test;" \
+  -c "DROP DATABASE IF EXISTS rv_test;" -c "CREATE DATABASE rv_test;" > /dev/null
 
 run_in_golang() {
   local dir="$1" pkg="$2" dsn="$3" covname="$4"
@@ -28,6 +29,10 @@ run_in_golang() {
 echo "== catalog: hybrid search integration =="
 run_in_golang "services/catalog" "./internal/adapter/secondary/postgres/ -run TestIntegration" \
   "postgres://hm:hm-dev-password@postgres:5432/ct_test?sslmode=disable" catalog-int.out
+
+echo "== reviews: reviews/votes/replies/Q&A integration =="
+run_in_golang "services/reviews" "./internal/adapter/secondary/postgres/ -run TestIntegration" \
+  "postgres://hm:hm-dev-password@postgres:5432/rv_test?sslmode=disable" reviews-int.out
 
 echo "== checkout: orders/outbox integration =="
 run_in_golang "services/checkout" "./internal/adapter/secondary/postgres/ -run TestIntegration" \

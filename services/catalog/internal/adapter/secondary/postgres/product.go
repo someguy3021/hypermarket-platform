@@ -379,7 +379,7 @@ func (r *ProductRepository) Boost(ctx context.Context, productID, merchantID str
 	row := r.pool.QueryRow(ctx,
 		`UPDATE products SET boost_until = now() + make_interval(days => $1)
 		  WHERE id = $2 AND merchant_id = $3
-		  RETURNING `+productColumns+`, created_at`, days, uid, mid)
+		  RETURNING `+productColumns, days, uid, mid)
 	p, _, err := scanProduct(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return product.Product{}, product.ErrNotFound

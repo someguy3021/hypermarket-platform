@@ -295,3 +295,69 @@ func TestIntegrationOutboxLifecycle(t *testing.T) {
 		t.Fatal("re-mark published rows must fail")
 	}
 }
+
+func TestIntegrationSellerFinanceShippingPromoPickup(t *testing.T) {
+	pool := newTestPool(t)
+	repo := NewOrderRepository(pool)
+	ctx := context.Background()
+
+	// Seed a paid order with a merchant line and the commission snapshot.
+	o, key := seededOrder("user-fin")
+	for i := range o.Items {
+		o.Items[i].MerchantID = "m-fin"
+		o.Items[i].CommissionPercent = 15.0
+		o.Items[i].PlatformFeeMinor = (int64(o.Items[i].UnitPrice.MinorUnits) * int64(o.Items[i].Quantity) * 15) / 100
+	}
+	if err := repo.Create(ctx, o, key); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	o.Status = order.StatusPaid
+	if err := repo.SaveStatus(ctx, o); err != nil {
+		t.Fatalf("pay: %v", err)
+	}
+
+	// SellerFinance: the line carries the frozen snapshot, totals sum it.
+	lines, totals, next, err := repo.SellerFinance(ctx, "m-fin", "", 10)
+	if err != nil {
+		t.Fatalf("finance: %v", err)
+	}
+	if len(lines) != 2 || next != "" {
+		t.Fatalf("finance lines: %d next=%q", len(lines), next)
+	}
+	for _, l := range lines {
+		if l.CommissionPercent != 15 || l.FeeMinor <= 0 || l.PayoutMinor != l.RevenueMinor-l.FeeMinor {
+			t.Fatalf("finance line drifted: %+v", l)
+		}
+	}
+	if totals.RevenueMinor <= 0 || totals.FeesMinor <= 0 || totals.PaidLines != 2 {
+		t.Fatalf("totals drifted: %+v", totals)
+	}
+	// The wrong merchant sees nothing.
+	if lines2, _, _, err := repo.SellerFinance(ctx, "m-other", "", 10); err != nil || len(lines2) != 0 {
+		t.Fatalf("other merchant finance: %+v err=%v", lines2, err)
+	}
+
+	// FBS transitions persist and read back.
+	if _, err := repo.SetLineShipping(ctx, o.ID, "SKU-A", "m-fin", "collecting"); err != nil {
+		t.Fatalf("set shipping: %v", err)
+	}
+	line, err := repo.GetLineShipping(ctx, o.ID, "SKU-A", "m-fin")
+	if err != nil || line.Status != "collecting" {
+		t.Fatalf("get shipping: %+v err=%v", line, err)
+	}
+
+	// Promo: the seeded code resolves; an unknown code does not.
+	percent, found, err := repo.PromoDiscount(ctx, "OZON10")
+	if err != nil || !found || percent <= 0 {
+		t.Fatalf("promo OZON10: percent=%d found=%v err=%v", percent, found, err)
+	}
+	if _, found, _ := repo.PromoDiscount(ctx, "NO-SUCH-CODE"); found {
+		t.Fatal("unknown code must not resolve")
+	}
+
+	// Pickup points: the seeded network serves the picker.
+	points, err := repo.PickupPoints(ctx, "")
+	if err != nil || len(points) == 0 {
+		t.Fatalf("pickup points: %d err=%v", len(points), err)
+	}
+}

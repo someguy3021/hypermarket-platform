@@ -34,17 +34,17 @@ func TestNewEnforcesInvariants(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]func(*Product){
-		"empty id":        func(p *Product) { p.ID = " " },
-		"empty sku":       func(p *Product) { p.SKU = "" },
-		"oversize sku":    func(p *Product) { p.SKU = strings.Repeat("x", 65) },
-		"empty title":     func(p *Product) { p.Title = "" },
-		"oversize title":  func(p *Product) { p.Title = strings.Repeat("т", 301) },
-		"empty category":  func(p *Product) { p.Category = "" },
-		"negative price":  func(p *Product) { p.Price.MinorUnits = -1 },
-		"bad currency":    func(p *Product) { p.Price.Currency = "rub" },
-		"short currency":  func(p *Product) { p.Price.Currency = "RU" },
-		"oversize brand":  func(p *Product) { p.Brand = strings.Repeat("b", 101) },
-		"oversize descr":  func(p *Product) { p.Description = strings.Repeat("d", 5001) },
+		"empty id":       func(p *Product) { p.ID = " " },
+		"empty sku":      func(p *Product) { p.SKU = "" },
+		"oversize sku":   func(p *Product) { p.SKU = strings.Repeat("x", 65) },
+		"empty title":    func(p *Product) { p.Title = "" },
+		"oversize title": func(p *Product) { p.Title = strings.Repeat("т", 301) },
+		"empty category": func(p *Product) { p.Category = "" },
+		"negative price": func(p *Product) { p.Price.MinorUnits = -1 },
+		"bad currency":   func(p *Product) { p.Price.Currency = "rub" },
+		"short currency": func(p *Product) { p.Price.Currency = "RU" },
+		"oversize brand": func(p *Product) { p.Brand = strings.Repeat("b", 101) },
+		"oversize descr": func(p *Product) { p.Description = strings.Repeat("d", 5001) },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {

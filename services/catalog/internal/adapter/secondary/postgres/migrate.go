@@ -18,11 +18,11 @@ var migrationsFS embed.FS
 // migrateLogger routes goose output into the service's structured logger.
 type migrateLogger struct{ log *slog.Logger }
 
-func (l migrateLogger) Fatalf(format string, v ...any)  { l.log.Error(fmt.Sprintf(format, v...)) }
-func (l migrateLogger) Fatal(v ...any)                  { l.log.Error(fmt.Sprint(v...)) }
-func (l migrateLogger) Print(v ...any)                  { l.log.Info(fmt.Sprint(v...)) }
-func (l migrateLogger) Println(v ...any)                { l.log.Info(fmt.Sprint(v...)) }
-func (l migrateLogger) Printf(format string, v ...any)  { l.log.Info(fmt.Sprintf(format, v...)) }
+func (l migrateLogger) Fatalf(format string, v ...any) { l.log.Error(fmt.Sprintf(format, v...)) }
+func (l migrateLogger) Fatal(v ...any)                 { l.log.Error(fmt.Sprint(v...)) }
+func (l migrateLogger) Print(v ...any)                 { l.log.Info(fmt.Sprint(v...)) }
+func (l migrateLogger) Println(v ...any)               { l.log.Info(fmt.Sprint(v...)) }
+func (l migrateLogger) Printf(format string, v ...any) { l.log.Info(fmt.Sprintf(format, v...)) }
 
 // Migrate applies schema migrations in the given direction ("up", "down",
 // "status"). It is invoked by the `catalog migrate` subcommand — migrations

@@ -32,7 +32,7 @@ type Product struct {
 	// MerchantID is the owning seller (uuid as string); empty means the
 	// product predates the merchant platform (adopted by the official
 	// store during the 00006 backfill, so reads always populate it).
-	MerchantID  string
+	MerchantID string
 	// BoostUntil is the paid-promotion horizon (S7, RFC 3339); empty
 	// means the card is not boosted. Boosted cards lead the storefront
 	// home feed while the promotion is live.

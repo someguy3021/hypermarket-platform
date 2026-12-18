@@ -53,3 +53,4 @@ deploy/local-up.sh
 assistant_py/gen/
 *.bak
 __pycache__/
+deploy/.gomod/
