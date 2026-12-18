@@ -220,6 +220,10 @@ export function ChatWidget() {
               onChange={(e) => setTier(e.target.value as TierChoice)}
               size="small"
               variant="outlined"
+              // The default menu modal-locks the page scroll (overflow:hidden
+              // on body) — on phones that freezes the whole page behind the
+              // chat. Keep the page scrollable while the tier menu is open.
+              MenuProps={{ disableScrollLock: true }}
               sx={{
                 fontSize: 12,
                 bgcolor: "rgba(255,255,255,0.15)",
