@@ -276,6 +276,39 @@ func (h *handlers) sellerFinanceCSV(w http.ResponseWriter, r *http.Request) {
 	out.Flush()
 }
 
+// boostSellerProduct implements POST /api/v1/seller/products/{id}/boost
+// — paid promotion (S7): {days} clamped to 1..30 by the catalog service.
+func (h *handlers) boostSellerProduct(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.svc.GetMyMerchant(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "merchant unavailable"})
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var body struct {
+		Days int `json:"days"`
+	}
+	if err := jsonDecode(r, &body); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid JSON body"})
+		return
+	}
+	p, err := h.svc.Boost(r.Context(), id, m.ID, body.Days)
+	switch {
+	case errors.Is(err, view.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, errorResponse{Error: "product not found or not yours"})
+	case errors.Is(err, viewcatalog.ErrInvalidQuery):
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+	case err != nil:
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "boost unavailable"})
+	default:
+		writeJSON(w, http.StatusOK, toProductDTO(p))
+	}
+}
+
 // updateSellerProduct implements PATCH /api/v1/seller/products/{id} —
 // ownership scoped by the merchant resolved from the seller identity.
 func (h *handlers) updateSellerProduct(w http.ResponseWriter, r *http.Request) {

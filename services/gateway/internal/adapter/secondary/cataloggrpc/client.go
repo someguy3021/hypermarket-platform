@@ -51,9 +51,10 @@ func (c *Client) ListProducts(ctx context.Context, q viewcatalog.Query) (viewcat
 	defer cancel()
 
 	resp, err := c.catalog.ListProducts(ctx, &catalogv1.ListProductsRequest{
-		PageSize:  int32(q.Limit),
-		PageToken: q.Cursor,
-		Category:  q.Category,
+		PageSize:   int32(q.Limit),
+		PageToken:  q.Cursor,
+		Category:   q.Category,
+		BoostFirst: q.BoostFirst,
 	})
 	if err != nil {
 		return viewcatalog.Page{}, fmt.Errorf("cataloggrpc: list: %w", err)
@@ -63,6 +64,22 @@ func (c *Client) ListProducts(ctx context.Context, q viewcatalog.Query) (viewcat
 		items = append(items, toView(p))
 	}
 	return viewcatalog.Page{Items: items, NextCursor: resp.GetNextPageToken()}, nil
+}
+
+// Boost activates paid promotion for one merchant card (S7).
+func (c *Client) Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.BoostProduct(ctx, &catalogv1.BoostProductRequest{
+		ProductId:  productID,
+		MerchantId: merchantID,
+		Days:       int32(days),
+	})
+	if err != nil {
+		return view.Product{}, fmt.Errorf("cataloggrpc: boost: %w", err)
+	}
+	return toView(resp.GetProduct()), nil
 }
 
 func (c *Client) GetProduct(ctx context.Context, id string) (view.Product, error) {
@@ -119,6 +136,7 @@ func toView(p *catalogv1.Product) view.Product {
 		Price:       view.Money{MinorUnits: m.GetMinorUnits(), Currency: m.GetCurrencyCode()},
 		ImageURL:    p.GetImageUrl(),
 		MerchantID:  p.GetMerchantId(),
+		BoostUntil:  p.GetBoostUntil(),
 		Attributes:  attrs,
 	}
 }

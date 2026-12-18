@@ -19,6 +19,8 @@ type Query struct {
 	Category string
 	Cursor   string
 	Limit    int
+	// BoostFirst leads the feed with promoted cards (S7).
+	BoostFirst bool
 }
 
 // Page is a storefront page. Degraded=true means downstream data was not
@@ -53,6 +55,8 @@ type SearchPage struct {
 // CatalogPort is the driven port for the catalog service.
 type CatalogPort interface {
 	ListProducts(ctx context.Context, q Query) (Page, error)
+	// Boost activates paid promotion for one merchant card (S7).
+	Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error)
 	GetProduct(ctx context.Context, id string) (view.Product, error)
 	// Similar returns nearest-neighbour products by embedding distance.
 	Similar(ctx context.Context, id string, limit int) ([]view.Product, error)

@@ -22,6 +22,9 @@ type Product struct {
 	Price       Money
 	ImageURL    string
 	MerchantID  string
+	// BoostUntil is the paid-promotion horizon (S7, RFC 3339; empty when
+	// the card is not boosted).
+	BoostUntil  string
 	// Attributes carries the product's display attributes with localized
 	// titles and a storefront-ready value string; empty on list responses.
 	Attributes []ProductAttribute

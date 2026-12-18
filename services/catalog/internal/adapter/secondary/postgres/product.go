@@ -54,7 +54,7 @@ type pgxRow interface {
 	Scan(dest ...any) error
 }
 
-const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id, created_at`
+const productColumns = `id, sku, title, description, brand, category, price_minor, currency, image_url, merchant_id, created_at, CASE WHEN boost_until > now() THEN boost_until::text ELSE '' END AS boost_until`
 
 func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (catalog.Page, error) {
 	var cursorTime time.Time
@@ -78,16 +78,39 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 		args = append(args, q.MerchantID)
 		conds = append(conds, fmt.Sprintf("merchant_id = $%d", len(args)))
 	}
-	if q.Cursor != "" {
-		args = append(args, cursorTime, cursorID)
-		conds = append(conds, fmt.Sprintf("(created_at, id) < ($%d, $%d)", len(args)-1, len(args)))
+	// Boost-first keeps its own keyset: (boosted, created_at, id). The
+	// boosted boundary is evaluated per query, so a promotion expiring
+	// mid-scroll may shift a row by one page — acceptable for a demo.
+	if q.BoostFirst {
+		if q.Cursor != "" {
+			var boosted bool
+			var err error
+			boosted, cursorTime, cursorID, err = decodeBoostCursor(q.Cursor)
+			if err != nil {
+				return catalog.Page{}, fmt.Errorf("%w: bad page token", catalog.ErrInvalidQuery)
+			}
+			args = append(args, boosted, cursorTime, cursorID)
+			conds = append(conds, fmt.Sprintf(
+				"(COALESCE(boost_until > now(), false), created_at, id) < ($%d, $%d, $%d)", len(args)-2, len(args)-1, len(args)))
+		}
+		if len(conds) > 0 {
+			query += " WHERE " + strings.Join(conds, " AND ")
+		}
+		args = append(args, q.Limit+1)
+		query += fmt.Sprintf(
+			" ORDER BY COALESCE(boost_until > now(), false) DESC, created_at DESC, id DESC LIMIT $%d", len(args))
+	} else {
+		if q.Cursor != "" {
+			args = append(args, cursorTime, cursorID)
+			conds = append(conds, fmt.Sprintf("(created_at, id) < ($%d, $%d)", len(args)-1, len(args)))
+		}
+		if len(conds) > 0 {
+			query += " WHERE " + strings.Join(conds, " AND ")
+		}
+		// Fetch one extra row to detect the next page in a single query.
+		args = append(args, q.Limit+1)
+		query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
 	}
-	if len(conds) > 0 {
-		query += " WHERE " + strings.Join(conds, " AND ")
-	}
-	// Fetch one extra row to detect the next page in a single query.
-	args = append(args, q.Limit+1)
-	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -97,6 +120,7 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 
 	items := make([]product.Product, 0, q.Limit)
 	var lastCreated time.Time
+	var lastBoosted bool
 	for rows.Next() {
 		p, created, err := scanProduct(rows)
 		if err != nil {
@@ -104,6 +128,9 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 		}
 		items = append(items, p)
 		lastCreated = created
+		if p.BoostUntil != "" {
+			lastBoosted = true
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return catalog.Page{}, fmt.Errorf("list products: %w", err)
@@ -112,7 +139,11 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 	var next string
 	if len(items) > q.Limit {
 		items = items[:q.Limit]
-		next = encodeCursor(lastCreated, items[len(items)-1].ID)
+		if q.BoostFirst {
+			next = encodeBoostCursor(lastBoosted, lastCreated, items[len(items)-1].ID)
+		} else {
+			next = encodeCursor(lastCreated, items[len(items)-1].ID)
+		}
 	}
 	return catalog.Page{Items: items, NextCursor: next}, nil
 }
@@ -225,8 +256,9 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 		merchantID  uuid.NullUUID
 		createdAt   time.Time
 	)
+	var boostUntil *string
 	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
-		&priceMinor, &currency, &imageURL, &merchantID, &createdAt); err != nil {
+		&priceMinor, &currency, &imageURL, &merchantID, &createdAt, &boostUntil); err != nil {
 		return product.Product{}, time.Time{}, err
 	}
 	p, err := product.New(id.String(), sku, title, description, brand, category,
@@ -238,6 +270,11 @@ func scanProduct(r rowScanner) (product.Product, time.Time, error) {
 	}
 	if merchantID.Valid {
 		p.MerchantID = merchantID.UUID.String()
+	}
+	if boostUntil != nil && *boostUntil != "" {
+		if until, parseErr := time.Parse(time.RFC3339, *boostUntil); parseErr == nil {
+			p.BoostUntil = until.UTC().Format(time.RFC3339)
+		}
 	}
 	return p, createdAt, nil
 }
@@ -277,6 +314,33 @@ func encodeCursor(createdAt time.Time, id string) string {
 	return base64.StdEncoding.EncodeToString([]byte(token))
 }
 
+// Boosted-cursor codec: base64("b<0|1>|<unix_nano>|<id>") — the keyset is
+// (boosted, created_at, id) while the feed leads with promoted cards.
+func encodeBoostCursor(boosted bool, createdAt time.Time, id string) string {
+	b := "b0"
+	if boosted {
+		b = "b1"
+	}
+	token := b + "|" + strconv.FormatInt(createdAt.UnixNano(), 10) + "|" + id
+	return base64.StdEncoding.EncodeToString([]byte(token))
+}
+
+func decodeBoostCursor(token string) (bool, time.Time, string, error) {
+	raw, err := base64.StdEncoding.DecodeString(token)
+	if err != nil {
+		return false, time.Time{}, "", err
+	}
+	parts := strings.SplitN(string(raw), "|", 3)
+	if len(parts) != 3 || (parts[0] != "b0" && parts[0] != "b1") {
+		return false, time.Time{}, "", errors.New("malformed boost cursor")
+	}
+	nanos, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return false, time.Time{}, "", errors.New("malformed boost cursor timestamp")
+	}
+	return parts[0] == "b1", time.Unix(0, nanos).UTC(), parts[2], nil
+}
+
 func decodeCursor(token string) (time.Time, string, error) {
 	raw, err := base64.StdEncoding.DecodeString(token)
 	if err != nil {
@@ -291,6 +355,31 @@ func decodeCursor(token string) (time.Time, string, error) {
 		return time.Time{}, "", errors.New("malformed cursor timestamp")
 	}
 	return time.Unix(0, nanos).UTC(), parts[1], nil
+}
+
+// Boost activates paid promotion for one merchant card (S7):
+// ownership-scoped UPDATE returning the fresh card.
+func (r *ProductRepository) Boost(ctx context.Context, productID, merchantID string, days int) (product.Product, error) {
+	uid, err := uuid.Parse(productID)
+	if err != nil {
+		return product.Product{}, product.ErrNotFound
+	}
+	mid, err := uuid.Parse(merchantID)
+	if err != nil {
+		return product.Product{}, fmt.Errorf("%w: merchant id must be a UUID", catalog.ErrInvalidQuery)
+	}
+	row := r.pool.QueryRow(ctx,
+		`UPDATE products SET boost_until = now() + make_interval(days => $1)
+		  WHERE id = $2 AND merchant_id = $3
+		  RETURNING `+productColumns+`, created_at`, days, uid, mid)
+	p, _, err := scanProduct(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return product.Product{}, product.ErrNotFound
+	}
+	if err != nil {
+		return product.Product{}, fmt.Errorf("boost product: %w", err)
+	}
+	return p, nil
 }
 
 // Create implements catalog.Repository: insert a merchant-owned product.

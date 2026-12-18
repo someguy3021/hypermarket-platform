@@ -33,5 +33,6 @@ func toProtoProduct(p product.Product) *catalogv1.Product {
 		},
 		ImageUrl:   p.ImageURL,
 		Attributes: attrs,
+		BoostUntil: p.BoostUntil,
 	}
 }

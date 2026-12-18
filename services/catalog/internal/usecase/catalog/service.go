@@ -44,6 +44,24 @@ const (
 )
 
 // CreateProduct inserts a merchant-owned card (seller cabinet S3).
+// BoostProduct activates paid promotion for one merchant card (S7):
+// 1..30 days, ownership scoped by the merchant.
+func (s *Service) BoostProduct(ctx context.Context, productID, merchantID string, days int) (product.Product, error) {
+	ctx, done := obs.Span(ctx, "catalog.BoostProduct")
+	defer done()
+
+	if productID == "" || merchantID == "" {
+		return product.Product{}, fmt.Errorf("%w: product and merchant are required", ErrInvalidQuery)
+	}
+	if days <= 0 {
+		days = 7
+	}
+	if days > 30 {
+		days = 30
+	}
+	return s.repo.Boost(ctx, productID, merchantID, days)
+}
+
 func (s *Service) CreateProduct(ctx context.Context, p product.Product) (product.Product, error) {
 	ctx, done := obs.Span(ctx, "catalog.CreateProduct")
 	defer done()

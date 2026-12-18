@@ -31,6 +31,7 @@ const (
 	CatalogService_SearchProducts_FullMethodName       = "/hm.catalog.v1.CatalogService/SearchProducts"
 	CatalogService_GetSimilar_FullMethodName           = "/hm.catalog.v1.CatalogService/GetSimilar"
 	CatalogService_GetMerchantByUser_FullMethodName    = "/hm.catalog.v1.CatalogService/GetMerchantByUser"
+	CatalogService_BoostProduct_FullMethodName         = "/hm.catalog.v1.CatalogService/BoostProduct"
 	CatalogService_CreateProduct_FullMethodName        = "/hm.catalog.v1.CatalogService/CreateProduct"
 	CatalogService_UpdateProduct_FullMethodName        = "/hm.catalog.v1.CatalogService/UpdateProduct"
 	CatalogService_ListMerchantProducts_FullMethodName = "/hm.catalog.v1.CatalogService/ListMerchantProducts"
@@ -51,6 +52,8 @@ type CatalogServiceClient interface {
 	// GetMerchantByUser resolves (and on first use claims) the merchant of a
 	// seller user — the seller cabinet identity.
 	GetMerchantByUser(ctx context.Context, in *GetMerchantByUserRequest, opts ...grpc.CallOption) (*GetMerchantByUserResponse, error)
+	// BoostProduct activates promotion for one merchant card (S7).
+	BoostProduct(ctx context.Context, in *BoostProductRequest, opts ...grpc.CallOption) (*BoostProductResponse, error)
 	// Seller cabinet writes (S3): create/patch/list merchant-owned products.
 	CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*CreateProductResponse, error)
 	UpdateProduct(ctx context.Context, in *UpdateProductRequest, opts ...grpc.CallOption) (*UpdateProductResponse, error)
@@ -135,6 +138,16 @@ func (c *catalogServiceClient) GetMerchantByUser(ctx context.Context, in *GetMer
 	return out, nil
 }
 
+func (c *catalogServiceClient) BoostProduct(ctx context.Context, in *BoostProductRequest, opts ...grpc.CallOption) (*BoostProductResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BoostProductResponse)
+	err := c.cc.Invoke(ctx, CatalogService_BoostProduct_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *catalogServiceClient) CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*CreateProductResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateProductResponse)
@@ -180,6 +193,8 @@ type CatalogServiceServer interface {
 	// GetMerchantByUser resolves (and on first use claims) the merchant of a
 	// seller user — the seller cabinet identity.
 	GetMerchantByUser(context.Context, *GetMerchantByUserRequest) (*GetMerchantByUserResponse, error)
+	// BoostProduct activates promotion for one merchant card (S7).
+	BoostProduct(context.Context, *BoostProductRequest) (*BoostProductResponse, error)
 	// Seller cabinet writes (S3): create/patch/list merchant-owned products.
 	CreateProduct(context.Context, *CreateProductRequest) (*CreateProductResponse, error)
 	UpdateProduct(context.Context, *UpdateProductRequest) (*UpdateProductResponse, error)
@@ -214,6 +229,9 @@ func (UnimplementedCatalogServiceServer) GetSimilar(context.Context, *GetSimilar
 }
 func (UnimplementedCatalogServiceServer) GetMerchantByUser(context.Context, *GetMerchantByUserRequest) (*GetMerchantByUserResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMerchantByUser not implemented")
+}
+func (UnimplementedCatalogServiceServer) BoostProduct(context.Context, *BoostProductRequest) (*BoostProductResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BoostProduct not implemented")
 }
 func (UnimplementedCatalogServiceServer) CreateProduct(context.Context, *CreateProductRequest) (*CreateProductResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateProduct not implemented")
@@ -371,6 +389,24 @@ func _CatalogService_GetMerchantByUser_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_BoostProduct_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BoostProductRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).BoostProduct(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_BoostProduct_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).BoostProduct(ctx, req.(*BoostProductRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CatalogService_CreateProduct_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateProductRequest)
 	if err := dec(in); err != nil {
@@ -459,6 +495,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMerchantByUser",
 			Handler:    _CatalogService_GetMerchantByUser_Handler,
+		},
+		{
+			MethodName: "BoostProduct",
+			Handler:    _CatalogService_BoostProduct_Handler,
 		},
 		{
 			MethodName: "CreateProduct",

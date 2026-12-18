@@ -29,6 +29,8 @@ message Product {
   // Merchant (seller) that owns the product. Populated by the batch
   // by-skus lookup and the single get; drives the seller storefront.
   string merchant_id = 10;
+  // Paid-promotion horizon (S7, RFC 3339; empty when not boosted).
+  string boost_until = 11;
 }
 
 // ProductAttribute is one display attribute of a product: the definition
@@ -127,6 +129,9 @@ message ListProductsRequest {
   string page_token = 2;
   // Optional exact-match category filter.
   string category = 3;
+  // Boost-first ordering (S7): promoted cards lead the feed (storefront
+  // home). The page token then follows the same boosted-first keyset.
+  bool boost_first = 4;
 }
 
 message ListProductsResponse {
@@ -154,6 +159,19 @@ message GetProductsBySkusResponse {
 
 // CreateProductRequest is the seller cabinet write: a new product owned by
 // the merchant. SKU must be globally unique.
+// BoostProduct turns on paid promotion for one merchant card (S7).
+message BoostProductRequest {
+  string product_id = 1;
+  // Ownership guard: the merchant resolved from the seller identity.
+  string merchant_id = 2;
+  // Promotion length in days; clamped server-side (1..30).
+  int32 days = 3;
+}
+
+message BoostProductResponse {
+  Product product = 1;
+}
+
 message CreateProductRequest {
   string sku = 1;
   string title = 2;
@@ -244,6 +262,8 @@ service CatalogService {
   // GetMerchantByUser resolves (and on first use claims) the merchant of a
   // seller user — the seller cabinet identity.
   rpc GetMerchantByUser(GetMerchantByUserRequest) returns (GetMerchantByUserResponse);
+  // BoostProduct activates promotion for one merchant card (S7).
+  rpc BoostProduct(BoostProductRequest) returns (BoostProductResponse);
   // Seller cabinet writes (S3): create/patch/list merchant-owned products.
   rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
   rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);

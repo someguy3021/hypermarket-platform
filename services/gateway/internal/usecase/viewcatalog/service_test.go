@@ -15,6 +15,10 @@ type fakeCatalog struct {
 	getErr   error
 }
 
+func (f *fakeCatalog) Boost(_ context.Context, _, _ string, _ int) (view.Product, error) {
+	return view.Product{}, nil
+}
+
 func (f *fakeCatalog) ListProducts(_ context.Context, _ Query) (Page, error) {
 	return f.listPage, f.listErr
 }

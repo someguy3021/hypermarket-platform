@@ -30,9 +30,10 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page, err := h.svc.List(r.Context(), viewcatalog.Query{
-		Category: q.Get("category"),
-		Cursor:   q.Get("cursor"),
-		Limit:    limit,
+		Category:   q.Get("category"),
+		Cursor:     q.Get("cursor"),
+		Limit:      limit,
+		BoostFirst: q.Get("boost_first") == "1",
 	})
 	if errors.Is(err, viewcatalog.ErrInvalidQuery) {
 		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request"})

@@ -22,6 +22,7 @@ type productDTO struct {
 	ImageURL        string              `json:"image_url"`
 	DiscountPercent int32               `json:"discount_percent,omitempty"`
 	MerchantID      string              `json:"merchant_id,omitempty"`
+	BoostUntil      string              `json:"boost_until,omitempty"`
 	// Attributes are filled only by the single-product read (GetProduct);
 	// list responses keep them out to stay lean.
 	Attributes []productAttributeDTO `json:"attributes,omitempty"`
@@ -57,6 +58,8 @@ func toProductDTO(p view.Product) productDTO {
 		Category:    p.Category,
 		Price:       moneyDTO{MinorUnits: p.Price.MinorUnits, Currency: p.Price.Currency},
 		ImageURL:    p.ImageURL,
+		MerchantID:  p.MerchantID,
+		BoostUntil:  p.BoostUntil,
 		Attributes:  attrs,
 	}
 }

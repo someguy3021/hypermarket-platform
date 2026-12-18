@@ -23,7 +23,13 @@ type SellerProduct = {
   brand: string;
   category: string;
   price: { minor_units: number; currency: string };
+  boost_until?: string;
 };
+
+function isBoosted(p: SellerProduct): boolean {
+  // The gateway emits boost_until only while the promotion is live.
+  return Boolean(p.boost_until);
+}
 
 function authHeaders(contentType?: string): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -90,6 +96,20 @@ export default function SellerProductsPage() {
     await load();
   }
 
+  async function boost(id: string) {
+    const res = await fetch(`/api/v1/seller/products/${id}/boost`, {
+      method: "POST",
+      headers: authHeaders("application/json"),
+      body: JSON.stringify({ days: 7 }),
+    });
+    if (!res.ok) {
+      setError(`Не удалось включить продвижение (${res.status})`);
+      return;
+    }
+    setError("");
+    await load();
+  }
+
   async function patchPrice(id: string, rub: string) {
     const minor = Math.round(Number(rub) * 100);
     if (!minor) {
@@ -144,13 +164,22 @@ export default function SellerProductsPage() {
       <Paper variant="outlined" sx={{ borderRadius: 3 }}>
         <List sx={{ py: 0 }}>
           {(products ?? []).map((p) => (
-            <ListItem key={p.id} divider>
+            <ListItem
+              key={p.id}
+              divider
+              secondaryAction={
+                <Button size="small" variant={isBoosted(p) ? "text" : "outlined"} onClick={() => void boost(p.id)}>
+                  {isBoosted(p) ? "В топе ✓" : "В топ на 7 дней"}
+                </Button>
+              }
+            >
               <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {p.title}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   {p.sku} · {formatPrice(p.price)}
+                  {isBoosted(p) ? ` · продвижение до ${new Date(p.boost_until as string).toLocaleDateString("ru-RU")}` : ""}
                 </Typography>
               </Box>
             </ListItem>

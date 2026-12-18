@@ -24,6 +24,10 @@ type fakeRepo struct {
 	searchErr     error
 }
 
+func (f *fakeRepo) Boost(_ context.Context, _, _ string, _ int) (product.Product, error) {
+	return product.Product{}, nil
+}
+
 func (f *fakeRepo) List(_ context.Context, q ListQuery) (Page, error) {
 	f.listQueries = append(f.listQueries, q)
 	if f.listErr != nil {

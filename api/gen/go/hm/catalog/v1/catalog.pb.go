@@ -154,7 +154,9 @@ type Product struct {
 	Attributes []*ProductAttribute `protobuf:"bytes,9,rep,name=attributes,proto3" json:"attributes,omitempty"`
 	// Merchant (seller) that owns the product. Populated by the batch
 	// by-skus lookup and the single get; drives the seller storefront.
-	MerchantId    string `protobuf:"bytes,10,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	MerchantId string `protobuf:"bytes,10,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	// Paid-promotion horizon (S7, RFC 3339; empty when not boosted).
+	BoostUntil    string `protobuf:"bytes,11,opt,name=boost_until,json=boostUntil,proto3" json:"boost_until,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -255,6 +257,13 @@ func (x *Product) GetAttributes() []*ProductAttribute {
 func (x *Product) GetMerchantId() string {
 	if x != nil {
 		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *Product) GetBoostUntil() string {
+	if x != nil {
+		return x.BoostUntil
 	}
 	return ""
 }
@@ -895,7 +904,10 @@ type ListProductsRequest struct {
 	// Opaque keyset cursor from a previous response's next_page_token.
 	PageToken string `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	// Optional exact-match category filter.
-	Category      string `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"`
+	Category string `protobuf:"bytes,3,opt,name=category,proto3" json:"category,omitempty"`
+	// Boost-first ordering (S7): promoted cards lead the feed (storefront
+	// home). The page token then follows the same boosted-first keyset.
+	BoostFirst    bool `protobuf:"varint,4,opt,name=boost_first,json=boostFirst,proto3" json:"boost_first,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -949,6 +961,13 @@ func (x *ListProductsRequest) GetCategory() string {
 		return x.Category
 	}
 	return ""
+}
+
+func (x *ListProductsRequest) GetBoostFirst() bool {
+	if x != nil {
+		return x.BoostFirst
+	}
+	return false
 }
 
 type ListProductsResponse struct {
@@ -1183,6 +1202,113 @@ func (x *GetProductsBySkusResponse) GetProducts() []*Product {
 
 // CreateProductRequest is the seller cabinet write: a new product owned by
 // the merchant. SKU must be globally unique.
+// BoostProduct turns on paid promotion for one merchant card (S7).
+type BoostProductRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ProductId string                 `protobuf:"bytes,1,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
+	// Ownership guard: the merchant resolved from the seller identity.
+	MerchantId string `protobuf:"bytes,2,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	// Promotion length in days; clamped server-side (1..30).
+	Days          int32 `protobuf:"varint,3,opt,name=days,proto3" json:"days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoostProductRequest) Reset() {
+	*x = BoostProductRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoostProductRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoostProductRequest) ProtoMessage() {}
+
+func (x *BoostProductRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoostProductRequest.ProtoReflect.Descriptor instead.
+func (*BoostProductRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *BoostProductRequest) GetProductId() string {
+	if x != nil {
+		return x.ProductId
+	}
+	return ""
+}
+
+func (x *BoostProductRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *BoostProductRequest) GetDays() int32 {
+	if x != nil {
+		return x.Days
+	}
+	return 0
+}
+
+type BoostProductResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Product       *Product               `protobuf:"bytes,1,opt,name=product,proto3" json:"product,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoostProductResponse) Reset() {
+	*x = BoostProductResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoostProductResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoostProductResponse) ProtoMessage() {}
+
+func (x *BoostProductResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoostProductResponse.ProtoReflect.Descriptor instead.
+func (*BoostProductResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *BoostProductResponse) GetProduct() *Product {
+	if x != nil {
+		return x.Product
+	}
+	return nil
+}
+
 type CreateProductRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Sku         string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
@@ -1200,7 +1326,7 @@ type CreateProductRequest struct {
 
 func (x *CreateProductRequest) Reset() {
 	*x = CreateProductRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1212,7 +1338,7 @@ func (x *CreateProductRequest) String() string {
 func (*CreateProductRequest) ProtoMessage() {}
 
 func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[17]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1225,7 +1351,7 @@ func (x *CreateProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProductRequest.ProtoReflect.Descriptor instead.
 func (*CreateProductRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{17}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CreateProductRequest) GetSku() string {
@@ -1300,7 +1426,7 @@ type UpdateProductRequest struct {
 
 func (x *UpdateProductRequest) Reset() {
 	*x = UpdateProductRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1312,7 +1438,7 @@ func (x *UpdateProductRequest) String() string {
 func (*UpdateProductRequest) ProtoMessage() {}
 
 func (x *UpdateProductRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[18]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1325,7 +1451,7 @@ func (x *UpdateProductRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProductRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProductRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{18}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateProductRequest) GetId() string {
@@ -1375,7 +1501,7 @@ type ListMerchantProductsRequest struct {
 
 func (x *ListMerchantProductsRequest) Reset() {
 	*x = ListMerchantProductsRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[19]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1387,7 +1513,7 @@ func (x *ListMerchantProductsRequest) String() string {
 func (*ListMerchantProductsRequest) ProtoMessage() {}
 
 func (x *ListMerchantProductsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[19]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1400,7 +1526,7 @@ func (x *ListMerchantProductsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMerchantProductsRequest.ProtoReflect.Descriptor instead.
 func (*ListMerchantProductsRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{19}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListMerchantProductsRequest) GetMerchantId() string {
@@ -1433,7 +1559,7 @@ type CreateProductResponse struct {
 
 func (x *CreateProductResponse) Reset() {
 	*x = CreateProductResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[20]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1445,7 +1571,7 @@ func (x *CreateProductResponse) String() string {
 func (*CreateProductResponse) ProtoMessage() {}
 
 func (x *CreateProductResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[20]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1458,7 +1584,7 @@ func (x *CreateProductResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProductResponse.ProtoReflect.Descriptor instead.
 func (*CreateProductResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{20}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateProductResponse) GetProduct() *Product {
@@ -1477,7 +1603,7 @@ type UpdateProductResponse struct {
 
 func (x *UpdateProductResponse) Reset() {
 	*x = UpdateProductResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[21]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1489,7 +1615,7 @@ func (x *UpdateProductResponse) String() string {
 func (*UpdateProductResponse) ProtoMessage() {}
 
 func (x *UpdateProductResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[21]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1502,7 +1628,7 @@ func (x *UpdateProductResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProductResponse.ProtoReflect.Descriptor instead.
 func (*UpdateProductResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{21}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UpdateProductResponse) GetProduct() *Product {
@@ -1522,7 +1648,7 @@ type ListMerchantProductsResponse struct {
 
 func (x *ListMerchantProductsResponse) Reset() {
 	*x = ListMerchantProductsResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[22]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1534,7 +1660,7 @@ func (x *ListMerchantProductsResponse) String() string {
 func (*ListMerchantProductsResponse) ProtoMessage() {}
 
 func (x *ListMerchantProductsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[22]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,7 +1673,7 @@ func (x *ListMerchantProductsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMerchantProductsResponse.ProtoReflect.Descriptor instead.
 func (*ListMerchantProductsResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{22}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListMerchantProductsResponse) GetProducts() []*Product {
@@ -1577,7 +1703,7 @@ type GetSimilarRequest struct {
 
 func (x *GetSimilarRequest) Reset() {
 	*x = GetSimilarRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[23]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1715,7 @@ func (x *GetSimilarRequest) String() string {
 func (*GetSimilarRequest) ProtoMessage() {}
 
 func (x *GetSimilarRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[23]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1728,7 @@ func (x *GetSimilarRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSimilarRequest.ProtoReflect.Descriptor instead.
 func (*GetSimilarRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{23}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetSimilarRequest) GetId() string {
@@ -1630,7 +1756,7 @@ type GetSimilarResponse struct {
 
 func (x *GetSimilarResponse) Reset() {
 	*x = GetSimilarResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[24]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1642,7 +1768,7 @@ func (x *GetSimilarResponse) String() string {
 func (*GetSimilarResponse) ProtoMessage() {}
 
 func (x *GetSimilarResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[24]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1655,7 +1781,7 @@ func (x *GetSimilarResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSimilarResponse.ProtoReflect.Descriptor instead.
 func (*GetSimilarResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{24}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetSimilarResponse) GetProducts() []*Product {
@@ -1679,7 +1805,7 @@ type Merchant struct {
 
 func (x *Merchant) Reset() {
 	*x = Merchant{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[25]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1691,7 +1817,7 @@ func (x *Merchant) String() string {
 func (*Merchant) ProtoMessage() {}
 
 func (x *Merchant) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[25]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1704,7 +1830,7 @@ func (x *Merchant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Merchant.ProtoReflect.Descriptor instead.
 func (*Merchant) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{25}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Merchant) GetId() string {
@@ -1752,7 +1878,7 @@ type GetMerchantByUserRequest struct {
 
 func (x *GetMerchantByUserRequest) Reset() {
 	*x = GetMerchantByUserRequest{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[26]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1764,7 +1890,7 @@ func (x *GetMerchantByUserRequest) String() string {
 func (*GetMerchantByUserRequest) ProtoMessage() {}
 
 func (x *GetMerchantByUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[26]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1777,7 +1903,7 @@ func (x *GetMerchantByUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMerchantByUserRequest.ProtoReflect.Descriptor instead.
 func (*GetMerchantByUserRequest) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{26}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetMerchantByUserRequest) GetUserId() string {
@@ -1799,7 +1925,7 @@ type GetMerchantByUserResponse struct {
 
 func (x *GetMerchantByUserResponse) Reset() {
 	*x = GetMerchantByUserResponse{}
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[27]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1811,7 +1937,7 @@ func (x *GetMerchantByUserResponse) String() string {
 func (*GetMerchantByUserResponse) ProtoMessage() {}
 
 func (x *GetMerchantByUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[27]
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1824,7 +1950,7 @@ func (x *GetMerchantByUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMerchantByUserResponse.ProtoReflect.Descriptor instead.
 func (*GetMerchantByUserResponse) Descriptor() ([]byte, []int) {
-	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{27}
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetMerchantByUserResponse) GetMerchant() *Merchant {
@@ -1842,7 +1968,7 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x05Money\x12\x1f\n" +
 	"\vminor_units\x18\x01 \x01(\x03R\n" +
 	"minorUnits\x12#\n" +
-	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"\xc0\x02\n" +
+	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"\xe1\x02\n" +
 	"\aProduct\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x14\n" +
@@ -1857,7 +1983,9 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"attributes\x12\x1f\n" +
 	"\vmerchant_id\x18\n" +
 	" \x01(\tR\n" +
-	"merchantId\"\x94\x01\n" +
+	"merchantId\x12\x1f\n" +
+	"\vboost_until\x18\v \x01(\tR\n" +
+	"boostUntil\"\x94\x01\n" +
 	"\x10ProductAttribute\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x123\n" +
@@ -1907,12 +2035,14 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts\x12,\n" +
 	"\x06facets\x18\x02 \x03(\v2\x14.hm.catalog.v1.FacetR\x06facets\x12\x14\n" +
 	"\x05total\x18\x03 \x01(\x03R\x05total\x12&\n" +
-	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\"m\n" +
+	"\x0fnext_page_token\x18\x04 \x01(\tR\rnextPageToken\"\x8e\x01\n" +
 	"\x13ListProductsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\x12\x1a\n" +
-	"\bcategory\x18\x03 \x01(\tR\bcategory\"r\n" +
+	"\bcategory\x18\x03 \x01(\tR\bcategory\x12\x1f\n" +
+	"\vboost_first\x18\x04 \x01(\bR\n" +
+	"boostFirst\"r\n" +
 	"\x14ListProductsResponse\x122\n" +
 	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"#\n" +
@@ -1923,7 +2053,15 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x18GetProductsBySkusRequest\x12\x12\n" +
 	"\x04skus\x18\x01 \x03(\tR\x04skus\"O\n" +
 	"\x19GetProductsBySkusResponse\x122\n" +
-	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts\"\xfc\x01\n" +
+	"\bproducts\x18\x01 \x03(\v2\x16.hm.catalog.v1.ProductR\bproducts\"i\n" +
+	"\x13BoostProductRequest\x12\x1d\n" +
+	"\n" +
+	"product_id\x18\x01 \x01(\tR\tproductId\x12\x1f\n" +
+	"\vmerchant_id\x18\x02 \x01(\tR\n" +
+	"merchantId\x12\x12\n" +
+	"\x04days\x18\x03 \x01(\x05R\x04days\"H\n" +
+	"\x14BoostProductResponse\x120\n" +
+	"\aproduct\x18\x01 \x01(\v2\x16.hm.catalog.v1.ProductR\aproduct\"\xfc\x01\n" +
 	"\x14CreateProductRequest\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -1974,7 +2112,7 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x0eSORT_RELEVANCE\x10\x01\x12\x12\n" +
 	"\x0eSORT_PRICE_ASC\x10\x02\x12\x13\n" +
 	"\x0fSORT_PRICE_DESC\x10\x03\x12\x0f\n" +
-	"\vSORT_NEWEST\x10\x042\xc6\a\n" +
+	"\vSORT_NEWEST\x10\x042\x9f\b\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\fListProducts\x12\".hm.catalog.v1.ListProductsRequest\x1a#.hm.catalog.v1.ListProductsResponse\x12Q\n" +
 	"\n" +
@@ -1984,7 +2122,8 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x0eSearchProducts\x12$.hm.catalog.v1.SearchProductsRequest\x1a%.hm.catalog.v1.SearchProductsResponse\x12Q\n" +
 	"\n" +
 	"GetSimilar\x12 .hm.catalog.v1.GetSimilarRequest\x1a!.hm.catalog.v1.GetSimilarResponse\x12f\n" +
-	"\x11GetMerchantByUser\x12'.hm.catalog.v1.GetMerchantByUserRequest\x1a(.hm.catalog.v1.GetMerchantByUserResponse\x12Z\n" +
+	"\x11GetMerchantByUser\x12'.hm.catalog.v1.GetMerchantByUserRequest\x1a(.hm.catalog.v1.GetMerchantByUserResponse\x12W\n" +
+	"\fBoostProduct\x12\".hm.catalog.v1.BoostProductRequest\x1a#.hm.catalog.v1.BoostProductResponse\x12Z\n" +
 	"\rCreateProduct\x12#.hm.catalog.v1.CreateProductRequest\x1a$.hm.catalog.v1.CreateProductResponse\x12Z\n" +
 	"\rUpdateProduct\x12#.hm.catalog.v1.UpdateProductRequest\x1a$.hm.catalog.v1.UpdateProductResponse\x12o\n" +
 	"\x14ListMerchantProducts\x12*.hm.catalog.v1.ListMerchantProductsRequest\x1a+.hm.catalog.v1.ListMerchantProductsResponseB\xc7\x01\n" +
@@ -2003,7 +2142,7 @@ func file_hm_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(Sort)(0),                            // 0: hm.catalog.v1.Sort
 	(*Money)(nil),                        // 1: hm.catalog.v1.Money
@@ -2023,18 +2162,20 @@ var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(*GetProductResponse)(nil),           // 15: hm.catalog.v1.GetProductResponse
 	(*GetProductsBySkusRequest)(nil),     // 16: hm.catalog.v1.GetProductsBySkusRequest
 	(*GetProductsBySkusResponse)(nil),    // 17: hm.catalog.v1.GetProductsBySkusResponse
-	(*CreateProductRequest)(nil),         // 18: hm.catalog.v1.CreateProductRequest
-	(*UpdateProductRequest)(nil),         // 19: hm.catalog.v1.UpdateProductRequest
-	(*ListMerchantProductsRequest)(nil),  // 20: hm.catalog.v1.ListMerchantProductsRequest
-	(*CreateProductResponse)(nil),        // 21: hm.catalog.v1.CreateProductResponse
-	(*UpdateProductResponse)(nil),        // 22: hm.catalog.v1.UpdateProductResponse
-	(*ListMerchantProductsResponse)(nil), // 23: hm.catalog.v1.ListMerchantProductsResponse
-	(*GetSimilarRequest)(nil),            // 24: hm.catalog.v1.GetSimilarRequest
-	(*GetSimilarResponse)(nil),           // 25: hm.catalog.v1.GetSimilarResponse
-	(*Merchant)(nil),                     // 26: hm.catalog.v1.Merchant
-	(*GetMerchantByUserRequest)(nil),     // 27: hm.catalog.v1.GetMerchantByUserRequest
-	(*GetMerchantByUserResponse)(nil),    // 28: hm.catalog.v1.GetMerchantByUserResponse
-	nil,                                  // 29: hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	(*BoostProductRequest)(nil),          // 18: hm.catalog.v1.BoostProductRequest
+	(*BoostProductResponse)(nil),         // 19: hm.catalog.v1.BoostProductResponse
+	(*CreateProductRequest)(nil),         // 20: hm.catalog.v1.CreateProductRequest
+	(*UpdateProductRequest)(nil),         // 21: hm.catalog.v1.UpdateProductRequest
+	(*ListMerchantProductsRequest)(nil),  // 22: hm.catalog.v1.ListMerchantProductsRequest
+	(*CreateProductResponse)(nil),        // 23: hm.catalog.v1.CreateProductResponse
+	(*UpdateProductResponse)(nil),        // 24: hm.catalog.v1.UpdateProductResponse
+	(*ListMerchantProductsResponse)(nil), // 25: hm.catalog.v1.ListMerchantProductsResponse
+	(*GetSimilarRequest)(nil),            // 26: hm.catalog.v1.GetSimilarRequest
+	(*GetSimilarResponse)(nil),           // 27: hm.catalog.v1.GetSimilarResponse
+	(*Merchant)(nil),                     // 28: hm.catalog.v1.Merchant
+	(*GetMerchantByUserRequest)(nil),     // 29: hm.catalog.v1.GetMerchantByUserRequest
+	(*GetMerchantByUserResponse)(nil),    // 30: hm.catalog.v1.GetMerchantByUserResponse
+	nil,                                  // 31: hm.catalog.v1.SearchProductsRequest.FiltersEntry
 }
 var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	1,  // 0: hm.catalog.v1.Product.price:type_name -> hm.catalog.v1.Money
@@ -2044,7 +2185,7 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	5,  // 4: hm.catalog.v1.ListCategoriesResponse.categories:type_name -> hm.catalog.v1.Category
 	9,  // 5: hm.catalog.v1.Facet.values:type_name -> hm.catalog.v1.FacetValue
 	4,  // 6: hm.catalog.v1.FacetValue.value:type_name -> hm.catalog.v1.AttributeValue
-	29, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	31, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
 	1,  // 8: hm.catalog.v1.SearchProductsRequest.price_min:type_name -> hm.catalog.v1.Money
 	1,  // 9: hm.catalog.v1.SearchProductsRequest.price_max:type_name -> hm.catalog.v1.Money
 	0,  // 10: hm.catalog.v1.SearchProductsRequest.sort:type_name -> hm.catalog.v1.Sort
@@ -2053,39 +2194,42 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	2,  // 13: hm.catalog.v1.ListProductsResponse.products:type_name -> hm.catalog.v1.Product
 	2,  // 14: hm.catalog.v1.GetProductResponse.product:type_name -> hm.catalog.v1.Product
 	2,  // 15: hm.catalog.v1.GetProductsBySkusResponse.products:type_name -> hm.catalog.v1.Product
-	1,  // 16: hm.catalog.v1.CreateProductRequest.price:type_name -> hm.catalog.v1.Money
-	1,  // 17: hm.catalog.v1.UpdateProductRequest.price:type_name -> hm.catalog.v1.Money
-	2,  // 18: hm.catalog.v1.CreateProductResponse.product:type_name -> hm.catalog.v1.Product
-	2,  // 19: hm.catalog.v1.UpdateProductResponse.product:type_name -> hm.catalog.v1.Product
-	2,  // 20: hm.catalog.v1.ListMerchantProductsResponse.products:type_name -> hm.catalog.v1.Product
-	2,  // 21: hm.catalog.v1.GetSimilarResponse.products:type_name -> hm.catalog.v1.Product
-	26, // 22: hm.catalog.v1.GetMerchantByUserResponse.merchant:type_name -> hm.catalog.v1.Merchant
-	4,  // 23: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
-	12, // 24: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
-	14, // 25: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
-	16, // 26: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
-	6,  // 27: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
-	10, // 28: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
-	24, // 29: hm.catalog.v1.CatalogService.GetSimilar:input_type -> hm.catalog.v1.GetSimilarRequest
-	27, // 30: hm.catalog.v1.CatalogService.GetMerchantByUser:input_type -> hm.catalog.v1.GetMerchantByUserRequest
-	18, // 31: hm.catalog.v1.CatalogService.CreateProduct:input_type -> hm.catalog.v1.CreateProductRequest
-	19, // 32: hm.catalog.v1.CatalogService.UpdateProduct:input_type -> hm.catalog.v1.UpdateProductRequest
-	20, // 33: hm.catalog.v1.CatalogService.ListMerchantProducts:input_type -> hm.catalog.v1.ListMerchantProductsRequest
-	13, // 34: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
-	15, // 35: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
-	17, // 36: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
-	7,  // 37: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
-	11, // 38: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
-	25, // 39: hm.catalog.v1.CatalogService.GetSimilar:output_type -> hm.catalog.v1.GetSimilarResponse
-	28, // 40: hm.catalog.v1.CatalogService.GetMerchantByUser:output_type -> hm.catalog.v1.GetMerchantByUserResponse
-	21, // 41: hm.catalog.v1.CatalogService.CreateProduct:output_type -> hm.catalog.v1.CreateProductResponse
-	22, // 42: hm.catalog.v1.CatalogService.UpdateProduct:output_type -> hm.catalog.v1.UpdateProductResponse
-	23, // 43: hm.catalog.v1.CatalogService.ListMerchantProducts:output_type -> hm.catalog.v1.ListMerchantProductsResponse
-	34, // [34:44] is the sub-list for method output_type
-	24, // [24:34] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	2,  // 16: hm.catalog.v1.BoostProductResponse.product:type_name -> hm.catalog.v1.Product
+	1,  // 17: hm.catalog.v1.CreateProductRequest.price:type_name -> hm.catalog.v1.Money
+	1,  // 18: hm.catalog.v1.UpdateProductRequest.price:type_name -> hm.catalog.v1.Money
+	2,  // 19: hm.catalog.v1.CreateProductResponse.product:type_name -> hm.catalog.v1.Product
+	2,  // 20: hm.catalog.v1.UpdateProductResponse.product:type_name -> hm.catalog.v1.Product
+	2,  // 21: hm.catalog.v1.ListMerchantProductsResponse.products:type_name -> hm.catalog.v1.Product
+	2,  // 22: hm.catalog.v1.GetSimilarResponse.products:type_name -> hm.catalog.v1.Product
+	28, // 23: hm.catalog.v1.GetMerchantByUserResponse.merchant:type_name -> hm.catalog.v1.Merchant
+	4,  // 24: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
+	12, // 25: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
+	14, // 26: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
+	16, // 27: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
+	6,  // 28: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
+	10, // 29: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
+	26, // 30: hm.catalog.v1.CatalogService.GetSimilar:input_type -> hm.catalog.v1.GetSimilarRequest
+	29, // 31: hm.catalog.v1.CatalogService.GetMerchantByUser:input_type -> hm.catalog.v1.GetMerchantByUserRequest
+	18, // 32: hm.catalog.v1.CatalogService.BoostProduct:input_type -> hm.catalog.v1.BoostProductRequest
+	20, // 33: hm.catalog.v1.CatalogService.CreateProduct:input_type -> hm.catalog.v1.CreateProductRequest
+	21, // 34: hm.catalog.v1.CatalogService.UpdateProduct:input_type -> hm.catalog.v1.UpdateProductRequest
+	22, // 35: hm.catalog.v1.CatalogService.ListMerchantProducts:input_type -> hm.catalog.v1.ListMerchantProductsRequest
+	13, // 36: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
+	15, // 37: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
+	17, // 38: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
+	7,  // 39: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
+	11, // 40: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
+	27, // 41: hm.catalog.v1.CatalogService.GetSimilar:output_type -> hm.catalog.v1.GetSimilarResponse
+	30, // 42: hm.catalog.v1.CatalogService.GetMerchantByUser:output_type -> hm.catalog.v1.GetMerchantByUserResponse
+	19, // 43: hm.catalog.v1.CatalogService.BoostProduct:output_type -> hm.catalog.v1.BoostProductResponse
+	23, // 44: hm.catalog.v1.CatalogService.CreateProduct:output_type -> hm.catalog.v1.CreateProductResponse
+	24, // 45: hm.catalog.v1.CatalogService.UpdateProduct:output_type -> hm.catalog.v1.UpdateProductResponse
+	25, // 46: hm.catalog.v1.CatalogService.ListMerchantProducts:output_type -> hm.catalog.v1.ListMerchantProductsResponse
+	36, // [36:47] is the sub-list for method output_type
+	25, // [25:36] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_hm_catalog_v1_catalog_proto_init() }
@@ -2104,7 +2248,7 @@ func file_hm_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_catalog_v1_catalog_proto_rawDesc), len(file_hm_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   29,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

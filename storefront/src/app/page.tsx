@@ -18,7 +18,7 @@ export default async function CatalogPage({
   let data;
   let failed = false;
   try {
-    data = await fetchProducts(cursor);
+    data = await fetchProducts(cursor, { boostFirst: !cursor });
   } catch {
     failed = true;
   }

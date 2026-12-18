@@ -25,9 +25,10 @@ func NewServer(svc *catalog.Service, log *slog.Logger) *Server {
 
 func (s *Server) ListProducts(ctx context.Context, req *catalogv1.ListProductsRequest) (*catalogv1.ListProductsResponse, error) {
 	page, err := s.svc.List(ctx, catalog.ListQuery{
-		Category: req.GetCategory(),
-		Cursor:   req.GetPageToken(),
-		Limit:    int(req.GetPageSize()),
+		Category:   req.GetCategory(),
+		Cursor:     req.GetPageToken(),
+		Limit:      int(req.GetPageSize()),
+		BoostFirst: req.GetBoostFirst(),
 	})
 	if err != nil {
 		return nil, mapError(s.log, err)
@@ -120,6 +121,14 @@ func (s *Server) ListMerchantProducts(ctx context.Context, req *catalogv1.ListMe
 		Products:      items,
 		NextPageToken: page.NextCursor,
 	}, nil
+}
+
+func (s *Server) BoostProduct(ctx context.Context, req *catalogv1.BoostProductRequest) (*catalogv1.BoostProductResponse, error) {
+	p, err := s.svc.BoostProduct(ctx, req.GetProductId(), req.GetMerchantId(), int(req.GetDays()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.BoostProductResponse{Product: toProtoProduct(p)}, nil
 }
 
 func (s *Server) GetMerchantByUser(ctx context.Context, req *catalogv1.GetMerchantByUserRequest) (*catalogv1.GetMerchantByUserResponse, error) {

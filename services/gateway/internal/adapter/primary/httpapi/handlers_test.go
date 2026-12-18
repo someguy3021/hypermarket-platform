@@ -350,6 +350,10 @@ func TestCreateOrderSurfacesUpstreamFailure(t *testing.T) {
 	}
 }
 
+func (p *fakePort) Boost(_ context.Context, _, _ string, _ int) (view.Product, error) {
+	return view.Product{}, nil
+}
+
 func (p *fakePort) Similar(ctx context.Context, id string, limit int) ([]view.Product, error) {
 	return nil, nil
 }

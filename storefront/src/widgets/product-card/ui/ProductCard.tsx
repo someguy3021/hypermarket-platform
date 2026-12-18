@@ -86,6 +86,20 @@ export function ProductCard({ product }: { product: Product }) {
             "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 500, color: "#334155" },
           }}
         />
+        {product.boost_until ? (
+          <Chip
+            size="small"
+            color="primary"
+            label="Продвижение"
+            sx={{
+              position: "absolute",
+              top: 8,
+              left: 8,
+              height: 20,
+              "& .MuiChip-label": { px: 1, fontSize: 10, fontWeight: 700 },
+            }}
+          />
+        ) : null}
         {product.discount_percent ? (
           <Chip
             size="small"

@@ -28,6 +28,11 @@ func NewService(catalog CatalogPort, log *slog.Logger) *Service {
 // List returns a storefront page. Any catalog failure degrades the response
 // instead of failing the request: the storefront stays alive (HTTP 200 with
 // degraded=true), and the caller decides how to render the fallback.
+// Boost activates paid promotion for one merchant card (S7).
+func (s *Service) Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error) {
+	return s.catalog.Boost(ctx, productID, merchantID, days)
+}
+
 func (s *Service) List(ctx context.Context, q Query) (Page, error) {
 	ctx, done := obs.Span(ctx, "viewcatalog.List")
 	defer done()

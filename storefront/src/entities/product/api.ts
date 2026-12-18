@@ -17,6 +17,8 @@ export type Product = {
   price: Money;
   image_url: string;
   discount_percent?: number;
+  // Paid promotion horizon (S7, RFC 3339) — absent when not boosted.
+  boost_until?: string;
   attributes?: ProductAttribute[];
 };
 
@@ -26,11 +28,18 @@ export type ListResponse = {
   degraded: boolean;
 };
 
-export async function fetchProducts(cursor?: string): Promise<ListResponse> {
+export async function fetchProducts(
+  cursor?: string,
+  opts?: { boostFirst?: boolean },
+): Promise<ListResponse> {
   const url = new URL("/api/v1/products", GATEWAY_BASE_URL);
   url.searchParams.set("limit", "24");
   if (cursor) {
     url.searchParams.set("cursor", cursor);
+  }
+  // The home feed leads with promoted cards (S7 paid promotion).
+  if (opts?.boostFirst) {
+    url.searchParams.set("boost_first", "1");
   }
   const res = await fetch(url, { next: { revalidate: 15 } });
   if (!res.ok) {

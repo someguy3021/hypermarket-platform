@@ -23,6 +23,8 @@ type ListQuery struct {
 	Limit    int
 	// MerchantID scopes the listing to one seller (cabinet).
 	MerchantID string
+	// BoostFirst leads the feed with actively promoted cards (S7).
+	BoostFirst bool
 }
 
 // Page is one slice of the product listing.
@@ -53,4 +55,7 @@ type Repository interface {
 	Create(ctx context.Context, p product.Product) (product.Product, error)
 	// Update patches mutable fields, ownership-scoped by merchant_id.
 	Update(ctx context.Context, p product.Product) (product.Product, error)
+	// Boost activates paid promotion for one merchant card (S7),
+	// ownership-scoped; returns the fresh card.
+	Boost(ctx context.Context, productID, merchantID string, days int) (product.Product, error)
 }
