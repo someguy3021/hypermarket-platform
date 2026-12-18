@@ -66,6 +66,10 @@ live stack.
   trace IDs, OTel OTLP tracing, `/healthz` + `/readyz` + `/metrics` (gRPC and
   HTTP), panic-recovering interceptors, graceful drain, migrations as an
   explicit lifecycle step, non-root images.
+- **Seller platform** — merchants own products (merchant_id snapshots ride
+  the checkout saga), role-guarded seller API on the gateway, and the full
+  cabinet above; the commission is a per-line snapshot, so tariff changes
+  never rewrite financial history.
 - **Clean architecture per service** — `domain → usecase (ports) → adapters`;
   domain layers import nothing outside the standard library. The storefront
   follows Feature-Sliced Design — and **both boundaries are enforced by the
@@ -167,15 +171,35 @@ gateway · auth/users · catalog · cart · checkout/orders · inventory · paym
 ## Demo access
 
 The compose stack seeds demo data: 75 products with artwork and attributes,
-reviews with ratings, promo codes, a pickup-point network and two ready
+reviews with ratings, promo codes, a pickup-point network and three ready
 accounts (registration also works — it creates a `buyer`):
 
 | Login | Password | Role | Unlocks |
 |---|---|---|---|
-| `demo` | `password123` | buyer | order history, verified-buyer reviews, cart merge on sign-in |
+| `demo` | `password123` | buyer | order history, verified-buyer reviews, Q&A on product cards, cart merge on sign-in |
+| `seller` | `password123` | seller | `/seller` — the Ozon Seller-class cabinet (see below) |
 | `admin` | `password123` | admin | `/admin` — live orders, notifications, campaign CRUD |
 
 Promo codes for the checkout: **OZON10** (−10%), **WELCOME5** (−5%).
+
+### Seller cabinet (`/seller`)
+
+Sign in as `seller` and the storefront grows a full Ozon Seller-class
+cabinet (screenshot set in `docs/screenshots/dark/seller/`):
+
+- **Дашборд** — 30-day paid revenue, order count, top-3 SKUs (SQL rollup);
+- **Заказы** — merchant order lines with FBS shipping control
+  (`Собирается → Собран → Отгружен`), which the buyer sees live on the
+  order page;
+- **Товары** — create product cards, edit prices, one-click paid boost
+  («В топ на 7 дней» — the storefront home feed leads with promoted cards);
+- **Финансы** — the commission report: per-line platform fee frozen at
+  order time (15% demo tariff), totals over all paid lines, CSV export
+  (UTF-8 BOM, Excel-ready);
+- **Реклама** — self-serve carousel banners on the storefront home with
+  honest impression / click / CTR counters;
+- **Отзывы / Q&A** — answer every review and buyer question; answers are
+  public on the product card.
 
 ## Docs
 
