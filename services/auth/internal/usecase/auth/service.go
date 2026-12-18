@@ -79,19 +79,21 @@ func (s *Service) Register(ctx context.Context, username, password, role string)
 		return user.User{}, err
 	}
 	// Only buyer/seller are registrable; admin is seeded, never self-created.
-	switch role {
-	case "", user.RoleBuyer.String():
-		role = user.RoleBuyer.String()
-	case user.RoleSeller.String():
-		role = user.RoleSeller.String()
+	// Empty role defaults to buyer.
+	r := user.RoleBuyer
+	if role != "" {
+		r = user.Role(role)
+	}
+	switch r {
+	case user.RoleBuyer, user.RoleSeller:
 	default:
-		return user.User{}, fmt.Errorf("%w: role %q is not registrable", ErrInvalidCredentials, role)
+		return user.User{}, fmt.Errorf("%w: role %q is not registrable", ErrInvalidQuery, role)
 	}
 	hash, err := s.hasher.Hash(password)
 	if err != nil {
 		return user.User{}, fmt.Errorf("hash password: %w", err)
 	}
-	return s.users.Create(ctx, username, hash, role)
+	return s.users.Create(ctx, username, hash, r)
 }
 
 // Login verifies credentials and issues the first token pair.

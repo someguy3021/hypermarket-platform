@@ -87,17 +87,17 @@ func (c Cart) SetQuantity(sku string, quantity int32) (Cart, error) {
 	if quantity == 0 {
 		return c.RemoveItem(sku), nil
 	}
-	items := make([]CartItem, 0, len(c.Items)+1)
+	items := make([]Item, 0, len(c.Items)+1)
 	for _, it := range c.Items {
 		if it.SKU == sku {
-			items = append(items, CartItem{SKU: sku, Quantity: quantity})
+			items = append(items, Item{SKU: sku, Quantity: quantity})
 			continue
 		}
 		items = append(items, it)
 	}
 	if len(items) == len(c.Items) {
 		// The line did not exist: treat as an add.
-		items = append(items, CartItem{SKU: sku, Quantity: quantity})
+		items = append(items, Item{SKU: sku, Quantity: quantity})
 	}
 	return Cart{Items: items}, nil
 }

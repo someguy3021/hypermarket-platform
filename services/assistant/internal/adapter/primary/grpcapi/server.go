@@ -138,11 +138,11 @@ func toProtoUsage(u assistant.Usage) *assistantv1.Usage {
 }
 
 func toProtoProduct(p usecase.Product) *catalogv1.Product {
-	var attrs map[string]*catalogv1.AttributeValue
+	var attrs []*catalogv1.ProductAttribute
 	if len(p.Attributes) > 0 {
-		attrs = make(map[string]*catalogv1.AttributeValue, len(p.Attributes))
+		attrs = make([]*catalogv1.ProductAttribute, 0, len(p.Attributes))
 		for key, v := range p.Attributes {
-			attrs[key] = toProtoAttrValue(v)
+			attrs = append(attrs, &catalogv1.ProductAttribute{Key: key, Value: toProtoAttrValue(v)})
 		}
 	}
 	return &catalogv1.Product{

@@ -110,8 +110,8 @@ func toProduct(p *catalogv1.Product) usecase.Product {
 	}
 	if len(p.GetAttributes()) > 0 {
 		out.Attributes = make(map[string]usecase.Value, len(p.GetAttributes()))
-		for key, v := range p.GetAttributes() {
-			out.Attributes[key] = fromProtoValue(v)
+		for _, a := range p.GetAttributes() {
+			out.Attributes[a.GetKey()] = fromProtoValue(a.GetValue())
 		}
 	}
 	return out

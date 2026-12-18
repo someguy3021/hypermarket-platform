@@ -146,7 +146,7 @@ func TestRegisterLoginRefreshHappyPath(t *testing.T) {
 	svc := newSvc()
 	ctx := context.Background()
 
-	if _, err := svc.Register(ctx, "anna", "password123"); err != nil {
+	if _, err := svc.Register(ctx, "anna", "password123", ""); err != nil {
 		t.Fatalf("register: %v", err)
 	}
 	pair, err := svc.Login(ctx, "anna", "password123")
@@ -174,7 +174,7 @@ func TestRefreshReuseRevokesSession(t *testing.T) {
 
 	svc := newSvc()
 	ctx := context.Background()
-	if _, err := svc.Register(ctx, "anna", "password123"); err != nil {
+	if _, err := svc.Register(ctx, "anna", "password123", ""); err != nil {
 		t.Fatalf("register: %v", err)
 	}
 	pair, _ := svc.Login(ctx, "anna", "password123")
@@ -194,7 +194,7 @@ func TestBadCredentials(t *testing.T) {
 
 	svc := newSvc()
 	ctx := context.Background()
-	if _, err := svc.Register(ctx, "anna", "password123"); err != nil {
+	if _, err := svc.Register(ctx, "anna", "password123", ""); err != nil {
 		t.Fatalf("register: %v", err)
 	}
 	if _, err := svc.Login(ctx, "anna", "wrongpass1"); !errors.Is(err, user.ErrBadCredentials) {
@@ -211,16 +211,16 @@ func TestRegisterValidation(t *testing.T) {
 
 	svc := newSvc()
 	ctx := context.Background()
-	if _, err := svc.Register(ctx, "ab", "password123"); !errors.Is(err, user.ErrInvalid) {
+	if _, err := svc.Register(ctx, "ab", "password123", ""); !errors.Is(err, user.ErrInvalid) {
 		t.Fatalf("short username: %v", err)
 	}
-	if _, err := svc.Register(ctx, "anna", "short"); !errors.Is(err, user.ErrInvalid) {
+	if _, err := svc.Register(ctx, "anna", "short", ""); !errors.Is(err, user.ErrInvalid) {
 		t.Fatalf("short password: %v", err)
 	}
-	if _, err := svc.Register(ctx, "anna", "password123"); err != nil {
+	if _, err := svc.Register(ctx, "anna", "password123", ""); err != nil {
 		t.Fatalf("valid: %v", err)
 	}
-	if _, err := svc.Register(ctx, "anna", "password456"); !errors.Is(err, user.ErrUsernameTaken) {
+	if _, err := svc.Register(ctx, "anna", "password456", ""); !errors.Is(err, user.ErrUsernameTaken) {
 		t.Fatalf("duplicate: %v", err)
 	}
 }
