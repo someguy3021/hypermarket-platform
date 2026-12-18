@@ -69,6 +69,27 @@ export default function SellerFinancePage() {
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [error, setError] = useState("");
 
+  // The CSV needs the Authorization header, so a plain <a href> would 401:
+  // fetch it as a blob and hand it to the browser as a download instead.
+  const downloadCsv = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/seller/finance.csv", {
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        throw new Error(`gateway ${res.status}`);
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "finance-report.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось скачать CSV");
+    }
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/v1/seller/finance?limit=50", {
@@ -127,9 +148,7 @@ export default function SellerFinancePage() {
           variant="outlined"
           size="small"
           startIcon={<DownloadIcon />}
-          href="/api/v1/seller/finance.csv"
-          target="_blank"
-          rel="noopener"
+          onClick={() => void downloadCsv()}
         >
           Экспорт CSV
         </Button>
