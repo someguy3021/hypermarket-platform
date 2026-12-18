@@ -152,6 +152,51 @@ message GetProductsBySkusResponse {
   repeated Product products = 1;
 }
 
+// CreateProductRequest is the seller cabinet write: a new product owned by
+// the merchant. SKU must be globally unique.
+message CreateProductRequest {
+  string sku = 1;
+  string title = 2;
+  string description = 3;
+  string brand = 4;
+  string category = 5;
+  Money price = 6;
+  string image_url = 7;
+  // Owner (resolved by the gateway from the seller JWT).
+  string merchant_id = 8;
+}
+
+// UpdateProductRequest patches mutable fields of one merchant-owned
+// product; empty fields keep their values. Ownership is enforced by the
+// (id, merchant_id) pair.
+message UpdateProductRequest {
+  string id = 1;
+  string merchant_id = 2;
+  string title = 3;
+  string description = 4;
+  Money price = 5;
+}
+
+// ListMerchantProductsRequest is the cabinet listing of one merchant.
+message ListMerchantProductsRequest {
+  string merchant_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message CreateProductResponse {
+  Product product = 1;
+}
+
+message UpdateProductResponse {
+  Product product = 1;
+}
+
+message ListMerchantProductsResponse {
+  repeated Product products = 1;
+  string next_page_token = 2;
+}
+
 // GetSimilarRequest asks for nearest-neighbour products of the anchor id.
 message GetSimilarRequest {
   // Product id to find neighbours for.
@@ -199,4 +244,8 @@ service CatalogService {
   // GetMerchantByUser resolves (and on first use claims) the merchant of a
   // seller user — the seller cabinet identity.
   rpc GetMerchantByUser(GetMerchantByUserRequest) returns (GetMerchantByUserResponse);
+  // Seller cabinet writes (S3): create/patch/list merchant-owned products.
+  rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+  rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);
+  rpc ListMerchantProducts(ListMerchantProductsRequest) returns (ListMerchantProductsResponse);
 }
