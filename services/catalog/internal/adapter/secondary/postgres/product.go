@@ -128,9 +128,8 @@ func (r *ProductRepository) List(ctx context.Context, q catalog.ListQuery) (cata
 		}
 		items = append(items, p)
 		lastCreated = created
-		if p.BoostUntil != "" {
-			lastBoosted = true
-		}
+		// The cursor must encode the LAST row's boosted state — reset per row.
+		lastBoosted = p.BoostUntil != ""
 	}
 	if err := rows.Err(); err != nil {
 		return catalog.Page{}, fmt.Errorf("list products: %w", err)
