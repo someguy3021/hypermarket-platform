@@ -33,9 +33,9 @@ func (c *Client) ListReviews(
 	defer cancel()
 
 	resp, err := c.reviews.ListReviews(ctx, &reviewsv1.ListReviewsRequest{
-		Sku:        sku,
-		PageSize:   int32(limit),
-		PageToken:  cursor,
+		Sku:       sku,
+		PageSize:  int32(limit),
+		PageToken: cursor,
 	})
 	if err != nil {
 		return viewreviews.ReviewPage{}, fmt.Errorf("reviewsgrpc: list: %w", err)

@@ -7,6 +7,11 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: 1,
+  // Serial by design: the suite runs against the LIVE compose stack and
+  // the flows share seeded SKUs and mutable state (cart, orders, Q&A) —
+  // parallel workers race each other on the same demo data.
+  workers: 1,
+  fullyParallel: false,
   use: {
     // E2E_BASE_URL lets a dev server (pnpm dev) stand in for the compose
     // storefront while iterating on fixes.

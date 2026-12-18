@@ -37,7 +37,9 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 | Линт | `make vet` · витрина: `cd storefront && pnpm lint` (oxlint) |
 | Юнит-тесты | `make test` |
 | Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory; catalog — гибридный поиск; checkout — orders/outbox, накатывают миграции сами) |
-| Покрытие | `make coverage` (per-module `go test -coverprofile` + merge → `coverage.out` → `devst coverage`; зоны — devst.json) |
+| Покрытие | `make coverage` (per-module `go test -coverprofile` + merge → `coverage.out` → `devst coverage`; зоны — devst.json) · профили интеграционных прогонов сливается из `deploy/covtmp/` |
+| Интеграционные (пакетный раннер) | `deploy/integration-tests.sh` — catalog/checkout/inventory против одноразовых БД (ct/co/inv_test) на сети compose, миграции сами; профили в `deploy/covtmp/` |
+| E2E (Playwright) | `cd storefront && pnpm e2e` — 34 спека против живого стека (serial: workers=1 — тесты мутируют общие демо-данные); браузеры: `npx playwright install` |
 | Зависимости | `devst deps check` (реестр: docs/dependencies.md, «Зачем» обязателен) |
 | Proto | `make proto` (buf lint + generate; плагины в `~/go/bin`) |
 | Локальный стек | `make stack-up [ENV=.env] [BUILD=1]` — устойчивый подъём: ждёт docker → compose up → ждёт postgres healthy (безопасен на холодной VM и после некрасивого килла) · `make stack-stop` — graceful stop перед выключением VM · `make compose-up [ENV=.env.lite\|nano\|edge]` / `make compose-down` — сырой compose (build/пересоздать/снести; профили — docs/architecture/04-deploy-profiles.md) |
