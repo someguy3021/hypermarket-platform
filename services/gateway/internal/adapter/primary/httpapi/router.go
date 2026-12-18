@@ -90,6 +90,9 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		// Reads: catalog views with degradation.
 		r.Get("/api/v1/categories", h.categories)
 		r.Get("/api/v1/products", h.list)
+		// Phase S7: self-serve banner surface (public carousel feed).
+		r.Get("/api/v1/banners", h.activeBanners)
+		r.Post("/api/v1/banners/{id}/click", h.trackBannerClick)
 		r.Get("/api/v1/products/by-skus", h.bySkus) // static: wins over {id}
 		r.Get("/api/v1/products/{id}", h.get)
 		r.Get("/api/v1/products/{id}/similar", h.similar)
@@ -108,6 +111,9 @@ func NewRouter(cfg Config, catalog *viewcatalog.Service, orders *viewcheckout.Se
 		r.Post("/api/v1/seller/products", h.createSellerProduct)
 		r.Patch("/api/v1/seller/products/{id}", h.updateSellerProduct)
 		r.Post("/api/v1/seller/products/{id}/boost", h.boostSellerProduct)
+		// Phase S7: self-serve banner management.
+		r.Post("/api/v1/seller/banners", h.createSellerBanner)
+		r.Get("/api/v1/seller/banners", h.listSellerBanners)
 		// Reviews: attached to the product's SKU; the card page knows it.
 		r.Get("/api/v1/reviews", h.productReviews)
 		r.Post("/api/v1/reviews", h.addReview)

@@ -13,6 +13,32 @@ import (
 	"github.com/someguy3021/hypermarket-platform/services/gateway/internal/usecase/viewcatalog"
 )
 
+// activeBanners implements GET /api/v1/banners — the storefront carousel
+// feed; each serve counts one impression (S7).
+func (h *handlers) activeBanners(w http.ResponseWriter, r *http.Request) {
+	limit, perr := strconv.Atoi(r.URL.Query().Get("limit"))
+	if perr != nil || limit <= 0 || limit > 10 {
+		limit = 5
+	}
+	items, err := h.svc.ActiveBanners(r.Context(), limit)
+	if err != nil {
+		// The carousel is decorative: degrade to empty instead of an error.
+		items = []view.Banner{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"banners": items})
+}
+
+// trackBannerClick implements POST /api/v1/banners/{id}/click — the
+// public CTA click counter (S7).
+func (h *handlers) trackBannerClick(w http.ResponseWriter, r *http.Request) {
+	clicks, err := h.svc.TrackBannerClick(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "click unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"clicks": clicks})
+}
+
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 

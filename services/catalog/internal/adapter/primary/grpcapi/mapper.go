@@ -3,7 +3,23 @@ package grpcapi
 import (
 	catalogv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/catalog/v1"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 )
+
+func toProtoBanner(b taxonomy.PromoBanner) *catalogv1.PromoBanner {
+	return &catalogv1.PromoBanner{
+		Id:          b.ID,
+		MerchantId:  b.MerchantID,
+		Title:       b.Title,
+		Subtitle:    b.Subtitle,
+		CtaHref:     b.CTAHref,
+		ColorFrom:   b.ColorFrom,
+		ColorTo:     b.ColorTo,
+		Active:      b.Active,
+		Impressions: b.Impressions,
+		Clicks:      b.Clicks,
+	}
+}
 
 func toProtoProduct(p product.Product) *catalogv1.Product {
 	attrs := make([]*catalogv1.ProductAttribute, 0, len(p.AttributeList))

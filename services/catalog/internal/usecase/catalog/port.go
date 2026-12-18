@@ -58,4 +58,11 @@ type Repository interface {
 	// Boost activates paid promotion for one merchant card (S7),
 	// ownership-scoped; returns the fresh card.
 	Boost(ctx context.Context, productID, merchantID string, days int) (product.Product, error)
+	// Self-serve promo banners (S7): create, own listing with stats,
+	// active carousel feed (counts one impression per serve) and the
+	// public click tracker.
+	CreateBanner(ctx context.Context, b taxonomy.PromoBanner) (taxonomy.PromoBanner, error)
+	ListMerchantBanners(ctx context.Context, merchantID string) ([]taxonomy.PromoBanner, error)
+	ListActiveBanners(ctx context.Context, limit int) ([]taxonomy.PromoBanner, error)
+	TrackBannerClick(ctx context.Context, bannerID string) (int64, error)
 }

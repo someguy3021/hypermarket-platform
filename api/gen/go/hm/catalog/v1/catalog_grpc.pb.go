@@ -32,6 +32,10 @@ const (
 	CatalogService_GetSimilar_FullMethodName           = "/hm.catalog.v1.CatalogService/GetSimilar"
 	CatalogService_GetMerchantByUser_FullMethodName    = "/hm.catalog.v1.CatalogService/GetMerchantByUser"
 	CatalogService_BoostProduct_FullMethodName         = "/hm.catalog.v1.CatalogService/BoostProduct"
+	CatalogService_CreateBanner_FullMethodName         = "/hm.catalog.v1.CatalogService/CreateBanner"
+	CatalogService_ListMerchantBanners_FullMethodName  = "/hm.catalog.v1.CatalogService/ListMerchantBanners"
+	CatalogService_ListActiveBanners_FullMethodName    = "/hm.catalog.v1.CatalogService/ListActiveBanners"
+	CatalogService_TrackBannerClick_FullMethodName     = "/hm.catalog.v1.CatalogService/TrackBannerClick"
 	CatalogService_CreateProduct_FullMethodName        = "/hm.catalog.v1.CatalogService/CreateProduct"
 	CatalogService_UpdateProduct_FullMethodName        = "/hm.catalog.v1.CatalogService/UpdateProduct"
 	CatalogService_ListMerchantProducts_FullMethodName = "/hm.catalog.v1.CatalogService/ListMerchantProducts"
@@ -54,6 +58,12 @@ type CatalogServiceClient interface {
 	GetMerchantByUser(ctx context.Context, in *GetMerchantByUserRequest, opts ...grpc.CallOption) (*GetMerchantByUserResponse, error)
 	// BoostProduct activates promotion for one merchant card (S7).
 	BoostProduct(ctx context.Context, in *BoostProductRequest, opts ...grpc.CallOption) (*BoostProductResponse, error)
+	// Self-serve promo banners (S7): create, list own, list active for the
+	// storefront carousel, and one public click tracker.
+	CreateBanner(ctx context.Context, in *CreateBannerRequest, opts ...grpc.CallOption) (*CreateBannerResponse, error)
+	ListMerchantBanners(ctx context.Context, in *ListMerchantBannersRequest, opts ...grpc.CallOption) (*ListMerchantBannersResponse, error)
+	ListActiveBanners(ctx context.Context, in *ListActiveBannersRequest, opts ...grpc.CallOption) (*ListActiveBannersResponse, error)
+	TrackBannerClick(ctx context.Context, in *TrackBannerClickRequest, opts ...grpc.CallOption) (*TrackBannerClickResponse, error)
 	// Seller cabinet writes (S3): create/patch/list merchant-owned products.
 	CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*CreateProductResponse, error)
 	UpdateProduct(ctx context.Context, in *UpdateProductRequest, opts ...grpc.CallOption) (*UpdateProductResponse, error)
@@ -148,6 +158,46 @@ func (c *catalogServiceClient) BoostProduct(ctx context.Context, in *BoostProduc
 	return out, nil
 }
 
+func (c *catalogServiceClient) CreateBanner(ctx context.Context, in *CreateBannerRequest, opts ...grpc.CallOption) (*CreateBannerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateBannerResponse)
+	err := c.cc.Invoke(ctx, CatalogService_CreateBanner_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) ListMerchantBanners(ctx context.Context, in *ListMerchantBannersRequest, opts ...grpc.CallOption) (*ListMerchantBannersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMerchantBannersResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListMerchantBanners_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) ListActiveBanners(ctx context.Context, in *ListActiveBannersRequest, opts ...grpc.CallOption) (*ListActiveBannersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListActiveBannersResponse)
+	err := c.cc.Invoke(ctx, CatalogService_ListActiveBanners_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *catalogServiceClient) TrackBannerClick(ctx context.Context, in *TrackBannerClickRequest, opts ...grpc.CallOption) (*TrackBannerClickResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TrackBannerClickResponse)
+	err := c.cc.Invoke(ctx, CatalogService_TrackBannerClick_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *catalogServiceClient) CreateProduct(ctx context.Context, in *CreateProductRequest, opts ...grpc.CallOption) (*CreateProductResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateProductResponse)
@@ -195,6 +245,12 @@ type CatalogServiceServer interface {
 	GetMerchantByUser(context.Context, *GetMerchantByUserRequest) (*GetMerchantByUserResponse, error)
 	// BoostProduct activates promotion for one merchant card (S7).
 	BoostProduct(context.Context, *BoostProductRequest) (*BoostProductResponse, error)
+	// Self-serve promo banners (S7): create, list own, list active for the
+	// storefront carousel, and one public click tracker.
+	CreateBanner(context.Context, *CreateBannerRequest) (*CreateBannerResponse, error)
+	ListMerchantBanners(context.Context, *ListMerchantBannersRequest) (*ListMerchantBannersResponse, error)
+	ListActiveBanners(context.Context, *ListActiveBannersRequest) (*ListActiveBannersResponse, error)
+	TrackBannerClick(context.Context, *TrackBannerClickRequest) (*TrackBannerClickResponse, error)
 	// Seller cabinet writes (S3): create/patch/list merchant-owned products.
 	CreateProduct(context.Context, *CreateProductRequest) (*CreateProductResponse, error)
 	UpdateProduct(context.Context, *UpdateProductRequest) (*UpdateProductResponse, error)
@@ -232,6 +288,18 @@ func (UnimplementedCatalogServiceServer) GetMerchantByUser(context.Context, *Get
 }
 func (UnimplementedCatalogServiceServer) BoostProduct(context.Context, *BoostProductRequest) (*BoostProductResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BoostProduct not implemented")
+}
+func (UnimplementedCatalogServiceServer) CreateBanner(context.Context, *CreateBannerRequest) (*CreateBannerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBanner not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListMerchantBanners(context.Context, *ListMerchantBannersRequest) (*ListMerchantBannersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMerchantBanners not implemented")
+}
+func (UnimplementedCatalogServiceServer) ListActiveBanners(context.Context, *ListActiveBannersRequest) (*ListActiveBannersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListActiveBanners not implemented")
+}
+func (UnimplementedCatalogServiceServer) TrackBannerClick(context.Context, *TrackBannerClickRequest) (*TrackBannerClickResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TrackBannerClick not implemented")
 }
 func (UnimplementedCatalogServiceServer) CreateProduct(context.Context, *CreateProductRequest) (*CreateProductResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateProduct not implemented")
@@ -407,6 +475,78 @@ func _CatalogService_BoostProduct_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_CreateBanner_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBannerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).CreateBanner(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_CreateBanner_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).CreateBanner(ctx, req.(*CreateBannerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_ListMerchantBanners_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMerchantBannersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListMerchantBanners(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListMerchantBanners_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListMerchantBanners(ctx, req.(*ListMerchantBannersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_ListActiveBanners_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListActiveBannersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).ListActiveBanners(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_ListActiveBanners_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).ListActiveBanners(ctx, req.(*ListActiveBannersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CatalogService_TrackBannerClick_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TrackBannerClickRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).TrackBannerClick(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_TrackBannerClick_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).TrackBannerClick(ctx, req.(*TrackBannerClickRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CatalogService_CreateProduct_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateProductRequest)
 	if err := dec(in); err != nil {
@@ -499,6 +639,22 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BoostProduct",
 			Handler:    _CatalogService_BoostProduct_Handler,
+		},
+		{
+			MethodName: "CreateBanner",
+			Handler:    _CatalogService_CreateBanner_Handler,
+		},
+		{
+			MethodName: "ListMerchantBanners",
+			Handler:    _CatalogService_ListMerchantBanners_Handler,
+		},
+		{
+			MethodName: "ListActiveBanners",
+			Handler:    _CatalogService_ListActiveBanners_Handler,
+		},
+		{
+			MethodName: "TrackBannerClick",
+			Handler:    _CatalogService_TrackBannerClick_Handler,
 		},
 		{
 			MethodName: "CreateProduct",

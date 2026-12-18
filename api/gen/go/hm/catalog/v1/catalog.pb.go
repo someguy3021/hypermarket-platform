@@ -1960,6 +1960,515 @@ func (x *GetMerchantByUserResponse) GetMerchant() *Merchant {
 	return nil
 }
 
+type PromoBanner struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	MerchantId    string                 `protobuf:"bytes,2,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Subtitle      string                 `protobuf:"bytes,4,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	CtaHref       string                 `protobuf:"bytes,5,opt,name=cta_href,json=ctaHref,proto3" json:"cta_href,omitempty"`
+	ColorFrom     string                 `protobuf:"bytes,6,opt,name=color_from,json=colorFrom,proto3" json:"color_from,omitempty"`
+	ColorTo       string                 `protobuf:"bytes,7,opt,name=color_to,json=colorTo,proto3" json:"color_to,omitempty"`
+	Active        bool                   `protobuf:"varint,8,opt,name=active,proto3" json:"active,omitempty"`
+	Impressions   int64                  `protobuf:"varint,9,opt,name=impressions,proto3" json:"impressions,omitempty"`
+	Clicks        int64                  `protobuf:"varint,10,opt,name=clicks,proto3" json:"clicks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PromoBanner) Reset() {
+	*x = PromoBanner{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PromoBanner) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PromoBanner) ProtoMessage() {}
+
+func (x *PromoBanner) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PromoBanner.ProtoReflect.Descriptor instead.
+func (*PromoBanner) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *PromoBanner) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetSubtitle() string {
+	if x != nil {
+		return x.Subtitle
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetCtaHref() string {
+	if x != nil {
+		return x.CtaHref
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetColorFrom() string {
+	if x != nil {
+		return x.ColorFrom
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetColorTo() string {
+	if x != nil {
+		return x.ColorTo
+	}
+	return ""
+}
+
+func (x *PromoBanner) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *PromoBanner) GetImpressions() int64 {
+	if x != nil {
+		return x.Impressions
+	}
+	return 0
+}
+
+func (x *PromoBanner) GetClicks() int64 {
+	if x != nil {
+		return x.Clicks
+	}
+	return 0
+}
+
+type CreateBannerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MerchantId    string                 `protobuf:"bytes,1,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Subtitle      string                 `protobuf:"bytes,3,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	CtaHref       string                 `protobuf:"bytes,4,opt,name=cta_href,json=ctaHref,proto3" json:"cta_href,omitempty"`
+	ColorFrom     string                 `protobuf:"bytes,5,opt,name=color_from,json=colorFrom,proto3" json:"color_from,omitempty"`
+	ColorTo       string                 `protobuf:"bytes,6,opt,name=color_to,json=colorTo,proto3" json:"color_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBannerRequest) Reset() {
+	*x = CreateBannerRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBannerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBannerRequest) ProtoMessage() {}
+
+func (x *CreateBannerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBannerRequest.ProtoReflect.Descriptor instead.
+func (*CreateBannerRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *CreateBannerRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+func (x *CreateBannerRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateBannerRequest) GetSubtitle() string {
+	if x != nil {
+		return x.Subtitle
+	}
+	return ""
+}
+
+func (x *CreateBannerRequest) GetCtaHref() string {
+	if x != nil {
+		return x.CtaHref
+	}
+	return ""
+}
+
+func (x *CreateBannerRequest) GetColorFrom() string {
+	if x != nil {
+		return x.ColorFrom
+	}
+	return ""
+}
+
+func (x *CreateBannerRequest) GetColorTo() string {
+	if x != nil {
+		return x.ColorTo
+	}
+	return ""
+}
+
+type CreateBannerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Banner        *PromoBanner           `protobuf:"bytes,1,opt,name=banner,proto3" json:"banner,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBannerResponse) Reset() {
+	*x = CreateBannerResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBannerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBannerResponse) ProtoMessage() {}
+
+func (x *CreateBannerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBannerResponse.ProtoReflect.Descriptor instead.
+func (*CreateBannerResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *CreateBannerResponse) GetBanner() *PromoBanner {
+	if x != nil {
+		return x.Banner
+	}
+	return nil
+}
+
+type ListMerchantBannersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MerchantId    string                 `protobuf:"bytes,1,opt,name=merchant_id,json=merchantId,proto3" json:"merchant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMerchantBannersRequest) Reset() {
+	*x = ListMerchantBannersRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMerchantBannersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMerchantBannersRequest) ProtoMessage() {}
+
+func (x *ListMerchantBannersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMerchantBannersRequest.ProtoReflect.Descriptor instead.
+func (*ListMerchantBannersRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListMerchantBannersRequest) GetMerchantId() string {
+	if x != nil {
+		return x.MerchantId
+	}
+	return ""
+}
+
+type ListMerchantBannersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Banners       []*PromoBanner         `protobuf:"bytes,1,rep,name=banners,proto3" json:"banners,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMerchantBannersResponse) Reset() {
+	*x = ListMerchantBannersResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMerchantBannersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMerchantBannersResponse) ProtoMessage() {}
+
+func (x *ListMerchantBannersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMerchantBannersResponse.ProtoReflect.Descriptor instead.
+func (*ListMerchantBannersResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ListMerchantBannersResponse) GetBanners() []*PromoBanner {
+	if x != nil {
+		return x.Banners
+	}
+	return nil
+}
+
+type ListActiveBannersRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Clamped server-side (default 5, max 10).
+	Limit         int32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListActiveBannersRequest) Reset() {
+	*x = ListActiveBannersRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListActiveBannersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListActiveBannersRequest) ProtoMessage() {}
+
+func (x *ListActiveBannersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListActiveBannersRequest.ProtoReflect.Descriptor instead.
+func (*ListActiveBannersRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ListActiveBannersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListActiveBannersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Banners       []*PromoBanner         `protobuf:"bytes,1,rep,name=banners,proto3" json:"banners,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListActiveBannersResponse) Reset() {
+	*x = ListActiveBannersResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListActiveBannersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListActiveBannersResponse) ProtoMessage() {}
+
+func (x *ListActiveBannersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListActiveBannersResponse.ProtoReflect.Descriptor instead.
+func (*ListActiveBannersResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ListActiveBannersResponse) GetBanners() []*PromoBanner {
+	if x != nil {
+		return x.Banners
+	}
+	return nil
+}
+
+type TrackBannerClickRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BannerId      string                 `protobuf:"bytes,1,opt,name=banner_id,json=bannerId,proto3" json:"banner_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrackBannerClickRequest) Reset() {
+	*x = TrackBannerClickRequest{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackBannerClickRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackBannerClickRequest) ProtoMessage() {}
+
+func (x *TrackBannerClickRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackBannerClickRequest.ProtoReflect.Descriptor instead.
+func (*TrackBannerClickRequest) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *TrackBannerClickRequest) GetBannerId() string {
+	if x != nil {
+		return x.BannerId
+	}
+	return ""
+}
+
+type TrackBannerClickResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Clicks        int64                  `protobuf:"varint,1,opt,name=clicks,proto3" json:"clicks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrackBannerClickResponse) Reset() {
+	*x = TrackBannerClickResponse{}
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackBannerClickResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackBannerClickResponse) ProtoMessage() {}
+
+func (x *TrackBannerClickResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_catalog_v1_catalog_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackBannerClickResponse.ProtoReflect.Descriptor instead.
+func (*TrackBannerClickResponse) Descriptor() ([]byte, []int) {
+	return file_hm_catalog_v1_catalog_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *TrackBannerClickResponse) GetClicks() int64 {
+	if x != nil {
+		return x.Clicks
+	}
+	return 0
+}
+
 var File_hm_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
@@ -2106,13 +2615,51 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x18GetMerchantByUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"P\n" +
 	"\x19GetMerchantByUserResponse\x123\n" +
-	"\bmerchant\x18\x01 \x01(\v2\x17.hm.catalog.v1.MerchantR\bmerchant*j\n" +
+	"\bmerchant\x18\x01 \x01(\v2\x17.hm.catalog.v1.MerchantR\bmerchant\"\x97\x02\n" +
+	"\vPromoBanner\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
+	"\vmerchant_id\x18\x02 \x01(\tR\n" +
+	"merchantId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x1a\n" +
+	"\bsubtitle\x18\x04 \x01(\tR\bsubtitle\x12\x19\n" +
+	"\bcta_href\x18\x05 \x01(\tR\actaHref\x12\x1d\n" +
+	"\n" +
+	"color_from\x18\x06 \x01(\tR\tcolorFrom\x12\x19\n" +
+	"\bcolor_to\x18\a \x01(\tR\acolorTo\x12\x16\n" +
+	"\x06active\x18\b \x01(\bR\x06active\x12 \n" +
+	"\vimpressions\x18\t \x01(\x03R\vimpressions\x12\x16\n" +
+	"\x06clicks\x18\n" +
+	" \x01(\x03R\x06clicks\"\xbd\x01\n" +
+	"\x13CreateBannerRequest\x12\x1f\n" +
+	"\vmerchant_id\x18\x01 \x01(\tR\n" +
+	"merchantId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
+	"\bsubtitle\x18\x03 \x01(\tR\bsubtitle\x12\x19\n" +
+	"\bcta_href\x18\x04 \x01(\tR\actaHref\x12\x1d\n" +
+	"\n" +
+	"color_from\x18\x05 \x01(\tR\tcolorFrom\x12\x19\n" +
+	"\bcolor_to\x18\x06 \x01(\tR\acolorTo\"J\n" +
+	"\x14CreateBannerResponse\x122\n" +
+	"\x06banner\x18\x01 \x01(\v2\x1a.hm.catalog.v1.PromoBannerR\x06banner\"=\n" +
+	"\x1aListMerchantBannersRequest\x12\x1f\n" +
+	"\vmerchant_id\x18\x01 \x01(\tR\n" +
+	"merchantId\"S\n" +
+	"\x1bListMerchantBannersResponse\x124\n" +
+	"\abanners\x18\x01 \x03(\v2\x1a.hm.catalog.v1.PromoBannerR\abanners\"0\n" +
+	"\x18ListActiveBannersRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\"Q\n" +
+	"\x19ListActiveBannersResponse\x124\n" +
+	"\abanners\x18\x01 \x03(\v2\x1a.hm.catalog.v1.PromoBannerR\abanners\"6\n" +
+	"\x17TrackBannerClickRequest\x12\x1b\n" +
+	"\tbanner_id\x18\x01 \x01(\tR\bbannerId\"2\n" +
+	"\x18TrackBannerClickResponse\x12\x16\n" +
+	"\x06clicks\x18\x01 \x01(\x03R\x06clicks*j\n" +
 	"\x04Sort\x12\x14\n" +
 	"\x10SORT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSORT_RELEVANCE\x10\x01\x12\x12\n" +
 	"\x0eSORT_PRICE_ASC\x10\x02\x12\x13\n" +
 	"\x0fSORT_PRICE_DESC\x10\x03\x12\x0f\n" +
-	"\vSORT_NEWEST\x10\x042\x9f\b\n" +
+	"\vSORT_NEWEST\x10\x042\xb3\v\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\fListProducts\x12\".hm.catalog.v1.ListProductsRequest\x1a#.hm.catalog.v1.ListProductsResponse\x12Q\n" +
 	"\n" +
@@ -2123,7 +2670,11 @@ const file_hm_catalog_v1_catalog_proto_rawDesc = "" +
 	"\n" +
 	"GetSimilar\x12 .hm.catalog.v1.GetSimilarRequest\x1a!.hm.catalog.v1.GetSimilarResponse\x12f\n" +
 	"\x11GetMerchantByUser\x12'.hm.catalog.v1.GetMerchantByUserRequest\x1a(.hm.catalog.v1.GetMerchantByUserResponse\x12W\n" +
-	"\fBoostProduct\x12\".hm.catalog.v1.BoostProductRequest\x1a#.hm.catalog.v1.BoostProductResponse\x12Z\n" +
+	"\fBoostProduct\x12\".hm.catalog.v1.BoostProductRequest\x1a#.hm.catalog.v1.BoostProductResponse\x12W\n" +
+	"\fCreateBanner\x12\".hm.catalog.v1.CreateBannerRequest\x1a#.hm.catalog.v1.CreateBannerResponse\x12l\n" +
+	"\x13ListMerchantBanners\x12).hm.catalog.v1.ListMerchantBannersRequest\x1a*.hm.catalog.v1.ListMerchantBannersResponse\x12f\n" +
+	"\x11ListActiveBanners\x12'.hm.catalog.v1.ListActiveBannersRequest\x1a(.hm.catalog.v1.ListActiveBannersResponse\x12c\n" +
+	"\x10TrackBannerClick\x12&.hm.catalog.v1.TrackBannerClickRequest\x1a'.hm.catalog.v1.TrackBannerClickResponse\x12Z\n" +
 	"\rCreateProduct\x12#.hm.catalog.v1.CreateProductRequest\x1a$.hm.catalog.v1.CreateProductResponse\x12Z\n" +
 	"\rUpdateProduct\x12#.hm.catalog.v1.UpdateProductRequest\x1a$.hm.catalog.v1.UpdateProductResponse\x12o\n" +
 	"\x14ListMerchantProducts\x12*.hm.catalog.v1.ListMerchantProductsRequest\x1a+.hm.catalog.v1.ListMerchantProductsResponseB\xc7\x01\n" +
@@ -2142,7 +2693,7 @@ func file_hm_catalog_v1_catalog_proto_rawDescGZIP() []byte {
 }
 
 var file_hm_catalog_v1_catalog_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_hm_catalog_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(Sort)(0),                            // 0: hm.catalog.v1.Sort
 	(*Money)(nil),                        // 1: hm.catalog.v1.Money
@@ -2175,7 +2726,16 @@ var file_hm_catalog_v1_catalog_proto_goTypes = []any{
 	(*Merchant)(nil),                     // 28: hm.catalog.v1.Merchant
 	(*GetMerchantByUserRequest)(nil),     // 29: hm.catalog.v1.GetMerchantByUserRequest
 	(*GetMerchantByUserResponse)(nil),    // 30: hm.catalog.v1.GetMerchantByUserResponse
-	nil,                                  // 31: hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	(*PromoBanner)(nil),                  // 31: hm.catalog.v1.PromoBanner
+	(*CreateBannerRequest)(nil),          // 32: hm.catalog.v1.CreateBannerRequest
+	(*CreateBannerResponse)(nil),         // 33: hm.catalog.v1.CreateBannerResponse
+	(*ListMerchantBannersRequest)(nil),   // 34: hm.catalog.v1.ListMerchantBannersRequest
+	(*ListMerchantBannersResponse)(nil),  // 35: hm.catalog.v1.ListMerchantBannersResponse
+	(*ListActiveBannersRequest)(nil),     // 36: hm.catalog.v1.ListActiveBannersRequest
+	(*ListActiveBannersResponse)(nil),    // 37: hm.catalog.v1.ListActiveBannersResponse
+	(*TrackBannerClickRequest)(nil),      // 38: hm.catalog.v1.TrackBannerClickRequest
+	(*TrackBannerClickResponse)(nil),     // 39: hm.catalog.v1.TrackBannerClickResponse
+	nil,                                  // 40: hm.catalog.v1.SearchProductsRequest.FiltersEntry
 }
 var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	1,  // 0: hm.catalog.v1.Product.price:type_name -> hm.catalog.v1.Money
@@ -2185,7 +2745,7 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	5,  // 4: hm.catalog.v1.ListCategoriesResponse.categories:type_name -> hm.catalog.v1.Category
 	9,  // 5: hm.catalog.v1.Facet.values:type_name -> hm.catalog.v1.FacetValue
 	4,  // 6: hm.catalog.v1.FacetValue.value:type_name -> hm.catalog.v1.AttributeValue
-	31, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
+	40, // 7: hm.catalog.v1.SearchProductsRequest.filters:type_name -> hm.catalog.v1.SearchProductsRequest.FiltersEntry
 	1,  // 8: hm.catalog.v1.SearchProductsRequest.price_min:type_name -> hm.catalog.v1.Money
 	1,  // 9: hm.catalog.v1.SearchProductsRequest.price_max:type_name -> hm.catalog.v1.Money
 	0,  // 10: hm.catalog.v1.SearchProductsRequest.sort:type_name -> hm.catalog.v1.Sort
@@ -2202,34 +2762,45 @@ var file_hm_catalog_v1_catalog_proto_depIdxs = []int32{
 	2,  // 21: hm.catalog.v1.ListMerchantProductsResponse.products:type_name -> hm.catalog.v1.Product
 	2,  // 22: hm.catalog.v1.GetSimilarResponse.products:type_name -> hm.catalog.v1.Product
 	28, // 23: hm.catalog.v1.GetMerchantByUserResponse.merchant:type_name -> hm.catalog.v1.Merchant
-	4,  // 24: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
-	12, // 25: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
-	14, // 26: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
-	16, // 27: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
-	6,  // 28: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
-	10, // 29: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
-	26, // 30: hm.catalog.v1.CatalogService.GetSimilar:input_type -> hm.catalog.v1.GetSimilarRequest
-	29, // 31: hm.catalog.v1.CatalogService.GetMerchantByUser:input_type -> hm.catalog.v1.GetMerchantByUserRequest
-	18, // 32: hm.catalog.v1.CatalogService.BoostProduct:input_type -> hm.catalog.v1.BoostProductRequest
-	20, // 33: hm.catalog.v1.CatalogService.CreateProduct:input_type -> hm.catalog.v1.CreateProductRequest
-	21, // 34: hm.catalog.v1.CatalogService.UpdateProduct:input_type -> hm.catalog.v1.UpdateProductRequest
-	22, // 35: hm.catalog.v1.CatalogService.ListMerchantProducts:input_type -> hm.catalog.v1.ListMerchantProductsRequest
-	13, // 36: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
-	15, // 37: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
-	17, // 38: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
-	7,  // 39: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
-	11, // 40: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
-	27, // 41: hm.catalog.v1.CatalogService.GetSimilar:output_type -> hm.catalog.v1.GetSimilarResponse
-	30, // 42: hm.catalog.v1.CatalogService.GetMerchantByUser:output_type -> hm.catalog.v1.GetMerchantByUserResponse
-	19, // 43: hm.catalog.v1.CatalogService.BoostProduct:output_type -> hm.catalog.v1.BoostProductResponse
-	23, // 44: hm.catalog.v1.CatalogService.CreateProduct:output_type -> hm.catalog.v1.CreateProductResponse
-	24, // 45: hm.catalog.v1.CatalogService.UpdateProduct:output_type -> hm.catalog.v1.UpdateProductResponse
-	25, // 46: hm.catalog.v1.CatalogService.ListMerchantProducts:output_type -> hm.catalog.v1.ListMerchantProductsResponse
-	36, // [36:47] is the sub-list for method output_type
-	25, // [25:36] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	31, // 24: hm.catalog.v1.CreateBannerResponse.banner:type_name -> hm.catalog.v1.PromoBanner
+	31, // 25: hm.catalog.v1.ListMerchantBannersResponse.banners:type_name -> hm.catalog.v1.PromoBanner
+	31, // 26: hm.catalog.v1.ListActiveBannersResponse.banners:type_name -> hm.catalog.v1.PromoBanner
+	4,  // 27: hm.catalog.v1.SearchProductsRequest.FiltersEntry.value:type_name -> hm.catalog.v1.AttributeValue
+	12, // 28: hm.catalog.v1.CatalogService.ListProducts:input_type -> hm.catalog.v1.ListProductsRequest
+	14, // 29: hm.catalog.v1.CatalogService.GetProduct:input_type -> hm.catalog.v1.GetProductRequest
+	16, // 30: hm.catalog.v1.CatalogService.GetProductsBySkus:input_type -> hm.catalog.v1.GetProductsBySkusRequest
+	6,  // 31: hm.catalog.v1.CatalogService.ListCategories:input_type -> hm.catalog.v1.ListCategoriesRequest
+	10, // 32: hm.catalog.v1.CatalogService.SearchProducts:input_type -> hm.catalog.v1.SearchProductsRequest
+	26, // 33: hm.catalog.v1.CatalogService.GetSimilar:input_type -> hm.catalog.v1.GetSimilarRequest
+	29, // 34: hm.catalog.v1.CatalogService.GetMerchantByUser:input_type -> hm.catalog.v1.GetMerchantByUserRequest
+	18, // 35: hm.catalog.v1.CatalogService.BoostProduct:input_type -> hm.catalog.v1.BoostProductRequest
+	32, // 36: hm.catalog.v1.CatalogService.CreateBanner:input_type -> hm.catalog.v1.CreateBannerRequest
+	34, // 37: hm.catalog.v1.CatalogService.ListMerchantBanners:input_type -> hm.catalog.v1.ListMerchantBannersRequest
+	36, // 38: hm.catalog.v1.CatalogService.ListActiveBanners:input_type -> hm.catalog.v1.ListActiveBannersRequest
+	38, // 39: hm.catalog.v1.CatalogService.TrackBannerClick:input_type -> hm.catalog.v1.TrackBannerClickRequest
+	20, // 40: hm.catalog.v1.CatalogService.CreateProduct:input_type -> hm.catalog.v1.CreateProductRequest
+	21, // 41: hm.catalog.v1.CatalogService.UpdateProduct:input_type -> hm.catalog.v1.UpdateProductRequest
+	22, // 42: hm.catalog.v1.CatalogService.ListMerchantProducts:input_type -> hm.catalog.v1.ListMerchantProductsRequest
+	13, // 43: hm.catalog.v1.CatalogService.ListProducts:output_type -> hm.catalog.v1.ListProductsResponse
+	15, // 44: hm.catalog.v1.CatalogService.GetProduct:output_type -> hm.catalog.v1.GetProductResponse
+	17, // 45: hm.catalog.v1.CatalogService.GetProductsBySkus:output_type -> hm.catalog.v1.GetProductsBySkusResponse
+	7,  // 46: hm.catalog.v1.CatalogService.ListCategories:output_type -> hm.catalog.v1.ListCategoriesResponse
+	11, // 47: hm.catalog.v1.CatalogService.SearchProducts:output_type -> hm.catalog.v1.SearchProductsResponse
+	27, // 48: hm.catalog.v1.CatalogService.GetSimilar:output_type -> hm.catalog.v1.GetSimilarResponse
+	30, // 49: hm.catalog.v1.CatalogService.GetMerchantByUser:output_type -> hm.catalog.v1.GetMerchantByUserResponse
+	19, // 50: hm.catalog.v1.CatalogService.BoostProduct:output_type -> hm.catalog.v1.BoostProductResponse
+	33, // 51: hm.catalog.v1.CatalogService.CreateBanner:output_type -> hm.catalog.v1.CreateBannerResponse
+	35, // 52: hm.catalog.v1.CatalogService.ListMerchantBanners:output_type -> hm.catalog.v1.ListMerchantBannersResponse
+	37, // 53: hm.catalog.v1.CatalogService.ListActiveBanners:output_type -> hm.catalog.v1.ListActiveBannersResponse
+	39, // 54: hm.catalog.v1.CatalogService.TrackBannerClick:output_type -> hm.catalog.v1.TrackBannerClickResponse
+	23, // 55: hm.catalog.v1.CatalogService.CreateProduct:output_type -> hm.catalog.v1.CreateProductResponse
+	24, // 56: hm.catalog.v1.CatalogService.UpdateProduct:output_type -> hm.catalog.v1.UpdateProductResponse
+	25, // 57: hm.catalog.v1.CatalogService.ListMerchantProducts:output_type -> hm.catalog.v1.ListMerchantProductsResponse
+	43, // [43:58] is the sub-list for method output_type
+	28, // [28:43] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_hm_catalog_v1_catalog_proto_init() }
@@ -2248,7 +2819,7 @@ func file_hm_catalog_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_catalog_v1_catalog_proto_rawDesc), len(file_hm_catalog_v1_catalog_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   31,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

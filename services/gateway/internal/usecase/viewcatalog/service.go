@@ -28,6 +28,26 @@ func NewService(catalog CatalogPort, log *slog.Logger) *Service {
 // List returns a storefront page. Any catalog failure degrades the response
 // instead of failing the request: the storefront stays alive (HTTP 200 with
 // degraded=true), and the caller decides how to render the fallback.
+// CreateBanner stores one self-serve promo banner (S7).
+func (s *Service) CreateBanner(ctx context.Context, b Banner) (Banner, error) {
+	return s.catalog.CreateBanner(ctx, b)
+}
+
+// MerchantBanners lists the seller's slots with stats (S7).
+func (s *Service) MerchantBanners(ctx context.Context, merchantID string) ([]Banner, error) {
+	return s.catalog.ListMerchantBanners(ctx, merchantID)
+}
+
+// ActiveBanners serves the carousel feed (S7; one impression per serve).
+func (s *Service) ActiveBanners(ctx context.Context, limit int) ([]Banner, error) {
+	return s.catalog.ListActiveBanners(ctx, limit)
+}
+
+// TrackBannerClick counts one CTA click (S7).
+func (s *Service) TrackBannerClick(ctx context.Context, bannerID string) (int64, error) {
+	return s.catalog.TrackBannerClick(ctx, bannerID)
+}
+
 // Boost activates paid promotion for one merchant card (S7).
 func (s *Service) Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error) {
 	return s.catalog.Boost(ctx, productID, merchantID, days)

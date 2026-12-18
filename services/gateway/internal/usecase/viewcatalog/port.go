@@ -23,6 +23,9 @@ type Query struct {
 	BoostFirst bool
 }
 
+// Banner aliases the storefront banner view (S7).
+type Banner = view.Banner
+
 // Page is a storefront page. Degraded=true means downstream data was not
 // available at request time and the client should show a fallback banner.
 type Page struct {
@@ -57,6 +60,11 @@ type CatalogPort interface {
 	ListProducts(ctx context.Context, q Query) (Page, error)
 	// Boost activates paid promotion for one merchant card (S7).
 	Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error)
+	// Self-serve promo banners (S7).
+	CreateBanner(ctx context.Context, b Banner) (Banner, error)
+	ListMerchantBanners(ctx context.Context, merchantID string) ([]Banner, error)
+	ListActiveBanners(ctx context.Context, limit int) ([]Banner, error)
+	TrackBannerClick(ctx context.Context, bannerID string) (int64, error)
 	GetProduct(ctx context.Context, id string) (view.Product, error)
 	// Similar returns nearest-neighbour products by embedding distance.
 	Similar(ctx context.Context, id string, limit int) ([]view.Product, error)

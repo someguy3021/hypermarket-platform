@@ -7,6 +7,23 @@ import { RecentlyViewed } from "@/widgets/recently-viewed";
 import { PromoCarousel } from "@/widgets/promo-carousel";
 import { DegradedBanner } from "@/shared/ui";
 import { fetchProducts } from "@/entities/product";
+import type { BannerSlide } from "@/widgets/promo-carousel";
+
+const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8080";
+
+async function fetchBanners(): Promise<BannerSlide[]> {
+  try {
+    const url = new URL("/api/v1/banners?limit=5", GATEWAY_BASE_URL);
+    const res = await fetch(url, { next: { revalidate: 30 } });
+    if (!res.ok) {
+      return [];
+    }
+    const data = (await res.json()) as { banners?: BannerSlide[] };
+    return data.banners ?? [];
+  } catch {
+    return [];
+  }
+}
 
 export default async function CatalogPage({
   searchParams,
@@ -17,6 +34,7 @@ export default async function CatalogPage({
 
   let data;
   let failed = false;
+  const banners = await fetchBanners();
   try {
     data = await fetchProducts(cursor, { boostFirst: !cursor });
   } catch {
@@ -34,7 +52,7 @@ export default async function CatalogPage({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-      <PromoCarousel />
+      <PromoCarousel banners={banners} />
       {data.degraded ? (
         <DegradedBanner>
           Каталог сейчас недоступен — показываем пустую витрину вместо ошибки.

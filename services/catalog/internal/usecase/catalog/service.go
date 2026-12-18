@@ -62,6 +62,48 @@ func (s *Service) BoostProduct(ctx context.Context, productID, merchantID string
 	return s.repo.Boost(ctx, productID, merchantID, days)
 }
 
+// CreateBanner validates and stores one self-serve promo banner (S7).
+func (s *Service) CreateBanner(ctx context.Context, b taxonomy.PromoBanner) (taxonomy.PromoBanner, error) {
+	ctx, done := obs.Span(ctx, "catalog.CreateBanner")
+	defer done()
+
+	if b.MerchantID == "" || b.Title == "" {
+		return taxonomy.PromoBanner{}, fmt.Errorf("%w: merchant and title are required", ErrInvalidQuery)
+	}
+	return s.repo.CreateBanner(ctx, b)
+}
+
+// ListMerchantBanners returns the seller's slots with stats (S7).
+func (s *Service) ListMerchantBanners(ctx context.Context, merchantID string) ([]taxonomy.PromoBanner, error) {
+	ctx, done := obs.Span(ctx, "catalog.ListMerchantBanners")
+	defer done()
+
+	return s.repo.ListMerchantBanners(ctx, merchantID)
+}
+
+// ListActiveBanners serves the storefront carousel feed (S7); the serve
+// counts one impression per banner. Default 5, max 10.
+func (s *Service) ListActiveBanners(ctx context.Context, limit int) ([]taxonomy.PromoBanner, error) {
+	ctx, done := obs.Span(ctx, "catalog.ListActiveBanners")
+	defer done()
+
+	if limit <= 0 {
+		limit = 5
+	}
+	if limit > 10 {
+		limit = 10
+	}
+	return s.repo.ListActiveBanners(ctx, limit)
+}
+
+// TrackBannerClick counts one CTA click (S7).
+func (s *Service) TrackBannerClick(ctx context.Context, bannerID string) (int64, error) {
+	ctx, done := obs.Span(ctx, "catalog.TrackBannerClick")
+	defer done()
+
+	return s.repo.TrackBannerClick(ctx, bannerID)
+}
+
 func (s *Service) CreateProduct(ctx context.Context, p product.Product) (product.Product, error) {
 	ctx, done := obs.Span(ctx, "catalog.CreateProduct")
 	defer done()

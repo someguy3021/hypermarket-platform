@@ -276,6 +276,76 @@ func (h *handlers) sellerFinanceCSV(w http.ResponseWriter, r *http.Request) {
 	out.Flush()
 }
 
+// createSellerBanner implements POST /api/v1/seller/banners — the
+// self-serve carousel slot (S7).
+func (h *handlers) createSellerBanner(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.svc.GetMyMerchant(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "merchant unavailable"})
+		return
+	}
+	var body struct {
+		Title     string `json:"title"`
+		Subtitle  string `json:"subtitle"`
+		CTAHref   string `json:"cta_href"`
+		ColorFrom string `json:"color_from"`
+		ColorTo   string `json:"color_to"`
+	}
+	if err := jsonDecode(r, &body); err != nil || body.Title == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "title is required"})
+		return
+	}
+	if body.CTAHref == "" {
+		body.CTAHref = "/"
+	}
+	if body.ColorFrom == "" {
+		body.ColorFrom = "#6366f1"
+	}
+	if body.ColorTo == "" {
+		body.ColorTo = "#8b5cf6"
+	}
+	b, err := h.svc.CreateBanner(r.Context(), view.Banner{
+		MerchantID: m.ID,
+		Title:      body.Title,
+		Subtitle:   body.Subtitle,
+		CTAHref:    body.CTAHref,
+		ColorFrom:  body.ColorFrom,
+		ColorTo:    body.ColorTo,
+	})
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "banner unavailable"})
+		return
+	}
+	writeJSON(w, http.StatusCreated, b)
+}
+
+// listSellerBanners implements GET /api/v1/seller/banners — the seller's
+// slots with impressions/clicks stats (S7).
+func (h *handlers) listSellerBanners(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	m, err := h.svc.GetMyMerchant(r.Context(), userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "merchant unavailable"})
+		return
+	}
+	items, err := h.svc.MerchantBanners(r.Context(), m.ID)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "banners unavailable"})
+		return
+	}
+	if items == nil {
+		items = []view.Banner{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"banners": items})
+}
+
 // boostSellerProduct implements POST /api/v1/seller/products/{id}/boost
 // — paid promotion (S7): {days} clamped to 1..30 by the catalog service.
 func (h *handlers) boostSellerProduct(w http.ResponseWriter, r *http.Request) {

@@ -66,6 +66,87 @@ func (c *Client) ListProducts(ctx context.Context, q viewcatalog.Query) (viewcat
 	return viewcatalog.Page{Items: items, NextCursor: resp.GetNextPageToken()}, nil
 }
 
+func bannerToView(b *catalogv1.PromoBanner) view.Banner {
+	if b == nil {
+		return view.Banner{}
+	}
+	return view.Banner{
+		ID:          b.GetId(),
+		MerchantID:  b.GetMerchantId(),
+		Title:       b.GetTitle(),
+		Subtitle:    b.GetSubtitle(),
+		CTAHref:     b.GetCtaHref(),
+		ColorFrom:   b.GetColorFrom(),
+		ColorTo:     b.GetColorTo(),
+		Active:      b.GetActive(),
+		Impressions: b.GetImpressions(),
+		Clicks:      b.GetClicks(),
+	}
+}
+
+// CreateBanner stores one self-serve promo banner (S7).
+func (c *Client) CreateBanner(ctx context.Context, b view.Banner) (view.Banner, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.CreateBanner(ctx, &catalogv1.CreateBannerRequest{
+		MerchantId: b.MerchantID,
+		Title:      b.Title,
+		Subtitle:   b.Subtitle,
+		CtaHref:    b.CTAHref,
+		ColorFrom:  b.ColorFrom,
+		ColorTo:    b.ColorTo,
+	})
+	if err != nil {
+		return view.Banner{}, fmt.Errorf("cataloggrpc: create banner: %w", err)
+	}
+	return bannerToView(resp.GetBanner()), nil
+}
+
+// ListMerchantBanners lists the seller's slots with stats (S7).
+func (c *Client) ListMerchantBanners(ctx context.Context, merchantID string) ([]view.Banner, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.ListMerchantBanners(ctx, &catalogv1.ListMerchantBannersRequest{MerchantId: merchantID})
+	if err != nil {
+		return nil, fmt.Errorf("cataloggrpc: merchant banners: %w", err)
+	}
+	out := make([]view.Banner, 0, len(resp.GetBanners()))
+	for _, b := range resp.GetBanners() {
+		out = append(out, bannerToView(b))
+	}
+	return out, nil
+}
+
+// ListActiveBanners serves the carousel feed (S7).
+func (c *Client) ListActiveBanners(ctx context.Context, limit int) ([]view.Banner, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.ListActiveBanners(ctx, &catalogv1.ListActiveBannersRequest{Limit: int32(limit)})
+	if err != nil {
+		return nil, fmt.Errorf("cataloggrpc: active banners: %w", err)
+	}
+	out := make([]view.Banner, 0, len(resp.GetBanners()))
+	for _, b := range resp.GetBanners() {
+		out = append(out, bannerToView(b))
+	}
+	return out, nil
+}
+
+// TrackBannerClick counts one CTA click (S7).
+func (c *Client) TrackBannerClick(ctx context.Context, bannerID string) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.catalog.TrackBannerClick(ctx, &catalogv1.TrackBannerClickRequest{BannerId: bannerID})
+	if err != nil {
+		return 0, fmt.Errorf("cataloggrpc: banner click: %w", err)
+	}
+	return resp.GetClicks(), nil
+}
+
 // Boost activates paid promotion for one merchant card (S7).
 func (c *Client) Boost(ctx context.Context, productID, merchantID string, days int) (view.Product, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)

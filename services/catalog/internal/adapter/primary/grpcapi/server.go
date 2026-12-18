@@ -9,6 +9,7 @@ import (
 
 	catalogv1 "github.com/someguy3021/hypermarket-platform/api/gen/go/hm/catalog/v1"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
+	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
 )
 
@@ -121,6 +122,53 @@ func (s *Server) ListMerchantProducts(ctx context.Context, req *catalogv1.ListMe
 		Products:      items,
 		NextPageToken: page.NextCursor,
 	}, nil
+}
+
+func (s *Server) CreateBanner(ctx context.Context, req *catalogv1.CreateBannerRequest) (*catalogv1.CreateBannerResponse, error) {
+	b, err := s.svc.CreateBanner(ctx, taxonomy.PromoBanner{
+		MerchantID: req.GetMerchantId(),
+		Title:      req.GetTitle(),
+		Subtitle:   req.GetSubtitle(),
+		CTAHref:    req.GetCtaHref(),
+		ColorFrom:  req.GetColorFrom(),
+		ColorTo:    req.GetColorTo(),
+	})
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.CreateBannerResponse{Banner: toProtoBanner(b)}, nil
+}
+
+func (s *Server) ListMerchantBanners(ctx context.Context, req *catalogv1.ListMerchantBannersRequest) (*catalogv1.ListMerchantBannersResponse, error) {
+	items, err := s.svc.ListMerchantBanners(ctx, req.GetMerchantId())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &catalogv1.ListMerchantBannersResponse{}
+	for _, b := range items {
+		out.Banners = append(out.Banners, toProtoBanner(b))
+	}
+	return out, nil
+}
+
+func (s *Server) ListActiveBanners(ctx context.Context, req *catalogv1.ListActiveBannersRequest) (*catalogv1.ListActiveBannersResponse, error) {
+	items, err := s.svc.ListActiveBanners(ctx, int(req.GetLimit()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &catalogv1.ListActiveBannersResponse{}
+	for _, b := range items {
+		out.Banners = append(out.Banners, toProtoBanner(b))
+	}
+	return out, nil
+}
+
+func (s *Server) TrackBannerClick(ctx context.Context, req *catalogv1.TrackBannerClickRequest) (*catalogv1.TrackBannerClickResponse, error) {
+	clicks, err := s.svc.TrackBannerClick(ctx, req.GetBannerId())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.TrackBannerClickResponse{Clicks: clicks}, nil
 }
 
 func (s *Server) BoostProduct(ctx context.Context, req *catalogv1.BoostProductRequest) (*catalogv1.BoostProductResponse, error) {

@@ -264,8 +264,65 @@ service CatalogService {
   rpc GetMerchantByUser(GetMerchantByUserRequest) returns (GetMerchantByUserResponse);
   // BoostProduct activates promotion for one merchant card (S7).
   rpc BoostProduct(BoostProductRequest) returns (BoostProductResponse);
+  // Self-serve promo banners (S7): create, list own, list active for the
+  // storefront carousel, and one public click tracker.
+  rpc CreateBanner(CreateBannerRequest) returns (CreateBannerResponse);
+  rpc ListMerchantBanners(ListMerchantBannersRequest) returns (ListMerchantBannersResponse);
+  rpc ListActiveBanners(ListActiveBannersRequest) returns (ListActiveBannersResponse);
+  rpc TrackBannerClick(TrackBannerClickRequest) returns (TrackBannerClickResponse);
   // Seller cabinet writes (S3): create/patch/list merchant-owned products.
   rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
   rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);
   rpc ListMerchantProducts(ListMerchantProductsRequest) returns (ListMerchantProductsResponse);
+}
+
+message PromoBanner {
+  string id = 1;
+  string merchant_id = 2;
+  string title = 3;
+  string subtitle = 4;
+  string cta_href = 5;
+  string color_from = 6;
+  string color_to = 7;
+  bool active = 8;
+  int64 impressions = 9;
+  int64 clicks = 10;
+}
+
+message CreateBannerRequest {
+  string merchant_id = 1;
+  string title = 2;
+  string subtitle = 3;
+  string cta_href = 4;
+  string color_from = 5;
+  string color_to = 6;
+}
+
+message CreateBannerResponse {
+  PromoBanner banner = 1;
+}
+
+message ListMerchantBannersRequest {
+  string merchant_id = 1;
+}
+
+message ListMerchantBannersResponse {
+  repeated PromoBanner banners = 1;
+}
+
+message ListActiveBannersRequest {
+  // Clamped server-side (default 5, max 10).
+  int32 limit = 1;
+}
+
+message ListActiveBannersResponse {
+  repeated PromoBanner banners = 1;
+}
+
+message TrackBannerClickRequest {
+  string banner_id = 1;
+}
+
+message TrackBannerClickResponse {
+  int64 clicks = 1;
 }

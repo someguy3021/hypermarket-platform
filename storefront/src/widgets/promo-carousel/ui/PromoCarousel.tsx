@@ -6,10 +6,30 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const SLIDES = [
+// A merchant-bought carousel slot (S7 self-serve banner).
+export type BannerSlide = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  cta_href: string;
+  color_from: string;
+  color_to: string;
+};
+
+type Slide = {
+  title: string;
+  text: string;
+  cta: string;
+  href: string;
+  from?: string;
+  to?: string;
+  bannerId?: string;
+};
+
+const SLIDES: Slide[] = [
   {
     title: "Скидки дня до 25%",
     text: "Процессоры, материнские платы и видеокарты — успей до полуночи.",
@@ -36,15 +56,44 @@ const SLIDES = [
   },
 ];
 
-export function PromoCarousel() {
+const FALLBACK = {
+  from: "#005bff",
+  to: "#003ecc",
+  cta: "Открыть",
+};
+
+export function PromoCarousel({ banners = [] }: { banners?: BannerSlide[] }) {
   const [active, setActive] = useState(0);
+  const router = useRouter();
+
+  // Static brand slides first, merchant banners after (S7).
+  const slides: Slide[] = [
+    ...SLIDES,
+    ...banners.map((b) => ({
+      title: b.title,
+      text: b.subtitle ?? "",
+      cta: FALLBACK.cta,
+      href: b.cta_href,
+      from: b.color_from,
+      to: b.color_to,
+      bannerId: b.id,
+    })),
+  ];
 
   useEffect(() => {
-    const t = setInterval(() => setActive((a) => (a + 1) % SLIDES.length), 5000);
+    const t = setInterval(() => setActive((a) => (a + 1) % slides.length), 5000);
     return () => clearInterval(t);
-  }, []);
+  }, [slides.length]);
 
-  const activeSlide = SLIDES[active];
+  const activeSlide = slides[active] ?? SLIDES[0];
+
+  // One banner CTA hit = one honest click counter increment (S7).
+  async function followCta(href: string, bannerId?: string) {
+    if (bannerId) {
+      await fetch(`/api/v1/banners/${bannerId}/click`, { method: "POST" }).catch(() => undefined);
+    }
+    router.push(href);
+  }
 
   return (
     <Box sx={{ position: "relative", mb: 3 }}>
@@ -53,7 +102,7 @@ export function PromoCarousel() {
         sx={{
           borderRadius: 4,
           p: { xs: 3, md: 5 },
-          background: `linear-gradient(120deg, ${activeSlide.from}, ${activeSlide.to})`,
+          background: `linear-gradient(120deg, ${activeSlide.from ?? FALLBACK.from}, ${activeSlide.to ?? FALLBACK.to})`,
           color: "#fff",
           // Fixed height: slides must not jump when a text wraps to two
           // lines while others stay on one.
@@ -82,8 +131,7 @@ export function PromoCarousel() {
           {activeSlide.text}
         </Typography>
         <Button
-          component={NextLink}
-          href={activeSlide.href}
+          onClick={() => void followCta(activeSlide.href, activeSlide.bannerId)}
           variant="contained"
           sx={{
             mt: 1,
@@ -100,12 +148,12 @@ export function PromoCarousel() {
         </Button>
       </Paper>
       <Box sx={{ position: "absolute", bottom: 12, right: 16, display: "flex", gap: 0.75 }}>
-        {SLIDES.map((slide) => {
-          const isActive = slide.title === SLIDES[active]?.title;
+        {slides.map((slide) => {
+          const isActive = slide.title === slides[active]?.title;
           return (
             <Box
               key={slide.title}
-              onClick={() => setActive(SLIDES.findIndex((s2) => s2.title === slide.title))}
+              onClick={() => setActive(slides.findIndex((s2) => s2.title === slide.title))}
               sx={{
                 width: 10,
                 height: 10,
