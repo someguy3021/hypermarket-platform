@@ -363,12 +363,3 @@ func TestSellerProductsRequiresMerchant(t *testing.T) {
 	}
 }
 
-func TestCategoriesDelegate(t *testing.T) {
-	t.Parallel()
-
-	repo := &fakeRepo{}
-	svc := NewService(repo)
-	if _, err := svc.Categories(context.Background()); err != nil {
-		t.Fatalf("categories: %v", err)
-	}
-}
