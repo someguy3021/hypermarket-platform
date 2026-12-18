@@ -55,6 +55,8 @@ type Item struct {
 	CampaignID      string
 	// MerchantID snapshots the selling merchant at order time.
 	MerchantID string
+	// FBS-lite shipping lifecycle on the line (S4).
+	ShippingStatus string
 }
 
 // Insufficient reports a SKU that could not be reserved.

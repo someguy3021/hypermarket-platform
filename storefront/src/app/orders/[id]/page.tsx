@@ -25,7 +25,21 @@ import type { Money } from "@/shared/lib/money";
 
 const GATEWAY_BASE_URL = process.env.GATEWAY_BASE_URL ?? "http://localhost:8080";
 
-type OrderItem = { sku: string; title: string; quantity: number; unit_price: Money };
+type OrderItem = {
+  sku: string;
+  title: string;
+  quantity: number;
+  unit_price: Money;
+  shipping_status?: string;
+};
+
+// FBS line statuses the seller cabinet can advance (ru labels for the buyer).
+const SHIPPING_LABELS: Record<string, { label: string; color: "info" | "warning" | "success" }> = {
+  pending: { label: "Ожидает сборки", color: "info" },
+  collecting: { label: "Собирается", color: "warning" },
+  collected: { label: "Собран", color: "warning" },
+  shipped: { label: "Отгружен", color: "success" },
+};
 type Order = {
   id: string;
   status: string;
@@ -177,7 +191,19 @@ export default async function OrderPage({
               }
             >
               <ListItemText
-                primary={it.title}
+                primary={
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                    <span>{it.title}</span>
+                    {it.shipping_status && SHIPPING_LABELS[it.shipping_status] ? (
+                      <Chip
+                        size="small"
+                        label={SHIPPING_LABELS[it.shipping_status].label}
+                        color={SHIPPING_LABELS[it.shipping_status].color}
+                        variant="outlined"
+                      />
+                    ) : null}
+                  </Box>
+                }
                 secondary={`${it.sku} × ${it.quantity}`}
                 slotProps={{ primary: { variant: "body2", sx: { fontWeight: 500 } } }}
               />

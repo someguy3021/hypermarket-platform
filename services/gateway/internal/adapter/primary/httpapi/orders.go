@@ -41,10 +41,11 @@ type orderDTO struct {
 }
 
 type orderItemDTO struct {
-	SKU       string   `json:"sku"`
-	Title     string   `json:"title"`
-	Quantity  int32    `json:"quantity"`
-	UnitPrice moneyDTO `json:"unit_price"`
+	SKU            string   `json:"sku"`
+	Title          string   `json:"title"`
+	Quantity       int32    `json:"quantity"`
+	UnitPrice      moneyDTO `json:"unit_price"`
+	ShippingStatus string   `json:"shipping_status,omitempty"`
 }
 
 type insufficientDTO struct {
@@ -68,10 +69,11 @@ func toOrderDTO(o view.Order) orderDTO {
 	}
 	for _, it := range o.Items {
 		out.Items = append(out.Items, orderItemDTO{
-			SKU:       it.SKU,
-			Title:     it.Title,
-			Quantity:  it.Quantity,
-			UnitPrice: moneyDTO{MinorUnits: it.UnitPrice.MinorUnits, Currency: it.UnitPrice.Currency},
+			SKU:            it.SKU,
+			Title:          it.Title,
+			Quantity:       it.Quantity,
+			UnitPrice:      moneyDTO{MinorUnits: it.UnitPrice.MinorUnits, Currency: it.UnitPrice.Currency},
+			ShippingStatus: it.ShippingStatus,
 		})
 	}
 	for _, ins := range o.Insufficient {

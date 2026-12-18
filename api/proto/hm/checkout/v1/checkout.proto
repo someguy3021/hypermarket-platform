@@ -30,6 +30,8 @@ message OrderItem {
   int32 discount_percent = 5;
   // Campaign that produced the discount; empty when none.
   string campaign_id = 6;
+  // FBS-lite shipping lifecycle visible to the buyer (S4).
+  string shipping_status = 7;
 }
 
 enum OrderStatus {

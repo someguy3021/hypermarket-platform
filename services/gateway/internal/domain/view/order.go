@@ -17,10 +17,11 @@ type Insufficient struct {
 
 // OrderItem is a line of an order with its price snapshot.
 type OrderItem struct {
-	SKU       string
-	Title     string
-	Quantity  int32
-	UnitPrice Money
+	SKU            string
+	Title          string
+	Quantity       int32
+	UnitPrice      Money
+	ShippingStatus string
 }
 
 // Order is the storefront representation of an order and its saga state.

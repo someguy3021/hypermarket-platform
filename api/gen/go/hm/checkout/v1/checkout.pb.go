@@ -207,9 +207,11 @@ type OrderItem struct {
 	// Campaign discount applied to the base price, percent 0..99.
 	DiscountPercent int32 `protobuf:"varint,5,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
 	// Campaign that produced the discount; empty when none.
-	CampaignId    string `protobuf:"bytes,6,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CampaignId string `protobuf:"bytes,6,opt,name=campaign_id,json=campaignId,proto3" json:"campaign_id,omitempty"`
+	// FBS-lite shipping lifecycle visible to the buyer (S4).
+	ShippingStatus string `protobuf:"bytes,7,opt,name=shipping_status,json=shippingStatus,proto3" json:"shipping_status,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *OrderItem) Reset() {
@@ -280,6 +282,13 @@ func (x *OrderItem) GetDiscountPercent() int32 {
 func (x *OrderItem) GetCampaignId() string {
 	if x != nil {
 		return x.CampaignId
+	}
+	return ""
+}
+
+func (x *OrderItem) GetShippingStatus() string {
+	if x != nil {
+		return x.ShippingStatus
 	}
 	return ""
 }
@@ -1812,7 +1821,7 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"\rcurrency_code\x18\x02 \x01(\tR\fcurrencyCode\"<\n" +
 	"\fItemQuantity\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x1a\n" +
-	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\xd1\x01\n" +
+	"\bquantity\x18\x02 \x01(\x05R\bquantity\"\xfa\x01\n" +
 	"\tOrderItem\x12\x10\n" +
 	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +
@@ -1821,7 +1830,8 @@ const file_hm_checkout_v1_checkout_proto_rawDesc = "" +
 	"unit_price\x18\x04 \x01(\v2\x15.hm.checkout.v1.MoneyR\tunitPrice\x12)\n" +
 	"\x10discount_percent\x18\x05 \x01(\x05R\x0fdiscountPercent\x12\x1f\n" +
 	"\vcampaign_id\x18\x06 \x01(\tR\n" +
-	"campaignId\"\xc4\x03\n" +
+	"campaignId\x12'\n" +
+	"\x0fshipping_status\x18\a \x01(\tR\x0eshippingStatus\"\xc4\x03\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1b.hm.checkout.v1.OrderStatusR\x06status\x12/\n" +

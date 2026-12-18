@@ -111,10 +111,11 @@ func toView(o *checkoutv1.Order) view.Order {
 	for _, it := range o.GetItems() {
 		unit := it.GetUnitPrice()
 		out.Items = append(out.Items, view.OrderItem{
-			SKU:       it.GetSku(),
-			Title:     it.GetTitle(),
-			Quantity:  it.GetQuantity(),
-			UnitPrice: view.Money{MinorUnits: unit.GetMinorUnits(), Currency: unit.GetCurrencyCode()},
+			SKU:            it.GetSku(),
+			Title:          it.GetTitle(),
+			Quantity:       it.GetQuantity(),
+			UnitPrice:      view.Money{MinorUnits: unit.GetMinorUnits(), Currency: unit.GetCurrencyCode()},
+			ShippingStatus: it.GetShippingStatus(),
 		})
 	}
 	for _, ins := range o.GetInsufficient() {

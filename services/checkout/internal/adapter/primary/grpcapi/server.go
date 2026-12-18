@@ -176,6 +176,7 @@ func toProtoOrder(o order.Order) *checkoutv1.Order {
 			Sku:      it.SKU,
 			Title:    it.Title,
 			Quantity: it.Quantity,
+			ShippingStatus: it.ShippingStatus,
 			UnitPrice: &checkoutv1.Money{
 				MinorUnits:   it.UnitPrice.MinorUnits,
 				CurrencyCode: it.UnitPrice.Currency,
