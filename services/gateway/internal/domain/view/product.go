@@ -39,9 +39,9 @@ var ErrNotFound = errors.New("view: product not found")
 
 // Merchant is a seller entity on the platform.
 type Merchant struct {
-	ID          string
-	Slug        string
-	Title       string
-	Description string
-	Status      string
+	ID          string `json:"id"`
+	Slug        string `json:"slug"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Status      string `json:"status"`
 }

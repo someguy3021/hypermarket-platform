@@ -64,6 +64,22 @@ func (s *Server) GetSimilar(ctx context.Context, req *catalogv1.GetSimilarReques
 
 // GetProductsBySkus is the checkout saga's batch price lookup: only the
 // SKUs that exist come back (the caller treats missing ones as invalid).
+// GetMerchantByUser resolves (and on first use claims) the seller's
+// merchant — the cabinet identity for the seller platform.
+func (s *Server) GetMerchantByUser(ctx context.Context, req *catalogv1.GetMerchantByUserRequest) (*catalogv1.GetMerchantByUserResponse, error) {
+	m, err := s.svc.GetMyMerchant(ctx, req.GetUserId())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &catalogv1.GetMerchantByUserResponse{Merchant: &catalogv1.Merchant{
+		Id:          m.ID,
+		Slug:        m.Slug,
+		Title:       m.Title,
+		Description: m.Description,
+		Status:      m.Status,
+	}}, nil
+}
+
 func (s *Server) GetProductsBySkus(ctx context.Context, req *catalogv1.GetProductsBySkusRequest) (*catalogv1.GetProductsBySkusResponse, error) {
 	items, err := s.svc.GetBySkus(ctx, req.GetSkus())
 	if err != nil {

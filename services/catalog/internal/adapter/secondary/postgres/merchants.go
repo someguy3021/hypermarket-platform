@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -22,7 +23,7 @@ func scanMerchant(r rowScanner) (taxonomy.Merchant, error) {
 // free the official Hypermarket store is returned (the seller manages the
 // official store until a dedicated onboarding flow exists).
 func (r *ProductRepository) GetMerchantByUser(ctx context.Context, userID string) (taxonomy.Merchant, error) {
-	const cols = `id, slug, title, description, status`
+	const cols = merchantCols
 
 	row := r.pool.QueryRow(ctx,
 		`SELECT `+cols+` FROM merchants WHERE user_id = $1 LIMIT 1`, userID)
@@ -52,8 +53,19 @@ func (r *ProductRepository) GetMerchantByUser(ctx context.Context, userID string
 	row = r.pool.QueryRow(ctx,
 		`SELECT `+cols+` FROM merchants WHERE user_id = $1 LIMIT 1`, userID)
 	m, err = scanMerchant(row)
-	if err != nil {
+	if err == nil {
+		return m, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
 		return taxonomy.Merchant{}, fmt.Errorf("merchant by user after claim: %w", err)
+	}
+	// Nothing unclaimed (fresh platforms): the seller manages the official
+	// store — a pragmatic onboarding claim until a dedicated flow exists.
+	row = r.pool.QueryRow(ctx,
+		`SELECT `+cols+` FROM merchants WHERE slug = 'hypermarket' LIMIT 1`)
+	m, err = scanMerchant(row)
+	if err != nil {
+		return taxonomy.Merchant{}, fmt.Errorf("official merchant: %w", err)
 	}
 	return m, nil
 }
