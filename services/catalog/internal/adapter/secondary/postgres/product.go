@@ -291,17 +291,25 @@ func scanProductWithScore(r rowScanner) (product.Product, time.Time, error) {
 		priceMinor  int64
 		currency    string
 		imageURL    string
+		merchantID  uuid.NullUUID
 		createdAt   time.Time
+		boostUntil  *time.Time
 		score       float64
 	)
 	if err := r.Scan(&id, &sku, &title, &description, &brand, &category,
-		&priceMinor, &currency, &imageURL, &createdAt, &score); err != nil {
+		&priceMinor, &currency, &imageURL, &merchantID, &createdAt, &boostUntil, &score); err != nil {
 		return product.Product{}, time.Time{}, err
 	}
 	p, err := product.New(id.String(), sku, title, description, brand, category,
 		product.Money{MinorUnits: priceMinor, Currency: currency}, imageURL)
 	if err != nil {
 		return product.Product{}, time.Time{}, fmt.Errorf("scan product %s: %w", sku, err)
+	}
+	if merchantID.Valid {
+		p.MerchantID = merchantID.UUID.String()
+	}
+	if boostUntil != nil {
+		p.BoostUntil = boostUntil.UTC().Format(time.RFC3339)
 	}
 	return p, createdAt, nil
 }
