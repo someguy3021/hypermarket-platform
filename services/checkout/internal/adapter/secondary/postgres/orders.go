@@ -503,8 +503,9 @@ func (r *OrderRepository) ListSellerOrders(ctx context.Context, merchantID, curs
 	args := []any{merchantID}
 	if cursor != "" {
 		args = append(args, cursorTime, cursorID)
-		query += fmt.Sprintf(" GROUP BY o.id, o.status, o.created_at HAVING (MAX(o.created_at), o.id) < ($%d, $%d)", len(args)-1, len(args))
+		query += fmt.Sprintf(" AND (o.created_at, o.id) < ($%d, $%d)", len(args)-1, len(args))
 	}
+	query += " GROUP BY o.id, o.status, o.created_at"
 	args = append(args, limit+1)
 	query += fmt.Sprintf(" ORDER BY MAX(o.created_at) DESC, o.id DESC LIMIT $%d", len(args))
 

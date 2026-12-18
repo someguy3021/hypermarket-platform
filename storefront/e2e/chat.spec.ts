@@ -9,8 +9,11 @@ test("assistant chat answers through the degraded tier", async ({ page }) => {
   await page.getByRole("button", { name: "Открыть чат с ассистентом" }).click();
   await page.getByPlaceholder("Спросите что-нибудь…").fill("найди коврик для ванны");
   await page.keyboard.press("Enter");
-  // The tier notice or a text delta — both prove the SSE pipeline works.
+  // The round-trip must produce a real assistant answer (catalog search
+  // results or the empty-result line). The greeting alone is NOT a pass —
+  // a broken proxy dies with the "Не удалось связаться" toast.
   await expect(
-    page.getByText(/Ассистент|коврик|не нашлось|Здравствуйте|По запросу/).nth(1),
+    page.getByText(/AquaStep|Коврик|коврик|ничего не нашлось|подобр|нашёл/i).last(),
   ).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Не удалось связаться")).toHaveCount(0);
 });

@@ -14,7 +14,9 @@ WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+# Rewrites (assistant + seller proxies) are evaluated at build time and
+# bake the gateway address into the server bundle.
+ENV NEXT_TELEMETRY_DISABLED=1     GATEWAY_BASE_URL=http://gateway:8080
 RUN pnpm run build
 
 # Standalone server bundle, run as the unprivileged `node` user.

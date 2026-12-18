@@ -65,6 +65,8 @@ export function OrderActions({
     setBusy(true);
     try {
       for (const it of items) {
+        // One POST per line keeps per-line stock errors attributable.
+        // oxlint-disable-next-line no-await-in-loop
         await fetch(`${GATEWAY}/api/v1/cart/items`, {
           method: "POST",
           headers: authHeaders("application/json"),

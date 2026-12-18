@@ -26,43 +26,43 @@ type CreateCmd struct {
 
 // SkuRevenue is one top-selling merchant line.
 type SkuRevenue struct {
-	SKU          string
-	Title        string
-	Qty          int64
-	RevenueMinor int64
+	SKU          string `json:"sku"`
+	Title        string `json:"title"`
+	Qty          int64  `json:"qty"`
+	RevenueMinor int64  `json:"revenue_minor"`
 }
 
 // SellerStats is the cabinet dashboard rollup.
 type SellerStats struct {
-	PaidOrders   int64
-	RevenueMinor int64
-	Currency     string
-	Top          []SkuRevenue
+	PaidOrders   int64        `json:"paid_orders"`
+	RevenueMinor int64        `json:"revenue_minor"`
+	Currency     string       `json:"currency"`
+	Top          []SkuRevenue `json:"top"`
 }
 
 // SellerOrderLine is one merchant line inside a seller order.
 type SellerOrderLine struct {
-	SKU            string
-	Title          string
-	Quantity       int32
-	RevenueMinor   int64
-	ShippingStatus string
+	SKU            string `json:"sku"`
+	Title          string `json:"title"`
+	Quantity       int32  `json:"quantity"`
+	RevenueMinor   int64  `json:"revenue_minor"`
+	ShippingStatus string `json:"shipping_status"`
 }
 
 // SellerOrder is one order carrying merchant lines.
 type SellerOrder struct {
-	ID           string
-	Status       string
-	RevenueMinor int64
-	Currency     string
-	CreatedAt    string
-	Lines        []SellerOrderLine
+	ID           string            `json:"id"`
+	Status       string            `json:"status"`
+	RevenueMinor int64             `json:"revenue_minor"`
+	Currency     string            `json:"currency"`
+	CreatedAt    string            `json:"created_at"`
+	Lines        []SellerOrderLine `json:"lines"`
 }
 
 // ShippingLine is the result of a seller shipping update.
 type ShippingLine struct {
-	SKU    string
-	Status string
+	SKU    string `json:"sku"`
+	Status string `json:"status"`
 }
 
 // PickupPoint is one issue point of the delivery network.

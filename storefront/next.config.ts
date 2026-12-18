@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     const gateway = process.env.GATEWAY_BASE_URL ?? "http://localhost:8090";
     return [
       { source: "/api/v1/assistant/:path*", destination: `${gateway}/api/v1/assistant/:path*` },
+      // Seller cabinet: relative fetches keep the JWT out of JS-visible URLs.
+      { source: "/api/v1/seller/:path*", destination: `${gateway}/api/v1/seller/:path*` },
     ];
   },
 };

@@ -101,6 +101,8 @@ export function PromoCarousel() {
       </Paper>
       <Box sx={{ position: "absolute", bottom: 12, right: 16, display: "flex", gap: 0.75 }}>
         {SLIDES.map((_, i) => (
+          // Dots are positional by design: three fixed slides.
+          // oxlint-disable-next-line react/no-array-index-key
           <Box
             key={i}
             onClick={() => setActive(i)}
