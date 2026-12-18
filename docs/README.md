@@ -41,6 +41,12 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 - [roadmap/ozon-feature-universe.md](./roadmap/ozon-feature-universe.md) —
   полный каталог фич Ozon-класса (206 позиций по 18 доменам) со статусом каждой
   в нашем пете (✅/🟡/❌) — источник для плана
+- [roadmap/seller-feature-universe.md](./roadmap/seller-feature-universe.md) —
+  каталог фич платформы продавца Ozon-класса (126 позиций по 10 доменам),
+  статусы пета (✅1/🟡8/❌117)
+- [roadmap/seller-grand-plan.md](./roadmap/seller-grand-plan.md) —
+  гига-план «Платформа продавца»: арх-решения (merchant-сущность, снапшот
+  продавца в заказе, роль seller), фазы S1–S7 с гейтами
 - [roadmap/vitrina-grand-plan.md](./roadmap/vitrina-grand-plan.md) —
   гига-план витрины: диагноз, критерий «сеньор рядом», фазы A–H с гейтами,
   принципы (MUI-first, dark-from-day-one), чек-лист фазы A
