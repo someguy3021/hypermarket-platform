@@ -36,7 +36,9 @@ export default async function CatalogPage({
   let failed = false;
   const banners = await fetchBanners();
   try {
-    data = await fetchProducts(cursor, { boostFirst: !cursor });
+    // Boost-first on every page: page 2+ must keep the boosted keyset
+    // that the page token encodes.
+    data = await fetchProducts(cursor, { boostFirst: true });
   } catch {
     failed = true;
   }
