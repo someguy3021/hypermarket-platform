@@ -103,22 +103,23 @@ integration profiles (2026-12-18).
 | Smoke (checkout saga + degradation + Kafka) | 13 checks | release gate |
 
 **Statement coverage** (testable core = everything except generated proto
-clients and `cmd/` composition roots):
+clients and `cmd/` composition roots; merge folds duplicates — T0 done):
 
 | Layer | Coverage | Target* |
 |---|---|---|
-| domain | 40.3% | ≥90% |
-| usecase | 23.9% | ≥80% |
-| pkg | 11.3% | ≥75% |
-| primary adapters | 6.7% | ≥65% |
-| secondary adapters | 6.2% | ≥55% |
-| integration-covered modules | inventory 60.8% · catalog 29.6% · checkout 24.6% | — |
-| **testable core, total** | **10.8%** | **≥60%** |
+| domain | **83.6%** | ≥90% |
+| usecase | **71.8%** | ≥80% |
+| primary adapters | **55.8%** | ≥65% |
+| pkg | **36.4%** | ≥75% |
+| secondary adapters | **16.4%** | ≥55% |
+| integration-covered modules | inventory 60.8% · reviews 53.8% · catalog 47.8% · checkout 33.0% (module) | — |
+| **testable core, total** | **42.0%** (23.0% incl. gen/cmd) | **≥60%** |
 
 \* Targets from the [test coverage grand plan](docs/roadmap/test-coverage-grand-plan.md)
-(T0–T8); the numbers above are the honest T0 baseline — the merge of unit +
-integration profiles currently double-counts blocks, so per-package figures
-read slightly low (fix scheduled in T0).
+(T0–T8). T0 landed the truthful merge + per-layer thresholds in `devst.json`;
+T1–T5 landed handler/wire/integration/domain suites across gateway, catalog,
+checkout, reviews, cart, notifications, payments and pkg. Remaining tails:
+admin/media/auth grpc primaries, kafka/nats wrappers, e2e smoke/full split.
 
 ## Quality gates
 

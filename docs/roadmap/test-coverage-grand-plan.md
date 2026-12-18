@@ -53,6 +53,20 @@ CI при регрессии + честный замер**. Цели по statem
 (сгенеренный контракт — покрывается косвенно через bufconn), `cmd/**`
 (composition root), config-структуры из env, миграции.
 
+> **Прогресс (2026-12-18, сессия 10):** T0 ✅ (dedup-merge
+> `deploy/merge-coverage.py` + `deploy/coverage.sh`, пороги слоёв в
+> devst.json, per-test wire go/vitest/pytest). Правдивый бейзлайн: **ядро
+> 42.0%**, по слоям domain 83.6 / usecase 71.8 / primary 55.8 / pkg 36.4 /
+> secondary 16.4. T1 ✅ httpapi (62.2% пакета, все хендлеры happy+error).
+> T2 ✅ reviews-свит 53.8% + catalog merchant/banners + checkout finance/
+> shipping/promo + починен реальный баг Boost RETURNING. T3 ✅ bufconn
+> admingrpc/assistantgrpc/authgrpc/authjwt. T4 ✅ viewcart/viewcheckout/
+> catalog-хвосты. T5 ✅ cart/notifications primary + payments webhooks
+> (HMAC-tamper). T7 частично (vitest entities 27 тестов, pytest wire 11).
+> Хвосты: admin/media/auth grpc-первички, kafka/nats в pkg, e2e
+> smoke/full-сплит, devst zone-glob фикс (M-0148) — пороги активируются
+> после него.
+
 ## 3. Фазы
 
 | Фаза | Что | Размер | Гейт |

@@ -15,19 +15,19 @@
     "zones": [
       {
         "include": "internal/domain/**",
-        "minLines": 40
+        "minLines": 83
       },
       {
         "include": "internal/usecase/**",
-        "minLines": 23
+        "minLines": 71
       },
       {
         "include": "internal/adapter/**",
-        "minLines": 6
+        "minLines": 16
       },
       {
         "include": "pkg/**",
-        "minLines": 11
+        "minLines": 36
       }
     ]
   }

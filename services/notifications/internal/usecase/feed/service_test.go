@@ -56,8 +56,8 @@ func TestIngestBuildsTexts(t *testing.T) {
 	if repo.inserted[0].Text != "Заказ 12345678 принят в обработку" {
 		t.Fatalf("created text: %q", repo.inserted[0].Text)
 	}
-	if repo.inserted[1].Text != "Заказ 12345678 оплачен: 1500 ₽" {
-		t.Fatalf("paid text: %q", repo.inserted[1].Text)
+	if repo.inserted[1].Text != "Заказ 12345678 оплачен: 1499.90 ₽" {
+		t.Fatalf("paid text (exact amount, no rounding): %q", repo.inserted[1].Text)
 	}
 	if repo.inserted[2].Text != "Заказ 12345678 отменён (payment_declined)" {
 		t.Fatalf("cancelled text: %q", repo.inserted[2].Text)
