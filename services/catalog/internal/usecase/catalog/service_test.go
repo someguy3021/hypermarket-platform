@@ -24,6 +24,22 @@ type fakeRepo struct {
 	searchErr     error
 }
 
+func (f *fakeRepo) CreateBanner(_ context.Context, b taxonomy.PromoBanner) (taxonomy.PromoBanner, error) {
+	return b, nil
+}
+
+func (f *fakeRepo) ListMerchantBanners(_ context.Context, _ string) ([]taxonomy.PromoBanner, error) {
+	return nil, nil
+}
+
+func (f *fakeRepo) ListActiveBanners(_ context.Context, _ int) ([]taxonomy.PromoBanner, error) {
+	return nil, nil
+}
+
+func (f *fakeRepo) TrackBannerClick(_ context.Context, _ string) (int64, error) {
+	return 0, nil
+}
+
 func (f *fakeRepo) Boost(_ context.Context, _, _ string, _ int) (product.Product, error) {
 	return product.Product{}, nil
 }
