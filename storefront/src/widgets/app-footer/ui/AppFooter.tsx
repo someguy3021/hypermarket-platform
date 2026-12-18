@@ -45,7 +45,10 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
 
 export function AppFooter() {
   return (
-    <Box component="footer" sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider", mt: 6 }}>
+    <Box
+  component="footer"
+  sx={{ bgcolor: "background.paper", borderTop: 1, borderColor: "divider", mt: 6, pb: { xs: 7, md: 0 } }}
+>
       <Container maxWidth="lg" sx={{ py: 5 }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={4} sx={{ justifyContent: "space-between" }}>
           <Box sx={{ maxWidth: 280 }}>
