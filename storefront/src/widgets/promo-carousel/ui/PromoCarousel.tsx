@@ -55,7 +55,10 @@ export function PromoCarousel() {
           p: { xs: 3, md: 5 },
           background: `linear-gradient(120deg, ${slide.from}, ${slide.to})`,
           color: "#fff",
-          minHeight: { xs: 160, md: 200 },
+          // Fixed height: slides must not jump when a text wraps to two
+          // lines while others stay on one.
+          height: { xs: 172, md: 208 },
+          overflow: "hidden",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
@@ -65,7 +68,17 @@ export function PromoCarousel() {
         <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: -0.5 }}>
           {slide.title}
         </Typography>
-        <Typography variant="body1" sx={{ opacity: 0.9, maxWidth: 520 }}>
+        <Typography
+          variant="body1"
+          sx={{
+            opacity: 0.9,
+            maxWidth: 520,
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
           {slide.text}
         </Typography>
         <Button

@@ -173,8 +173,15 @@ export function AppHeader() {
           >
             Каталог
           </Button>
-          <Popper open={catOpen} placement="bottom-start" sx={{ zIndex: 50 }}>
-            <Paper elevation={8} sx={{ minWidth: 240, maxHeight: 480, overflowY: "auto", p: 1 }}>
+          <Popper
+            open={catOpen}
+            placement="bottom-start"
+            sx={{ zIndex: (t) => t.zIndex.appBar + 10 }}
+          >
+            <Paper
+              elevation={8}
+              sx={{ minWidth: 240, maxHeight: 480, overflowY: "auto", p: 1, bgcolor: "background.paper", border: 1, borderColor: "divider" }}
+            >
               <List dense disablePadding>
                 {categories.map((cat) => (
                   <ListItemButton

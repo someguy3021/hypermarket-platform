@@ -33,7 +33,8 @@ export function CardActions({ product }: { product: Product }) {
         }}
         sx={{
           bgcolor: "rgba(255,255,255,0.9)",
-          "&:hover": { bgcolor: "rgba(255,255,255,1)" },
+          color: "#334155",
+          "&:hover": { bgcolor: "rgba(255,255,255,1)", color: "#334155" },
         }}
       >
         {fav ? <FavoriteIcon color="error" fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />}
@@ -53,7 +54,8 @@ export function CardActions({ product }: { product: Product }) {
         }}
         sx={{
           bgcolor: "rgba(255,255,255,0.9)",
-          "&:hover": { bgcolor: "rgba(255,255,255,1)" },
+          color: "#334155",
+          "&:hover": { bgcolor: "rgba(255,255,255,1)", color: "#334155" },
         }}
       >
         <BalanceIcon fontSize="small" />
