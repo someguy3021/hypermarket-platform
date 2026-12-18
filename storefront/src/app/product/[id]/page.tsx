@@ -21,7 +21,7 @@ import { fetchProductReviews, fetchProductRating, ReviewVoteButton } from "@/fea
 import { formatPrice } from "@/shared/lib/money";
 
 import { AddToCartButton } from "@/features/add-to-cart";
-import { ReviewForm } from "@/features/review";
+import { ProductQA, ReviewForm } from "@/features/review";
 import { DegradedBanner } from "@/shared/ui";
 
 function discountedMinor(price: Product["price"], percent: number): number {
@@ -239,6 +239,10 @@ export default async function ProductPage({
         )}
         <Divider sx={{ my: 2.5 }} />
         <ReviewForm sku={product.sku} />
+      </Paper>
+
+      <Paper variant="outlined" sx={{ borderRadius: 3, p: 3 }}>
+        <ProductQA sku={product.sku} />
       </Paper>
 
       {orderedWith.length > 0 ? (

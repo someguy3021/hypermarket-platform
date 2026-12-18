@@ -28,6 +28,23 @@ type Review struct {
 	RepliedAt string
 }
 
+// Question is one buyer Q&A entry (S5): the merchant answers once.
+type Question struct {
+	ID         string
+	SKU        string
+	Author     string
+	Text       string
+	AnswerText string
+	AnsweredAt string
+	CreatedAt  string
+}
+
+// QuestionPage is one keyset page of questions.
+type QuestionPage struct {
+	Questions  []Question
+	NextCursor string
+}
+
 // Rating is the aggregate of one product's reviews.
 type Rating struct {
 	Average float64
@@ -51,4 +68,9 @@ type ReviewsPort interface {
 	AddReply(ctx context.Context, reviewID, replyText string) (Review, error)
 	// ListAllReviews pages through every review, newest first (seller S5).
 	ListAllReviews(ctx context.Context, cursor string, limit int) (ReviewPage, error)
+	// Buyer Q&A (S5).
+	AskQuestion(ctx context.Context, sku, author, text, userID string) (Question, error)
+	Questions(ctx context.Context, sku, cursor string, limit int) (QuestionPage, error)
+	AllQuestions(ctx context.Context, cursor string, limit int) (QuestionPage, error)
+	AnswerQuestion(ctx context.Context, questionID, answerText string) (Question, error)
 }

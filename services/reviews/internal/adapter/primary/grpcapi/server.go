@@ -80,6 +80,51 @@ func (s *Server) GetRatings(ctx context.Context, req *reviewsv1.GetRatingsReques
 
 // VoteReviewHelpful registers one helpful vote per voter per review.
 // AddSellerReply attaches a merchant reply to one review (seller S5).
+func (s *Server) AskQuestion(ctx context.Context, req *reviewsv1.AskQuestionRequest) (*reviewsv1.AskQuestionResponse, error) {
+	q, err := s.svc.AskQuestion(ctx, review.Question{
+		SKU:    req.GetSku(),
+		Author: req.GetAuthor(),
+		Text:   req.GetText(),
+		UserID: req.GetUserId(),
+	})
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &reviewsv1.AskQuestionResponse{Question: toProtoQuestion(q)}, nil
+}
+
+func (s *Server) ListQuestions(ctx context.Context, req *reviewsv1.ListQuestionsRequest) (*reviewsv1.ListQuestionsResponse, error) {
+	items, next, err := s.svc.Questions(ctx, req.GetSku(), req.GetPageToken(), int(req.GetPageSize()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &reviewsv1.ListQuestionsResponse{NextPageToken: next}
+	for _, q := range items {
+		out.Questions = append(out.Questions, toProtoQuestion(q))
+	}
+	return out, nil
+}
+
+func (s *Server) ListAllQuestions(ctx context.Context, req *reviewsv1.ListAllQuestionsRequest) (*reviewsv1.ListAllQuestionsResponse, error) {
+	items, next, err := s.svc.AllQuestions(ctx, req.GetPageToken(), int(req.GetPageSize()))
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	out := &reviewsv1.ListAllQuestionsResponse{NextPageToken: next}
+	for _, q := range items {
+		out.Questions = append(out.Questions, toProtoQuestion(q))
+	}
+	return out, nil
+}
+
+func (s *Server) AnswerQuestion(ctx context.Context, req *reviewsv1.AnswerQuestionRequest) (*reviewsv1.AnswerQuestionResponse, error) {
+	q, err := s.svc.AnswerQuestion(ctx, req.GetQuestionId(), req.GetAnswerText())
+	if err != nil {
+		return nil, mapError(s.log, err)
+	}
+	return &reviewsv1.AnswerQuestionResponse{Question: toProtoQuestion(q)}, nil
+}
+
 func (s *Server) ListAllReviews(ctx context.Context, req *reviewsv1.ListAllReviewsRequest) (*reviewsv1.ListAllReviewsResponse, error) {
 	items, next, err := s.svc.ListAll(ctx, req.GetPageToken(), int(req.GetPageSize()))
 	if err != nil {
@@ -106,6 +151,18 @@ func (s *Server) VoteReviewHelpful(ctx context.Context, req *reviewsv1.VoteRevie
 		return nil, mapError(s.log, err)
 	}
 	return &reviewsv1.VoteReviewHelpfulResponse{HelpfulCount: count}, nil
+}
+
+func toProtoQuestion(q review.Question) *reviewsv1.Question {
+	return &reviewsv1.Question{
+		Id:         q.ID,
+		Sku:        q.SKU,
+		Author:     q.Author,
+		Text:       q.Text,
+		AnswerText: q.AnswerText,
+		AnsweredAt: q.AnsweredAt,
+		CreatedAt:  q.CreatedAt,
+	}
 }
 
 func toProto(r review.Review) *reviewsv1.Review {

@@ -31,6 +31,10 @@ const (
 	ReviewsService_VoteReviewHelpful_FullMethodName = "/hm.reviews.v1.ReviewsService/VoteReviewHelpful"
 	ReviewsService_AddSellerReply_FullMethodName    = "/hm.reviews.v1.ReviewsService/AddSellerReply"
 	ReviewsService_ListAllReviews_FullMethodName    = "/hm.reviews.v1.ReviewsService/ListAllReviews"
+	ReviewsService_AskQuestion_FullMethodName       = "/hm.reviews.v1.ReviewsService/AskQuestion"
+	ReviewsService_ListQuestions_FullMethodName     = "/hm.reviews.v1.ReviewsService/ListQuestions"
+	ReviewsService_ListAllQuestions_FullMethodName  = "/hm.reviews.v1.ReviewsService/ListAllQuestions"
+	ReviewsService_AnswerQuestion_FullMethodName    = "/hm.reviews.v1.ReviewsService/AnswerQuestion"
 )
 
 // ReviewsServiceClient is the client API for ReviewsService service.
@@ -47,6 +51,11 @@ type ReviewsServiceClient interface {
 	AddSellerReply(ctx context.Context, in *AddSellerReplyRequest, opts ...grpc.CallOption) (*AddSellerReplyResponse, error)
 	// ListAllReviews pages through every review, newest first (seller S5).
 	ListAllReviews(ctx context.Context, in *ListAllReviewsRequest, opts ...grpc.CallOption) (*ListAllReviewsResponse, error)
+	// Q&A (S5): buyers ask, the merchant answers, both are public.
+	AskQuestion(ctx context.Context, in *AskQuestionRequest, opts ...grpc.CallOption) (*AskQuestionResponse, error)
+	ListQuestions(ctx context.Context, in *ListQuestionsRequest, opts ...grpc.CallOption) (*ListQuestionsResponse, error)
+	ListAllQuestions(ctx context.Context, in *ListAllQuestionsRequest, opts ...grpc.CallOption) (*ListAllQuestionsResponse, error)
+	AnswerQuestion(ctx context.Context, in *AnswerQuestionRequest, opts ...grpc.CallOption) (*AnswerQuestionResponse, error)
 }
 
 type reviewsServiceClient struct {
@@ -127,6 +136,46 @@ func (c *reviewsServiceClient) ListAllReviews(ctx context.Context, in *ListAllRe
 	return out, nil
 }
 
+func (c *reviewsServiceClient) AskQuestion(ctx context.Context, in *AskQuestionRequest, opts ...grpc.CallOption) (*AskQuestionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AskQuestionResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_AskQuestion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewsServiceClient) ListQuestions(ctx context.Context, in *ListQuestionsRequest, opts ...grpc.CallOption) (*ListQuestionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListQuestionsResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_ListQuestions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewsServiceClient) ListAllQuestions(ctx context.Context, in *ListAllQuestionsRequest, opts ...grpc.CallOption) (*ListAllQuestionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAllQuestionsResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_ListAllQuestions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewsServiceClient) AnswerQuestion(ctx context.Context, in *AnswerQuestionRequest, opts ...grpc.CallOption) (*AnswerQuestionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnswerQuestionResponse)
+	err := c.cc.Invoke(ctx, ReviewsService_AnswerQuestion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReviewsServiceServer is the server API for ReviewsService service.
 // All implementations must embed UnimplementedReviewsServiceServer
 // for forward compatibility.
@@ -141,6 +190,11 @@ type ReviewsServiceServer interface {
 	AddSellerReply(context.Context, *AddSellerReplyRequest) (*AddSellerReplyResponse, error)
 	// ListAllReviews pages through every review, newest first (seller S5).
 	ListAllReviews(context.Context, *ListAllReviewsRequest) (*ListAllReviewsResponse, error)
+	// Q&A (S5): buyers ask, the merchant answers, both are public.
+	AskQuestion(context.Context, *AskQuestionRequest) (*AskQuestionResponse, error)
+	ListQuestions(context.Context, *ListQuestionsRequest) (*ListQuestionsResponse, error)
+	ListAllQuestions(context.Context, *ListAllQuestionsRequest) (*ListAllQuestionsResponse, error)
+	AnswerQuestion(context.Context, *AnswerQuestionRequest) (*AnswerQuestionResponse, error)
 	mustEmbedUnimplementedReviewsServiceServer()
 }
 
@@ -171,6 +225,18 @@ func (UnimplementedReviewsServiceServer) AddSellerReply(context.Context, *AddSel
 }
 func (UnimplementedReviewsServiceServer) ListAllReviews(context.Context, *ListAllReviewsRequest) (*ListAllReviewsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAllReviews not implemented")
+}
+func (UnimplementedReviewsServiceServer) AskQuestion(context.Context, *AskQuestionRequest) (*AskQuestionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AskQuestion not implemented")
+}
+func (UnimplementedReviewsServiceServer) ListQuestions(context.Context, *ListQuestionsRequest) (*ListQuestionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListQuestions not implemented")
+}
+func (UnimplementedReviewsServiceServer) ListAllQuestions(context.Context, *ListAllQuestionsRequest) (*ListAllQuestionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAllQuestions not implemented")
+}
+func (UnimplementedReviewsServiceServer) AnswerQuestion(context.Context, *AnswerQuestionRequest) (*AnswerQuestionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AnswerQuestion not implemented")
 }
 func (UnimplementedReviewsServiceServer) mustEmbedUnimplementedReviewsServiceServer() {}
 func (UnimplementedReviewsServiceServer) testEmbeddedByValue()                        {}
@@ -319,6 +385,78 @@ func _ReviewsService_ListAllReviews_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReviewsService_AskQuestion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AskQuestionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).AskQuestion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_AskQuestion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).AskQuestion(ctx, req.(*AskQuestionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewsService_ListQuestions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListQuestionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).ListQuestions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_ListQuestions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).ListQuestions(ctx, req.(*ListQuestionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewsService_ListAllQuestions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAllQuestionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).ListAllQuestions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_ListAllQuestions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).ListAllQuestions(ctx, req.(*ListAllQuestionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewsService_AnswerQuestion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerQuestionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewsServiceServer).AnswerQuestion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewsService_AnswerQuestion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewsServiceServer).AnswerQuestion(ctx, req.(*AnswerQuestionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReviewsService_ServiceDesc is the grpc.ServiceDesc for ReviewsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -353,6 +491,22 @@ var ReviewsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAllReviews",
 			Handler:    _ReviewsService_ListAllReviews_Handler,
+		},
+		{
+			MethodName: "AskQuestion",
+			Handler:    _ReviewsService_AskQuestion_Handler,
+		},
+		{
+			MethodName: "ListQuestions",
+			Handler:    _ReviewsService_ListQuestions_Handler,
+		},
+		{
+			MethodName: "ListAllQuestions",
+			Handler:    _ReviewsService_ListAllQuestions_Handler,
+		},
+		{
+			MethodName: "AnswerQuestion",
+			Handler:    _ReviewsService_AnswerQuestion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

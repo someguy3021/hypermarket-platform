@@ -47,6 +47,85 @@ func (c *Client) ListReviews(
 	return page, nil
 }
 
+func questionToView(q *reviewsv1.Question) viewreviews.Question {
+	if q == nil {
+		return viewreviews.Question{}
+	}
+	return viewreviews.Question{
+		ID:         q.GetId(),
+		SKU:        q.GetSku(),
+		Author:     q.GetAuthor(),
+		Text:       q.GetText(),
+		AnswerText: q.GetAnswerText(),
+		AnsweredAt: q.GetAnsweredAt(),
+		CreatedAt:  q.GetCreatedAt(),
+	}
+}
+
+// AskQuestion posts one buyer question (S5).
+func (c *Client) AskQuestion(ctx context.Context, sku, author, text, userID string) (viewreviews.Question, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.AskQuestion(ctx, &reviewsv1.AskQuestionRequest{
+		Sku: sku, Author: author, Text: text, UserId: userID,
+	})
+	if err != nil {
+		return viewreviews.Question{}, fmt.Errorf("reviewsgrpc: ask: %w", err)
+	}
+	return questionToView(resp.GetQuestion()), nil
+}
+
+// Questions returns one page of a SKU's Q&A (S5).
+func (c *Client) Questions(ctx context.Context, sku, cursor string, limit int) (viewreviews.QuestionPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.ListQuestions(ctx, &reviewsv1.ListQuestionsRequest{
+		Sku: sku, PageSize: int32(limit), PageToken: cursor,
+	})
+	if err != nil {
+		return viewreviews.QuestionPage{}, fmt.Errorf("reviewsgrpc: questions: %w", err)
+	}
+	page := viewreviews.QuestionPage{NextCursor: resp.GetNextPageToken()}
+	for _, q := range resp.GetQuestions() {
+		page.Questions = append(page.Questions, questionToView(q))
+	}
+	return page, nil
+}
+
+// AllQuestions pages through every question (seller cabinet, S5).
+func (c *Client) AllQuestions(ctx context.Context, cursor string, limit int) (viewreviews.QuestionPage, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.ListAllQuestions(ctx, &reviewsv1.ListAllQuestionsRequest{
+		PageSize: int32(limit), PageToken: cursor,
+	})
+	if err != nil {
+		return viewreviews.QuestionPage{}, fmt.Errorf("reviewsgrpc: all questions: %w", err)
+	}
+	page := viewreviews.QuestionPage{NextCursor: resp.GetNextPageToken()}
+	for _, q := range resp.GetQuestions() {
+		page.Questions = append(page.Questions, questionToView(q))
+	}
+	return page, nil
+}
+
+// AnswerQuestion attaches the merchant answer (S5).
+func (c *Client) AnswerQuestion(ctx context.Context, questionID, answerText string) (viewreviews.Question, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	resp, err := c.reviews.AnswerQuestion(ctx, &reviewsv1.AnswerQuestionRequest{
+		QuestionId: questionID, AnswerText: answerText,
+	})
+	if err != nil {
+		return viewreviews.Question{}, fmt.Errorf("reviewsgrpc: answer: %w", err)
+	}
+	return questionToView(resp.GetQuestion()), nil
+}
+
 // ListAllReviews pages through every review, newest first (seller S5).
 func (c *Client) ListAllReviews(ctx context.Context, cursor string, limit int) (viewreviews.ReviewPage, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)

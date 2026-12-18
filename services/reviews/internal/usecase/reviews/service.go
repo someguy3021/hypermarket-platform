@@ -28,6 +28,11 @@ type Repository interface {
 	Add(ctx context.Context, r review.Review) (review.Review, error)
 	List(ctx context.Context, q ListQuery) ([]review.Review, string, error)
 	ListAll(ctx context.Context, cursor string, limit int) ([]review.Review, string, error)
+	// Buyer Q&A (S5).
+	AskQuestion(ctx context.Context, q review.Question) (review.Question, error)
+	Questions(ctx context.Context, sku, cursor string, limit int) ([]review.Question, string, error)
+	AllQuestions(ctx context.Context, cursor string, limit int) ([]review.Question, string, error)
+	AnswerQuestion(ctx context.Context, questionID, answerText string) (review.Question, error)
 	Rating(ctx context.Context, sku string) (review.Rating, bool, error)
 	Ratings(ctx context.Context, skus []string) ([]review.Rating, error)
 	// VoteHelpful registers one "helpful" vote per voter per review and
@@ -81,6 +86,59 @@ func (s *Service) List(ctx context.Context, q ListQuery) ([]review.Review, strin
 		q.Limit = maxPageSize
 	}
 	return s.repo.List(ctx, q)
+}
+
+// AskQuestion validates and stores one buyer question (S5).
+func (s *Service) AskQuestion(ctx context.Context, q review.Question) (review.Question, error) {
+	ctx, done := obs.Span(ctx, "reviews.AskQuestion")
+	defer done()
+
+	if err := review.ValidateQuestion(q.SKU, q.Author, q.Text); err != nil {
+		return review.Question{}, fmt.Errorf("%w: %v", ErrInvalidQuery, err)
+	}
+	return s.repo.AskQuestion(ctx, q)
+}
+
+// Questions returns one page of a SKU's questions (S5).
+func (s *Service) Questions(ctx context.Context, sku, cursor string, limit int) ([]review.Question, string, error) {
+	ctx, done := obs.Span(ctx, "reviews.Questions")
+	defer done()
+
+	if sku == "" {
+		return nil, "", fmt.Errorf("%w: sku is required", ErrInvalidQuery)
+	}
+	if limit <= 0 {
+		limit = defaultPageSize
+	}
+	if limit > maxPageSize {
+		limit = maxPageSize
+	}
+	return s.repo.Questions(ctx, sku, cursor, limit)
+}
+
+// AllQuestions returns one page of every question (seller cabinet, S5).
+func (s *Service) AllQuestions(ctx context.Context, cursor string, limit int) ([]review.Question, string, error) {
+	ctx, done := obs.Span(ctx, "reviews.AllQuestions")
+	defer done()
+
+	if limit <= 0 {
+		limit = defaultAllPageSize
+	}
+	if limit > maxAllPageSize {
+		limit = maxAllPageSize
+	}
+	return s.repo.AllQuestions(ctx, cursor, limit)
+}
+
+// AnswerQuestion attaches the merchant answer to one question (S5).
+func (s *Service) AnswerQuestion(ctx context.Context, questionID, answerText string) (review.Question, error) {
+	ctx, done := obs.Span(ctx, "reviews.AnswerQuestion")
+	defer done()
+
+	if questionID == "" || answerText == "" {
+		return review.Question{}, fmt.Errorf("%w: question_id and answer_text are required", ErrInvalidQuery)
+	}
+	return s.repo.AnswerQuestion(ctx, questionID, answerText)
 }
 
 // ListAll pages through every review on the platform, newest first — the

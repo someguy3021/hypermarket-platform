@@ -22,6 +22,22 @@ func newFakeRepo() *fakeRepo {
 	return &fakeRepo{sum: map[string]int64{}, count: map[string]int64{}}
 }
 
+func (f *fakeRepo) AskQuestion(_ context.Context, q review.Question) (review.Question, error) {
+	return q, nil
+}
+
+func (f *fakeRepo) Questions(_ context.Context, _ string, _ string, limit int) ([]review.Question, string, error) {
+	return make([]review.Question, 0, limit), "", nil
+}
+
+func (f *fakeRepo) AllQuestions(_ context.Context, _ string, limit int) ([]review.Question, string, error) {
+	return make([]review.Question, 0, limit), "", nil
+}
+
+func (f *fakeRepo) AnswerQuestion(_ context.Context, _, answerText string) (review.Question, error) {
+	return review.Question{AnswerText: answerText}, nil
+}
+
 func (f *fakeRepo) Add(_ context.Context, rev review.Review) (review.Review, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -4,6 +4,7 @@
 // widget that composes the cabinet; pages render their content inside.
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import CampaignIcon from "@mui/icons-material/Campaign";
+import LiveHelpIcon from "@mui/icons-material/LiveHelp";
 import ForumIcon from "@mui/icons-material/Forum";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InsightsIcon from "@mui/icons-material/Insights";
@@ -31,6 +32,7 @@ const NAV = [
   { href: "/seller/finance", label: "Финансы", icon: AccountBalanceIcon },
   { href: "/seller/ads", label: "Реклама", icon: CampaignIcon },
   { href: "/seller/reviews", label: "Отзывы", icon: ForumIcon },
+  { href: "/seller/questions", label: "Q&A", icon: LiveHelpIcon },
 ];
 
 export function SellerCabinetLayout({ children }: { children: ReactNode }) {

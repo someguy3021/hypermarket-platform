@@ -916,6 +916,523 @@ func (x *ListAllReviewsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type Question struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Sku    string                 `protobuf:"bytes,2,opt,name=sku,proto3" json:"sku,omitempty"`
+	Author string                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	Text   string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	// Empty until the merchant answers (S5).
+	AnswerText    string `protobuf:"bytes,5,opt,name=answer_text,json=answerText,proto3" json:"answer_text,omitempty"`
+	AnsweredAt    string `protobuf:"bytes,6,opt,name=answered_at,json=answeredAt,proto3" json:"answered_at,omitempty"` // RFC 3339
+	CreatedAt     string `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`    // RFC 3339
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Question) Reset() {
+	*x = Question{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Question) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Question) ProtoMessage() {}
+
+func (x *Question) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Question.ProtoReflect.Descriptor instead.
+func (*Question) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *Question) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Question) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *Question) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Question) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *Question) GetAnswerText() string {
+	if x != nil {
+		return x.AnswerText
+	}
+	return ""
+}
+
+func (x *Question) GetAnsweredAt() string {
+	if x != nil {
+		return x.AnsweredAt
+	}
+	return ""
+}
+
+func (x *Question) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type AskQuestionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sku           string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	Author        string                 `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	UserId        string                 `protobuf:"bytes,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // gateway injects from the JWT when signed in
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AskQuestionRequest) Reset() {
+	*x = AskQuestionRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskQuestionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskQuestionRequest) ProtoMessage() {}
+
+func (x *AskQuestionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskQuestionRequest.ProtoReflect.Descriptor instead.
+func (*AskQuestionRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *AskQuestionRequest) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *AskQuestionRequest) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *AskQuestionRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AskQuestionRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type AskQuestionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Question      *Question              `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AskQuestionResponse) Reset() {
+	*x = AskQuestionResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskQuestionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskQuestionResponse) ProtoMessage() {}
+
+func (x *AskQuestionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskQuestionResponse.ProtoReflect.Descriptor instead.
+func (*AskQuestionResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AskQuestionResponse) GetQuestion() *Question {
+	if x != nil {
+		return x.Question
+	}
+	return nil
+}
+
+type ListQuestionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sku           string                 `protobuf:"bytes,1,opt,name=sku,proto3" json:"sku,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListQuestionsRequest) Reset() {
+	*x = ListQuestionsRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListQuestionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListQuestionsRequest) ProtoMessage() {}
+
+func (x *ListQuestionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListQuestionsRequest.ProtoReflect.Descriptor instead.
+func (*ListQuestionsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ListQuestionsRequest) GetSku() string {
+	if x != nil {
+		return x.Sku
+	}
+	return ""
+}
+
+func (x *ListQuestionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListQuestionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListQuestionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Questions     []*Question            `protobuf:"bytes,1,rep,name=questions,proto3" json:"questions,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListQuestionsResponse) Reset() {
+	*x = ListQuestionsResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListQuestionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListQuestionsResponse) ProtoMessage() {}
+
+func (x *ListQuestionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListQuestionsResponse.ProtoReflect.Descriptor instead.
+func (*ListQuestionsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListQuestionsResponse) GetQuestions() []*Question {
+	if x != nil {
+		return x.Questions
+	}
+	return nil
+}
+
+func (x *ListQuestionsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type ListAllQuestionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllQuestionsRequest) Reset() {
+	*x = ListAllQuestionsRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllQuestionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllQuestionsRequest) ProtoMessage() {}
+
+func (x *ListAllQuestionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllQuestionsRequest.ProtoReflect.Descriptor instead.
+func (*ListAllQuestionsRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListAllQuestionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAllQuestionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListAllQuestionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Questions     []*Question            `protobuf:"bytes,1,rep,name=questions,proto3" json:"questions,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAllQuestionsResponse) Reset() {
+	*x = ListAllQuestionsResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAllQuestionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAllQuestionsResponse) ProtoMessage() {}
+
+func (x *ListAllQuestionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAllQuestionsResponse.ProtoReflect.Descriptor instead.
+func (*ListAllQuestionsResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListAllQuestionsResponse) GetQuestions() []*Question {
+	if x != nil {
+		return x.Questions
+	}
+	return nil
+}
+
+func (x *ListAllQuestionsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type AnswerQuestionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuestionId    string                 `protobuf:"bytes,1,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	AnswerText    string                 `protobuf:"bytes,2,opt,name=answer_text,json=answerText,proto3" json:"answer_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerQuestionRequest) Reset() {
+	*x = AnswerQuestionRequest{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerQuestionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerQuestionRequest) ProtoMessage() {}
+
+func (x *AnswerQuestionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerQuestionRequest.ProtoReflect.Descriptor instead.
+func (*AnswerQuestionRequest) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AnswerQuestionRequest) GetQuestionId() string {
+	if x != nil {
+		return x.QuestionId
+	}
+	return ""
+}
+
+func (x *AnswerQuestionRequest) GetAnswerText() string {
+	if x != nil {
+		return x.AnswerText
+	}
+	return ""
+}
+
+type AnswerQuestionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Question      *Question              `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerQuestionResponse) Reset() {
+	*x = AnswerQuestionResponse{}
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerQuestionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerQuestionResponse) ProtoMessage() {}
+
+func (x *AnswerQuestionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hm_reviews_v1_reviews_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerQuestionResponse.ProtoReflect.Descriptor instead.
+func (*AnswerQuestionResponse) Descriptor() ([]byte, []int) {
+	return file_hm_reviews_v1_reviews_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AnswerQuestionResponse) GetQuestion() *Question {
+	if x != nil {
+		return x.Question
+	}
+	return nil
+}
+
 var File_hm_reviews_v1_reviews_proto protoreflect.FileDescriptor
 
 const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
@@ -981,7 +1498,47 @@ const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"q\n" +
 	"\x16ListAllReviewsResponse\x12/\n" +
 	"\areviews\x18\x01 \x03(\v2\x15.hm.reviews.v1.ReviewR\areviews\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xff\x04\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb9\x01\n" +
+	"\bQuestion\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
+	"\x03sku\x18\x02 \x01(\tR\x03sku\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12\x1f\n" +
+	"\vanswer_text\x18\x05 \x01(\tR\n" +
+	"answerText\x12\x1f\n" +
+	"\vanswered_at\x18\x06 \x01(\tR\n" +
+	"answeredAt\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\a \x01(\tR\tcreatedAt\"k\n" +
+	"\x12AskQuestionRequest\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x16\n" +
+	"\x06author\x18\x02 \x01(\tR\x06author\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x17\n" +
+	"\auser_id\x18\x04 \x01(\tR\x06userId\"J\n" +
+	"\x13AskQuestionResponse\x123\n" +
+	"\bquestion\x18\x01 \x01(\v2\x17.hm.reviews.v1.QuestionR\bquestion\"d\n" +
+	"\x14ListQuestionsRequest\x12\x10\n" +
+	"\x03sku\x18\x01 \x01(\tR\x03sku\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"v\n" +
+	"\x15ListQuestionsResponse\x125\n" +
+	"\tquestions\x18\x01 \x03(\v2\x17.hm.reviews.v1.QuestionR\tquestions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"U\n" +
+	"\x17ListAllQuestionsRequest\x12\x1b\n" +
+	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x02 \x01(\tR\tpageToken\"y\n" +
+	"\x18ListAllQuestionsResponse\x125\n" +
+	"\tquestions\x18\x01 \x03(\v2\x17.hm.reviews.v1.QuestionR\tquestions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"Y\n" +
+	"\x15AnswerQuestionRequest\x12\x1f\n" +
+	"\vquestion_id\x18\x01 \x01(\tR\n" +
+	"questionId\x12\x1f\n" +
+	"\vanswer_text\x18\x02 \x01(\tR\n" +
+	"answerText\"M\n" +
+	"\x16AnswerQuestionResponse\x123\n" +
+	"\bquestion\x18\x01 \x01(\v2\x17.hm.reviews.v1.QuestionR\bquestion2\xf5\a\n" +
 	"\x0eReviewsService\x12N\n" +
 	"\tAddReview\x12\x1f.hm.reviews.v1.AddReviewRequest\x1a .hm.reviews.v1.AddReviewResponse\x12T\n" +
 	"\vListReviews\x12!.hm.reviews.v1.ListReviewsRequest\x1a\".hm.reviews.v1.ListReviewsResponse\x12N\n" +
@@ -990,7 +1547,11 @@ const file_hm_reviews_v1_reviews_proto_rawDesc = "" +
 	"GetRatings\x12 .hm.reviews.v1.GetRatingsRequest\x1a!.hm.reviews.v1.GetRatingsResponse\x12f\n" +
 	"\x11VoteReviewHelpful\x12'.hm.reviews.v1.VoteReviewHelpfulRequest\x1a(.hm.reviews.v1.VoteReviewHelpfulResponse\x12]\n" +
 	"\x0eAddSellerReply\x12$.hm.reviews.v1.AddSellerReplyRequest\x1a%.hm.reviews.v1.AddSellerReplyResponse\x12]\n" +
-	"\x0eListAllReviews\x12$.hm.reviews.v1.ListAllReviewsRequest\x1a%.hm.reviews.v1.ListAllReviewsResponseB\xc7\x01\n" +
+	"\x0eListAllReviews\x12$.hm.reviews.v1.ListAllReviewsRequest\x1a%.hm.reviews.v1.ListAllReviewsResponse\x12T\n" +
+	"\vAskQuestion\x12!.hm.reviews.v1.AskQuestionRequest\x1a\".hm.reviews.v1.AskQuestionResponse\x12Z\n" +
+	"\rListQuestions\x12#.hm.reviews.v1.ListQuestionsRequest\x1a$.hm.reviews.v1.ListQuestionsResponse\x12c\n" +
+	"\x10ListAllQuestions\x12&.hm.reviews.v1.ListAllQuestionsRequest\x1a'.hm.reviews.v1.ListAllQuestionsResponse\x12]\n" +
+	"\x0eAnswerQuestion\x12$.hm.reviews.v1.AnswerQuestionRequest\x1a%.hm.reviews.v1.AnswerQuestionResponseB\xc7\x01\n" +
 	"\x11com.hm.reviews.v1B\fReviewsProtoP\x01ZNgithub.com/someguy3021/hypermarket-platform/api/gen/go/hm/reviews/v1;reviewsv1\xa2\x02\x03HRX\xaa\x02\rHm.Reviews.V1\xca\x02\rHm\\Reviews\\V1\xe2\x02\x19Hm\\Reviews\\V1\\GPBMetadata\xea\x02\x0fHm::Reviews::V1b\x06proto3"
 
 var (
@@ -1005,7 +1566,7 @@ func file_hm_reviews_v1_reviews_proto_rawDescGZIP() []byte {
 	return file_hm_reviews_v1_reviews_proto_rawDescData
 }
 
-var file_hm_reviews_v1_reviews_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_hm_reviews_v1_reviews_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_hm_reviews_v1_reviews_proto_goTypes = []any{
 	(*Review)(nil),                    // 0: hm.reviews.v1.Review
 	(*AddReviewRequest)(nil),          // 1: hm.reviews.v1.AddReviewRequest
@@ -1023,6 +1584,15 @@ var file_hm_reviews_v1_reviews_proto_goTypes = []any{
 	(*AddSellerReplyResponse)(nil),    // 13: hm.reviews.v1.AddSellerReplyResponse
 	(*ListAllReviewsRequest)(nil),     // 14: hm.reviews.v1.ListAllReviewsRequest
 	(*ListAllReviewsResponse)(nil),    // 15: hm.reviews.v1.ListAllReviewsResponse
+	(*Question)(nil),                  // 16: hm.reviews.v1.Question
+	(*AskQuestionRequest)(nil),        // 17: hm.reviews.v1.AskQuestionRequest
+	(*AskQuestionResponse)(nil),       // 18: hm.reviews.v1.AskQuestionResponse
+	(*ListQuestionsRequest)(nil),      // 19: hm.reviews.v1.ListQuestionsRequest
+	(*ListQuestionsResponse)(nil),     // 20: hm.reviews.v1.ListQuestionsResponse
+	(*ListAllQuestionsRequest)(nil),   // 21: hm.reviews.v1.ListAllQuestionsRequest
+	(*ListAllQuestionsResponse)(nil),  // 22: hm.reviews.v1.ListAllQuestionsResponse
+	(*AnswerQuestionRequest)(nil),     // 23: hm.reviews.v1.AnswerQuestionRequest
+	(*AnswerQuestionResponse)(nil),    // 24: hm.reviews.v1.AnswerQuestionResponse
 }
 var file_hm_reviews_v1_reviews_proto_depIdxs = []int32{
 	0,  // 0: hm.reviews.v1.AddReviewResponse.review:type_name -> hm.reviews.v1.Review
@@ -1031,25 +1601,37 @@ var file_hm_reviews_v1_reviews_proto_depIdxs = []int32{
 	5,  // 3: hm.reviews.v1.GetRatingsResponse.ratings:type_name -> hm.reviews.v1.ProductRating
 	0,  // 4: hm.reviews.v1.AddSellerReplyResponse.review:type_name -> hm.reviews.v1.Review
 	0,  // 5: hm.reviews.v1.ListAllReviewsResponse.reviews:type_name -> hm.reviews.v1.Review
-	1,  // 6: hm.reviews.v1.ReviewsService.AddReview:input_type -> hm.reviews.v1.AddReviewRequest
-	3,  // 7: hm.reviews.v1.ReviewsService.ListReviews:input_type -> hm.reviews.v1.ListReviewsRequest
-	6,  // 8: hm.reviews.v1.ReviewsService.GetRating:input_type -> hm.reviews.v1.GetRatingRequest
-	8,  // 9: hm.reviews.v1.ReviewsService.GetRatings:input_type -> hm.reviews.v1.GetRatingsRequest
-	10, // 10: hm.reviews.v1.ReviewsService.VoteReviewHelpful:input_type -> hm.reviews.v1.VoteReviewHelpfulRequest
-	12, // 11: hm.reviews.v1.ReviewsService.AddSellerReply:input_type -> hm.reviews.v1.AddSellerReplyRequest
-	14, // 12: hm.reviews.v1.ReviewsService.ListAllReviews:input_type -> hm.reviews.v1.ListAllReviewsRequest
-	2,  // 13: hm.reviews.v1.ReviewsService.AddReview:output_type -> hm.reviews.v1.AddReviewResponse
-	4,  // 14: hm.reviews.v1.ReviewsService.ListReviews:output_type -> hm.reviews.v1.ListReviewsResponse
-	7,  // 15: hm.reviews.v1.ReviewsService.GetRating:output_type -> hm.reviews.v1.GetRatingResponse
-	9,  // 16: hm.reviews.v1.ReviewsService.GetRatings:output_type -> hm.reviews.v1.GetRatingsResponse
-	11, // 17: hm.reviews.v1.ReviewsService.VoteReviewHelpful:output_type -> hm.reviews.v1.VoteReviewHelpfulResponse
-	13, // 18: hm.reviews.v1.ReviewsService.AddSellerReply:output_type -> hm.reviews.v1.AddSellerReplyResponse
-	15, // 19: hm.reviews.v1.ReviewsService.ListAllReviews:output_type -> hm.reviews.v1.ListAllReviewsResponse
-	13, // [13:20] is the sub-list for method output_type
-	6,  // [6:13] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	16, // 6: hm.reviews.v1.AskQuestionResponse.question:type_name -> hm.reviews.v1.Question
+	16, // 7: hm.reviews.v1.ListQuestionsResponse.questions:type_name -> hm.reviews.v1.Question
+	16, // 8: hm.reviews.v1.ListAllQuestionsResponse.questions:type_name -> hm.reviews.v1.Question
+	16, // 9: hm.reviews.v1.AnswerQuestionResponse.question:type_name -> hm.reviews.v1.Question
+	1,  // 10: hm.reviews.v1.ReviewsService.AddReview:input_type -> hm.reviews.v1.AddReviewRequest
+	3,  // 11: hm.reviews.v1.ReviewsService.ListReviews:input_type -> hm.reviews.v1.ListReviewsRequest
+	6,  // 12: hm.reviews.v1.ReviewsService.GetRating:input_type -> hm.reviews.v1.GetRatingRequest
+	8,  // 13: hm.reviews.v1.ReviewsService.GetRatings:input_type -> hm.reviews.v1.GetRatingsRequest
+	10, // 14: hm.reviews.v1.ReviewsService.VoteReviewHelpful:input_type -> hm.reviews.v1.VoteReviewHelpfulRequest
+	12, // 15: hm.reviews.v1.ReviewsService.AddSellerReply:input_type -> hm.reviews.v1.AddSellerReplyRequest
+	14, // 16: hm.reviews.v1.ReviewsService.ListAllReviews:input_type -> hm.reviews.v1.ListAllReviewsRequest
+	17, // 17: hm.reviews.v1.ReviewsService.AskQuestion:input_type -> hm.reviews.v1.AskQuestionRequest
+	19, // 18: hm.reviews.v1.ReviewsService.ListQuestions:input_type -> hm.reviews.v1.ListQuestionsRequest
+	21, // 19: hm.reviews.v1.ReviewsService.ListAllQuestions:input_type -> hm.reviews.v1.ListAllQuestionsRequest
+	23, // 20: hm.reviews.v1.ReviewsService.AnswerQuestion:input_type -> hm.reviews.v1.AnswerQuestionRequest
+	2,  // 21: hm.reviews.v1.ReviewsService.AddReview:output_type -> hm.reviews.v1.AddReviewResponse
+	4,  // 22: hm.reviews.v1.ReviewsService.ListReviews:output_type -> hm.reviews.v1.ListReviewsResponse
+	7,  // 23: hm.reviews.v1.ReviewsService.GetRating:output_type -> hm.reviews.v1.GetRatingResponse
+	9,  // 24: hm.reviews.v1.ReviewsService.GetRatings:output_type -> hm.reviews.v1.GetRatingsResponse
+	11, // 25: hm.reviews.v1.ReviewsService.VoteReviewHelpful:output_type -> hm.reviews.v1.VoteReviewHelpfulResponse
+	13, // 26: hm.reviews.v1.ReviewsService.AddSellerReply:output_type -> hm.reviews.v1.AddSellerReplyResponse
+	15, // 27: hm.reviews.v1.ReviewsService.ListAllReviews:output_type -> hm.reviews.v1.ListAllReviewsResponse
+	18, // 28: hm.reviews.v1.ReviewsService.AskQuestion:output_type -> hm.reviews.v1.AskQuestionResponse
+	20, // 29: hm.reviews.v1.ReviewsService.ListQuestions:output_type -> hm.reviews.v1.ListQuestionsResponse
+	22, // 30: hm.reviews.v1.ReviewsService.ListAllQuestions:output_type -> hm.reviews.v1.ListAllQuestionsResponse
+	24, // 31: hm.reviews.v1.ReviewsService.AnswerQuestion:output_type -> hm.reviews.v1.AnswerQuestionResponse
+	21, // [21:32] is the sub-list for method output_type
+	10, // [10:21] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_hm_reviews_v1_reviews_proto_init() }
@@ -1063,7 +1645,7 @@ func file_hm_reviews_v1_reviews_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hm_reviews_v1_reviews_proto_rawDesc), len(file_hm_reviews_v1_reviews_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

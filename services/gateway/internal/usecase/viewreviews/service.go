@@ -78,6 +78,39 @@ func (s *Service) AddReply(ctx context.Context, reviewID, replyText string) (Rev
 	return s.reviews.AddReply(ctx, reviewID, replyText)
 }
 
+// AskQuestion validates and posts one buyer question (S5).
+func (s *Service) AskQuestion(ctx context.Context, sku, author, text, userID string) (Question, error) {
+	ctx, done := obs.Span(ctx, "viewreviews.AskQuestion")
+	defer done()
+
+	if sku == "" {
+		return Question{}, fmt.Errorf("%w: sku is required", ErrInvalidReview)
+	}
+	if strings.TrimSpace(text) == "" {
+		return Question{}, fmt.Errorf("%w: text is required", ErrInvalidReview)
+	}
+	author = strings.TrimSpace(author)
+	if author == "" {
+		author = "Покупатель"
+	}
+	return s.reviews.AskQuestion(ctx, sku, author, text, userID)
+}
+
+// Questions returns one page of the SKU's Q&A (S5).
+func (s *Service) Questions(ctx context.Context, sku, cursor string, limit int) (QuestionPage, error) {
+	return s.reviews.Questions(ctx, sku, cursor, limit)
+}
+
+// AllQuestions pages through every question (seller cabinet, S5).
+func (s *Service) AllQuestions(ctx context.Context, cursor string, limit int) (QuestionPage, error) {
+	return s.reviews.AllQuestions(ctx, cursor, limit)
+}
+
+// AnswerQuestion attaches the merchant answer to one question (S5).
+func (s *Service) AnswerQuestion(ctx context.Context, questionID, answerText string) (Question, error) {
+	return s.reviews.AnswerQuestion(ctx, questionID, answerText)
+}
+
 // ListAll pages through every review on the platform — the seller cabinet
 // store-wide listing (S5).
 func (s *Service) ListAll(ctx context.Context, cursor string, limit int) (ReviewPage, error) {

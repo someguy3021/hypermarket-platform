@@ -139,6 +139,111 @@ func (h *handlers) voteReviewHelpful(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"helpful_count": count})
 }
 
+// listQuestions implements GET /api/v1/products/{sku}/questions — the
+// public product-card Q&A (S5).
+func (h *handlers) listQuestions(w http.ResponseWriter, r *http.Request) {
+	sku := chi.URLParam(r, "sku")
+	page, err := h.reviews.Questions(r.Context(), sku, r.URL.Query().Get("cursor"), 50)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "questions unavailable"})
+		return
+	}
+	out := make([]questionDTO, 0, len(page.Questions))
+	for _, q := range page.Questions {
+		out = append(out, toQuestionDTO(q))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"questions": out, "next_cursor": page.NextCursor})
+}
+
+// askQuestion implements POST /api/v1/products/{sku}/questions — a buyer
+// question; the signed-in reviewer keeps their identity (S5).
+func (h *handlers) askQuestion(w http.ResponseWriter, r *http.Request) {
+	sku := chi.URLParam(r, "sku")
+	var body struct {
+		Text   string `json:"text"`
+		Author string `json:"author"`
+	}
+	if err := jsonDecode(r, &body); err != nil || body.Text == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "text is required"})
+		return
+	}
+	userID := ""
+	if h.authView != nil {
+		if id, idErr := h.authView.IdentityFrom(r.Context(), bearer(r)); idErr == nil {
+			userID = id.UserID
+		}
+	}
+	q, err := h.reviews.AskQuestion(r.Context(), sku, body.Author, body.Text, userID)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid question"})
+		return
+	}
+	writeJSON(w, http.StatusCreated, toQuestionDTO(q))
+}
+
+// listAllQuestions implements GET /api/v1/seller/questions — the cabinet
+// Q&A feed (S5).
+func (h *handlers) listAllQuestions(w http.ResponseWriter, r *http.Request) {
+	_, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.reviews.AllQuestions(r.Context(), r.URL.Query().Get("cursor"), 100)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "questions unavailable"})
+		return
+	}
+	out := make([]questionDTO, 0, len(page.Questions))
+	for _, q := range page.Questions {
+		out = append(out, toQuestionDTO(q))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"questions": out, "next_cursor": page.NextCursor})
+}
+
+// answerQuestion implements POST /api/v1/seller/questions/{id}/answer
+// — the merchant's single public answer (S5).
+func (h *handlers) answerQuestion(w http.ResponseWriter, r *http.Request) {
+	_, ok := h.sellerIdentity(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		AnswerText string `json:"answer_text"`
+	}
+	if err := jsonDecode(r, &body); err != nil || body.AnswerText == "" {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "answer_text is required"})
+		return
+	}
+	q, err := h.reviews.AnswerQuestion(r.Context(), chi.URLParam(r, "id"), body.AnswerText)
+	if err != nil {
+		writeJSON(w, http.StatusConflict, errorResponse{Error: err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, toQuestionDTO(q))
+}
+
+type questionDTO struct {
+	ID         string `json:"id"`
+	SKU        string `json:"sku"`
+	Author     string `json:"author"`
+	Text       string `json:"text"`
+	AnswerText string `json:"answer_text,omitempty"`
+	AnsweredAt string `json:"answered_at,omitempty"`
+	CreatedAt  string `json:"created_at"`
+}
+
+func toQuestionDTO(q viewreviews.Question) questionDTO {
+	return questionDTO{
+		ID:         q.ID,
+		SKU:        q.SKU,
+		Author:     q.Author,
+		Text:       q.Text,
+		AnswerText: q.AnswerText,
+		AnsweredAt: q.AnsweredAt,
+		CreatedAt:  q.CreatedAt,
+	}
+}
+
 // sellerReviewsList implements GET /api/v1/seller/reviews — the
 // store-wide listing for the cabinet (S5); the seller role guard runs
 // inside sellerIdentity.

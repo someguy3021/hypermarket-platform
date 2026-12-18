@@ -91,6 +91,11 @@ service ReviewsService {
   rpc AddSellerReply(AddSellerReplyRequest) returns (AddSellerReplyResponse);
   // ListAllReviews pages through every review, newest first (seller S5).
   rpc ListAllReviews(ListAllReviewsRequest) returns (ListAllReviewsResponse);
+  // Q&A (S5): buyers ask, the merchant answers, both are public.
+  rpc AskQuestion(AskQuestionRequest) returns (AskQuestionResponse);
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  rpc ListAllQuestions(ListAllQuestionsRequest) returns (ListAllQuestionsResponse);
+  rpc AnswerQuestion(AnswerQuestionRequest) returns (AnswerQuestionResponse);
 }
 
 message AddSellerReplyRequest {
@@ -113,4 +118,56 @@ message ListAllReviewsRequest {
 message ListAllReviewsResponse {
   repeated Review reviews = 1;
   string next_page_token = 2;
+}
+
+message Question {
+  string id = 1;
+  string sku = 2;
+  string author = 3;
+  string text = 4;
+  // Empty until the merchant answers (S5).
+  string answer_text = 5;
+  string answered_at = 6; // RFC 3339
+  string created_at = 7; // RFC 3339
+}
+
+message AskQuestionRequest {
+  string sku = 1;
+  string author = 2;
+  string text = 3;
+  string user_id = 4; // gateway injects from the JWT when signed in
+}
+
+message AskQuestionResponse {
+  Question question = 1;
+}
+
+message ListQuestionsRequest {
+  string sku = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListQuestionsResponse {
+  repeated Question questions = 1;
+  string next_page_token = 2;
+}
+
+message ListAllQuestionsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListAllQuestionsResponse {
+  repeated Question questions = 1;
+  string next_page_token = 2;
+}
+
+message AnswerQuestionRequest {
+  string question_id = 1;
+  string answer_text = 2;
+}
+
+message AnswerQuestionResponse {
+  Question question = 1;
 }
