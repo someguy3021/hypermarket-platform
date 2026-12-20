@@ -1,10 +1,11 @@
 # Hypermarket Platform — Документация
 
-> **Статус:** живая карта · **Обновлено:** 2026-12-18 · **Тир:** T1 (dev-standard v1.22)
+> **Статус:** живая карта · **Обновлено:** 2026-12-20 · **Тир:** T1 (dev-standard v1.22)
 > **Суть:** карта документации. L0-файл: агент читает всегда, первым после AGENTS.md.
 > **Связанное:** [../AGENTS.md](../AGENTS.md)
 
-Event-driven маркетплейс «свой Ozon»: 12 Go-микросервисов (gRPC `hm.*`, Kafka, сага
+Event-driven маркетплейс «свой Ozon»: 14 Go-микросервисов (12 core + inference/assistant
+— AI-этап; gRPC `hm.*`, Kafka, сага
 checkout с компенсациями, outbox), витрина Next.js, k3d-профили, обсервабилити
 (Prometheus/Grafana/Jaeger), нагрузка k6. Монорепа: Go workspace — модуль на сервис.
 Образовательный клон, вдохновлён публичными материалами Ozon Tech.

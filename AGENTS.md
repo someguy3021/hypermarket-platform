@@ -33,7 +33,7 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 
 | Что | Команда |
 |---|---|
-| Сборка | `make build` (все 16 go-модулей; +inference/+assistant — этапы AI-ассистента) |
+| Сборка | `make build` (16 go-модулей = 14 сервисов [12 core + inference/assistant AI-этапа] + api + pkg) |
 | Линт | `make vet` · витрина: `cd storefront && pnpm lint` (oxlint) |
 | Юнит-тесты | `make test` |
 | Интеграционные (нужен живой PG) | `TEST_PG_DSN=… go test ./internal/adapter/secondary/postgres/ -run TestIntegration` (inventory; catalog — гибридный поиск; checkout — orders/outbox, накатывают миграции сами) |

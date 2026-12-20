@@ -1,7 +1,8 @@
 # Hypermarket Platform
 
-Event-driven marketplace — your own Ozon, in miniature: **12 Go microservices**
-(gRPC, Kafka, saga checkout with compensations, transactional outbox), Kubernetes
+Event-driven marketplace — your own Ozon, in miniature: **14 Go microservices**
+(12 core + inference & assistant of the AI-consultant stage; gRPC, Kafka, saga
+checkout with compensations, transactional outbox), Kubernetes
 (k3d), full observability, load-tested — and a real storefront on Next.js + MUI.
 
 > Educational project inspired by approaches publicly described by Ozon Tech

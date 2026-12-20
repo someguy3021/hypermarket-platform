@@ -6,8 +6,9 @@
 #   nano  — nats-jetstream + lite obs               (broker-nats,obs-lite)
 #   edge  — nisshi (Kafka API over Postgres) + lite obs (broker-nisshi,obs-lite)
 #
-# The 12 services, gateway, storefront and Postgres run in EVERY profile;
-# only engines swap. Kafka-API engines (kafka/redpanda/nisshi) share the
+# The 14 services (12 core + inference + assistant of the AI stage), storefront
+# and Postgres run in EVERY profile; only engines swap. Kafka-API engines
+# (kafka/redpanda/nisshi) share the
 # network alias `eventbus:9092`, so KAFKA_BROKERS is a constant for all of
 # them. Kubernetes (k3d + kustomize) reuses the same images.
 #
