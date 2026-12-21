@@ -34,6 +34,12 @@ for p in deploy/covtmp/*.out; do
 done
 
 echo "== merge =="
-python deploy/merge-coverage.py "$OUT" $ARGS
+# Merge needs a python: prefer explicit PY, then python3 (Linux/WSL), then
+# python (Windows shells) — the same sweep runs on both hosts interchangeably.
+PY="${PY:-}"
+if [ -z "$PY" ]; then
+  if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
+fi
+"$PY" deploy/merge-coverage.py "$OUT" $ARGS
 rm -f services/*/_cov.out pkg/_cov.out api/_cov.out
 echo "coverage: $OUT"

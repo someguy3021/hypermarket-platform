@@ -66,6 +66,25 @@ CI при регрессии + честный замер**. Цели по statem
 > Хвосты: admin/media/auth grpc-первички, kafka/nats в pkg, e2e
 > smoke/full-сплит, devst zone-glob фикс (M-0148) — пороги активируются
 > после него.
+>
+> **Прогресс (2026-12-21, сессия 11 — после perf-слоя):** честный
+> WSL-свит с integration-профилями (раннер требовал WSL: docker+python3;
+> `coverage.sh` теперь переносим — python3/python авто, GO-interop).
+> **Ядро 58.5%** (+16.5 к бейзлайну): domain 83.6 / usecase 73.7 /
+> primary **60.9** / secondary **50.7** (+34.3 — интеграционные профили
+> начали сливаться, до этого хостовый прогон их терял) / pkg **56.4**
+> (+20). Закрыто: pkg-дожим (obs/cache метрики, kafka юниты + живой
+> roundtrip через HOST-listener, postgres pool+Probe, config env-контракты,
+> server metrics-коллектор), media httpapi+localstore полностью, admin
+> grpcapi bufconn (проксирование + campaigns lifecycle + NotFound
+> маппинг). Инфра фиксы: kafka dual-listener (HOST :9094 — брокер
+> анонсировал `kafka:9092`, хост-клиенты уходили в несуществующий DNS),
+> service-темы пересозданы, devst.json exclude `api/gen/**` +
+> `services/*/cmd/**`, пороги-полы подняты под факты (83/73/50/56).
+> Хвосты прежние + dожим: pkg server.Run lifecycle (56.4→75), secondary
+> нули (auth/admin/notifications/payments/analytics postgres-свит через
+> раннер → 55), primary 60.9→65 (auth grpcapi + seller.go 104 stmts),
+> usecase 73.7→80, domain 83.6→90, devst zone-glob (M-0148).
 
 ## 3. Фазы
 

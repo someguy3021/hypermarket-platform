@@ -19,15 +19,17 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   nginx edge единым фронтом, next/image AVIF/WebP, sticky LB — всё A/B-замерено
   (0 ошибок нагрузки, p95 6.65→3.71мс, PG ~2000→~4 qps) и chaos-верифицировано
   (kill приклеенной реплики — 0 клиентских ошибок); фичи universe 14.4/14.8 ✅
-- Последняя сессия: 10 (2026-12-21) — см.
-  [log/2026-12-21-session-10-perf-слой-advanced-engineering.md](./log/2026-12-21-session-10-perf-слой-advanced-engineering.md)
+- Последняя сессия: 11 (2026-12-21) — дожим покрытия после perf-слоя:
+  честный WSL-замер с integration-профилями, **ядро 42.0 → 58.5%**
+  (secondary 16.4→50.7, pkg 36.4→56.4, primary 55.8→60.9); pkg-дожим
+  (kafka roundtrip через новый HOST-listener, postgres, config, metrics),
+  media полностью, admin grpcapi bufconn; kafka dual-listener фикс —
+  [log/2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md](./log/2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md)
 - Горячее: [test-coverage-grand-plan](./roadmap/test-coverage-grand-plan.md) —
-  гига-план доведения покрытия до enterprise-уровня (T0 честный замер →
-  T1–T8 слои до порогов 90/80/65/55/75); следующий этап —
-  [phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md);
-  кандидаты из perf-сессии: кэш SSR-страниц витрины на edge (~12 iter/s
-  observation), k3d-профиль живым прогоном
-  ([open-questions.md](./open-questions.md))
+  гига-план доведения покрытия до enterprise-уровня; хвосты: secondary
+  postgres-свит нулей, pkg server.Run lifecycle, auth grpcapi + seller.go,
+  usecase/domain дожимы; следующий этап —
+  [phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md)
 
 ## Карта документации
 
@@ -68,8 +70,8 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 
 ### `log/` — рабочий журнал по сессиям
 
-- Последние: [2026-12-18-session-09-платформа-продавца-S1-S7.md](./log/2026-12-18-session-09-платформа-продавца-S1-S7.md) · [2026-12-18-session-08-гигаплан-фазы-A-H.md](./log/2026-12-18-session-08-гигаплан-фазы-A-H.md) · [2026-12-18-session-07-фронтенд-mui-pnpm-oxlint-fsd.md](./log/2026-12-18-session-07-фронтенд-mui-pnpm-oxlint-fsd.md).
-  Всего: 9 (старые — сортировкой имён файлов).
+- Последние: [2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md](./log/2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md) · [2026-12-21-session-10-perf-слой-advanced-engineering.md](./log/2026-12-21-session-10-perf-слой-advanced-engineering.md) · [2026-12-18-session-09-платформа-продавца-S1-S7.md](./log/2026-12-18-session-09-платформа-продавца-S1-S7.md).
+  Всего: 11 (старые — сортировкой имён файлов).
 
 ## Как искать
 

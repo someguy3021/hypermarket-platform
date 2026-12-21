@@ -9,25 +9,27 @@
     ],
     "exclude": [
       "**/*_test.go",
-      "**/migrations/**"
+      "**/migrations/**",
+      "api/gen/**",
+      "services/*/cmd/**"
     ],
     "minLines": 0,
     "zones": [
       {
-        "include": "internal/domain/**",
+        "include": "**/internal/domain/**",
         "minLines": 83
       },
       {
-        "include": "internal/usecase/**",
-        "minLines": 71
+        "include": "**/internal/usecase/**",
+        "minLines": 73
       },
       {
-        "include": "internal/adapter/**",
-        "minLines": 16
+        "include": "**/internal/adapter/**",
+        "minLines": 50
       },
       {
-        "include": "pkg/**",
-        "minLines": 36
+        "include": "**/pkg/**",
+        "minLines": 56
       }
     ]
   }
