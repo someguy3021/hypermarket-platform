@@ -69,6 +69,14 @@ metadata:
 spec:
   selector:
     app: catalog
+  # M4 sticky connections (perf-layer-grand-plan): a gateway pod keeps
+  # talking to its own catalog replica, so the replica's in-process L1
+  # cache stays warm. Cart sessions live in Redis, so stickiness is a
+  # pure speed win, not a correctness dependency.
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800 # 3h — a browsing session
   ports:
     - name: grpc
       port: 50051
