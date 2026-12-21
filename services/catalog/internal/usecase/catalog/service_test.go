@@ -3,7 +3,9 @@ package catalog
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/taxonomy"
@@ -16,6 +18,13 @@ type fakeRepo struct {
 	getProduct  product.Product
 	getErr      error
 	bySkus      []product.Product
+
+	// getCalls/getDelay support the cache and singleflight tests: Get is
+	// the only origin fetch the stampede scenario exercises concurrently.
+	getCalls atomic.Int64
+	getDelay time.Duration
+
+	bySkusCalls atomic.Int64
 
 	categories    []taxonomy.Category
 	categoriesErr error
@@ -69,6 +78,10 @@ func (f *fakeRepo) Update(_ context.Context, p product.Product) (product.Product
 }
 
 func (f *fakeRepo) Get(_ context.Context, _ string) (product.Product, error) {
+	if f.getDelay > 0 {
+		time.Sleep(f.getDelay)
+	}
+	f.getCalls.Add(1)
 	return f.getProduct, f.getErr
 }
 
@@ -76,6 +89,7 @@ func (f *fakeRepo) GetBySkus(_ context.Context, skus []string) ([]product.Produc
 	if len(skus) == 0 {
 		return nil, ErrInvalidQuery
 	}
+	f.bySkusCalls.Add(1)
 	return f.bySkus, nil
 }
 
@@ -95,7 +109,7 @@ func TestListClampsLimit(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 
 	for _, tc := range []struct {
 		in, want int
@@ -119,7 +133,7 @@ func TestListPassesCursorOpaque(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	const token = "b2FwYXF1ZV90b2tlbg=="
 
 	if _, err := svc.List(context.Background(), ListQuery{Cursor: token}); err != nil {
@@ -133,7 +147,7 @@ func TestListPassesCursorOpaque(t *testing.T) {
 func TestGetRequiresID(t *testing.T) {
 	t.Parallel()
 
-	svc := NewService(&fakeRepo{})
+	svc := NewService(&fakeRepo{}, nil)
 	if _, err := svc.Get(context.Background(), ""); !errors.Is(err, ErrInvalidQuery) {
 		t.Fatalf("want ErrInvalidQuery, got %v", err)
 	}
@@ -143,7 +157,7 @@ func TestGetMapsNotFound(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{getErr: product.ErrNotFound}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	if _, err := svc.Get(context.Background(), "x"); !errors.Is(err, product.ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
@@ -153,7 +167,7 @@ func TestGetBySkusValidatesAndDelegates(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 
 	if _, err := svc.GetBySkus(context.Background(), nil); !errors.Is(err, ErrInvalidQuery) {
 		t.Fatalf("empty skus: want ErrInvalidQuery, got %v", err)
@@ -172,7 +186,7 @@ func TestSearchClampsLimitAndRejectsBadInput(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 
 	for _, tc := range []struct {
 		in, want int
@@ -209,7 +223,7 @@ func TestSearchDelegatesAndSurfacesInvalidQuery(t *testing.T) {
 	repo := &fakeRepo{
 		searchResult: SearchResult{Total: 2, Items: []product.Product{{SKU: "HM-BM-001"}, {SKU: "HM-BM-002"}}},
 	}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 
 	res, err := svc.Search(context.Background(), SearchQuery{Query: "коврики для ванны", Limit: 5})
 	if err != nil {
@@ -248,7 +262,7 @@ func TestCategoriesDelegate(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{categories: []taxonomy.Category{{ID: "c1", Slug: "root", Title: "Корень"}}}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	got, err := svc.Categories(context.Background())
 	if err != nil || len(got) != 1 || got[0].Slug != "root" {
 		t.Fatalf("categories: %+v err %v", got, err)
@@ -259,7 +273,7 @@ func TestBoostProductValidatesAndClamps(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.BoostProduct(ctx, "", "m-1", 7); !errors.Is(err, ErrInvalidQuery) {
@@ -280,7 +294,7 @@ func TestCreateBannerValidatesInput(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.CreateBanner(ctx, taxonomy.PromoBanner{Title: "Заголовок"}); !errors.Is(err, ErrInvalidQuery) {
@@ -299,7 +313,7 @@ func TestListActiveBannersClampsLimit(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.ListActiveBanners(ctx, 0); err != nil {
@@ -314,7 +328,7 @@ func TestListMerchantBannersDelegates(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.ListMerchantBanners(ctx, "m-1"); err != nil {
@@ -326,7 +340,7 @@ func TestTrackBannerClickDelegates(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.TrackBannerClick(ctx, "b-1"); err != nil {
@@ -338,7 +352,7 @@ func TestSimilarDelegatesAndRequiresID(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.Similar(ctx, "", 5); !errors.Is(err, ErrInvalidQuery) {
@@ -355,7 +369,7 @@ func TestSellerProductsRequiresMerchant(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakeRepo{}
-	svc := NewService(repo)
+	svc := NewService(repo, nil)
 	ctx := context.Background()
 
 	if _, err := svc.SellerProducts(ctx, ListQuery{}); !errors.Is(err, ErrInvalidQuery) {

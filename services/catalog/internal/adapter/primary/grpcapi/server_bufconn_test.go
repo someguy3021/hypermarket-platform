@@ -182,7 +182,7 @@ func (f *fakeRepo) TrackBannerClick(_ context.Context, _ string) (int64, error) 
 func bufconnCatalogClient(t *testing.T) catalogv1.CatalogServiceClient {
 	t.Helper()
 
-	svc := catalog.NewService(newFakeRepo())
+	svc := catalog.NewService(newFakeRepo(), nil)
 	server := grpc.NewServer()
 	catalogv1.RegisterCatalogServiceServer(server, NewServer(svc, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	lis := bufconn.Listen(128 * 1024)

@@ -18,10 +18,12 @@
 | github.com/go-chi/chi/v5 | активен | HTTP-роутер gateway (REST BFF) + медиа-роуты: лёгкий, stdlib-совместимый middleware | gin/echo: фреймворк-лок; net/http 1.22 patterns: хватает chi-групп для /api/v1 | агент | 2026-12-02 |
 | github.com/go-chi/cors | активен | CORS витрины → gateway (браузерные fetch-вызовы корзины/чекaута) | руками OPTIONS-хендлеры: повторяющийся код | агент | 2026-12-02 |
 | github.com/golang-jwt/jwt/v5 | активен | HS256 access-токены auth-сервиса и их проверка в gateway | keycloak/ory: вне скоупа учебного проекта; собственный JWT: незачем — стандарт | агент | 2026-12-02 |
+| golang.org/x/sync (singleflight) | активен | Свёртка параллельных одинаковых чтений catalog в один origin-fetch (cache-stampede guard, perf-слой M1) | руки/мапа+мьютекс: ровно тот класс гонок, который singleflight уже решил; golang.org/x/sync/errgroup уже indirect в графе — стоимость нулевая | агент | 2026-12-21 |
 | google.golang.org/protobuf | активен | Рантайм сгенерированных hm.* типов + protojson для админ-прокси | — (обязателен для protobuf/gRPC) | агент | 2026-12-02 |
 | golang.org/x/image | активен | Ресайз загруженных картинок media-сервиса до 512px (Catmull-Rom) | imaging (инфраро): тот же функционал, x/image — официальный | агент | 2026-12-02 |
 | golang.org/x/crypto | активен | bcrypt для паролей auth-сервиса | argon2: сильнее, но bcrypt — проверенный дефолт для учебного проекта | агент | 2026-12-02 |
-| github.com/redis/go-redis/v9 | активен | Корзины анонимных сессий (TTL 7д, JSON-документ на сессию) | redigo: беднее API; memcached: нет структур | агент | 2026-12-02 |
+| github.com/redis/go-redis/v9 | активен | Корзины анонимных сессий (TTL 7д, JSON-документ на сессию) + L2-кэш catalog (perf-слой M2: карточки/листинги/поиск в Redis/Valkey) | redigo: беднее API; memcached: нет структур | агент | 2026-12-02 |
+| github.com/alicebob/miniredis/v2 | активен | Юнит-тесты L2-кэша catalog: RESP-совместимый Redis в памяти — TTL/флаш/round-trip без живого контейнера | интеграционные против живого redis: медленнее и привязаны к compose; ручной мок: гонки протокола не поймает | агент | 2026-12-21 |
 | github.com/caarlos0/env/v11 | активен | Типизированный env→config всех сервисов с дефолтами | viper: тяжёл (yaml/toml не нужны — env-only); руками os.Getenv: boilerplate и ошибки типов | агент | 2026-12-02 |
 | go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | активен | Спаны HTTP-сервера (пробы, /media, gateway-роуты) — единый трейс с gRPC | ручные спаны на каждый хендлер: boilerplate | агент | 2026-12-02 |
 | go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc | активен | Экспорт спанов в Jaeger (OTLP gRPC :4317) | HTTP-экспортер: gRPC быстрее; stdout: только отладка | агент | 2026-12-02 |

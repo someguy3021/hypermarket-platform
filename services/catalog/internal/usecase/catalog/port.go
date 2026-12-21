@@ -34,8 +34,7 @@ type Page struct {
 }
 
 // Repository is the driven port the use case depends on.
-type Repository interface {
-	List(ctx context.Context, q ListQuery) (Page, error)
+type Repository interface {	List(ctx context.Context, q ListQuery) (Page, error)
 	Get(ctx context.Context, id string) (product.Product, error)
 	// GetBySkus returns only the products whose SKU is in the list;
 	// missing SKUs are simply absent from the result.
@@ -66,3 +65,53 @@ type Repository interface {
 	ListActiveBanners(ctx context.Context, limit int) ([]taxonomy.PromoBanner, error)
 	TrackBannerClick(ctx context.Context, bannerID string) (int64, error)
 }
+
+// ProductCache is the driven read-cache port over the catalog hot path.
+// Implementations: L1 in-process (adapter secondary), later L2 shared RESP
+// store — the use case only knows "found / not found", never which layer
+// answered. Misses are cache misses, not errors; failed origin fetches are
+// never cached.
+type ProductCache interface {
+	// GetProduct / PutProduct / DropProduct serve Get(id) lookups; Drop
+	// is called by the write use cases for the affected card.
+	GetProduct(ctx context.Context, id string) (product.Product, bool)
+	PutProduct(ctx context.Context, p product.Product)
+	DropProduct(ctx context.Context, id string)
+	// GetPage / PutPage serve whole listing pages keyed by the canonical
+	// query string (cachePageKey).
+	GetPage(ctx context.Context, key string) (Page, bool)
+	PutPage(ctx context.Context, key string, page Page)
+	// GetSearch / PutSearch serve faceted search results keyed by the
+	// canonical query string (cacheSearchKey).
+	GetSearch(ctx context.Context, key string) (SearchResult, bool)
+	PutSearch(ctx context.Context, key string, res SearchResult)
+	// DropPages clears every cached listing and search: any write can
+	// change ordering, discounts or promotion anywhere in the feed, and
+	// per-key tracking would cost more than the coarse reset.
+	DropPages(ctx context.Context)
+}
+
+// noCache is the disabled cache: every read misses, writes are no-ops.
+// NewService substitutes it for a nil port so the hot path never branches
+// on "is caching on".
+type noCache struct{}
+
+func (noCache) GetProduct(context.Context, string) (product.Product, bool) {
+	return product.Product{}, false
+}
+
+func (noCache) PutProduct(context.Context, product.Product) {}
+
+func (noCache) DropProduct(context.Context, string) {}
+
+func (noCache) GetPage(context.Context, string) (Page, bool) { return Page{}, false }
+
+func (noCache) PutPage(context.Context, string, Page) {}
+
+func (noCache) GetSearch(context.Context, string) (SearchResult, bool) {
+	return SearchResult{}, false
+}
+
+func (noCache) PutSearch(context.Context, string, SearchResult) {}
+
+func (noCache) DropPages(context.Context) {}

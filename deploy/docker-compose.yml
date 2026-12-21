@@ -188,6 +188,10 @@ services:
       # Semantic half of hybrid search via the inference gateway; empty keeps
       # the service lexical-only (graceful degradation).
       CATALOG_EMBEDDINGS_URL: ${CATALOG_EMBEDDINGS_URL:-}
+      # Perf layer (M1/M2): L2 shared cache + product-change events for
+      # cross-replica cache invalidation (both graceful-off if unset).
+      CATALOG_REDIS_ADDR: redis:6379
+      KAFKA_BROKERS: eventbus:9092
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       GRPC_REFLECTION: ${GRPC_REFLECTION:-false}
     ports:
