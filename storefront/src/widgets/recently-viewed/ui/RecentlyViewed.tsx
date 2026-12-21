@@ -6,6 +6,7 @@ import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import Image from "next/image";
 import NextLink from "next/link";
 
 import { formatPrice } from "@/shared/lib/money";
@@ -31,12 +32,15 @@ export function RecentlyViewed() {
             sx={{ minWidth: 148, width: 148, borderRadius: 3, overflow: "hidden" }}
           >
             <Link component={NextLink} href={`/product/${p.id}`} underline="none" color="text.primary">
-              <Box
-                component="img"
-                src={p.image_url}
-                alt={p.title}
-                sx={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", display: "block" }}
-              />
+              <Box sx={{ position: "relative", width: "100%", aspectRatio: "1 / 1" }}>
+                <Image
+                  src={p.image_url}
+                  alt={p.title}
+                  fill
+                  sizes="200px"
+                  style={{ objectFit: "cover", display: "block" }}
+                />
+              </Box>
               <Box sx={{ p: 1 }}>
                 <Typography
                   variant="caption"

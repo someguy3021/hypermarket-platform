@@ -1,0 +1,35 @@
+# Perf layer edge (M3): the cluster front door behind ingress-nginx — the
+# same engine as the compose edge (deploy/nginx/edge.conf), k8s-native.
+# Requires the ingress-nginx controller in the cluster (install command in
+# perf-layer-grand-plan.md §M3); the k3d cluster forwards host :80 to the
+# controller's NodePort 30090 (deploy/k3d/cluster.yaml).
+#
+# Media is not in the k8s base manifests yet: when a media.yaml lands, its
+# location joins this Ingress and the compose edge rule applies verbatim.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hypermarket-edge
+  namespace: hypermarket
+  annotations:
+    # Media uploads travel as multipart through /api/v1 — keep a sane cap.
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: storefront
+                port:
+                  number: 3000

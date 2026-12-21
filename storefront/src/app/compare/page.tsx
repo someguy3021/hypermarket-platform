@@ -11,6 +11,7 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import Image from "next/image";
 import NextLink from "next/link";
 import { useMemo } from "react";
 
@@ -61,12 +62,23 @@ export default function ComparePage() {
                     href={`/product/${p.id}`}
                     sx={{ display: "block", textDecoration: "none", color: "text.primary" }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p.image_url}
-                      alt={p.title}
-                      style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 12 }}
-                    />
+                    <Box
+                      sx={{
+                        position: "relative",
+                        width: 96,
+                        height: 96,
+                        borderRadius: 3,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Image
+                        src={p.image_url}
+                        alt={p.title}
+                        fill
+                        sizes="96px"
+                        style={{ objectFit: "cover" }}
+                      />
+                    </Box>
                     <Typography variant="body2" sx={{ mt: 1, fontWeight: 500 }}>
                       {p.title}
                     </Typography>

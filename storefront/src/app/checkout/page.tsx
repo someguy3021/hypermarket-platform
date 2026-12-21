@@ -19,6 +19,7 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import Image from "next/image";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -247,11 +248,25 @@ export default function CheckoutPage() {
                   <ListItem key={l.sku} divider sx={{ py: 1.5 }}>
                     {p?.image_url ? (
                       <Box
-                        component="img"
-                        src={p.image_url}
-                        alt={p.title}
-                        sx={{ width: 64, height: 64, borderRadius: 2, objectFit: "cover", mr: 2, bgcolor: "background.default", flexShrink: 0 }}
-                      />
+                        sx={{
+                          position: "relative",
+                          width: 64,
+                          height: 64,
+                          borderRadius: 2,
+                          overflow: "hidden",
+                          mr: 2,
+                          bgcolor: "background.default",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Image
+                          src={p.image_url}
+                          alt={p.title}
+                          fill
+                          sizes="64px"
+                          style={{ objectFit: "cover" }}
+                        />
+                      </Box>
                     ) : (
                       <Box
                         sx={{

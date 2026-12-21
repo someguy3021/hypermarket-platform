@@ -62,8 +62,8 @@ demo-overlay дополняется графиком «под умер → p99 �
 | **M0. Базлайн «до»** | Прогон `catalog-hit.js` (100→1000 rps) против текущего стека без кэша; фиксация p99, qps PG, ошибки; скрин Grafana | Числа «до» воспроизводимы командой из таблицы «Окружение»; лежат в этой доке §6 |
 | **M1. L1 in-proc (catalog)** | Порт кэша в usecase; адаптер `inproccache`: TTL+jitter, **singleflight** (один origin-запрос на горячий ключ — прямой ответ stampede-сценарию), флаг вкл/выкл, метрики hit/miss/inflight | catalog-hit p99<100мс @1000 rps; qps PG плоский; юнит-тест: N горутин на холодный ключ → 1 origin-вызов; `devst arch check` чист |
 | **M2. L2 Redis (общие вычисления)** | Адаптер `rediscache`; туда: результаты поиска/карточки, эмбеддинги inference, отрицательный кэш; инвалидация — version-key + consumer событий `catalog.*` из шины; трейс-атрибуты cache.layer | L2 hit-rate в Grafana; интеграционный тест: событие → ключ инвалидирован; каскад L1→L2→origin виден в трейсе Jaeger |
-| **M3. Edge/CDN-слой** | nginx-edge (compose) + ingress (k3d): proxy_cache медиа/статики/неперсональных GET, immutable-переиспользование; WebP/AVIF-варианты в media (14.8); `assetPrefix` витрины на edge | Повторный GET медиа → `x-cache: HIT`, до пода не доходит; витрина грузит статику через edge; 14.4 → ✅ |
-| **M4. LB + sticky connections** | Sticky по куке: nginx OSS `upstream hash $cookie_sid consistent` (гостевая сессия `X-Session-Id` уже существует — естественный ключ приклейки); k8s-вариант — ingress cookie affinity. Демо: L1 hit-rate sticky vs без; spike.js + kill пода → переприклейка, прогрев | Хаос-сценарий воспроизводим одной командой; график «под умер → прогрелся» в §6 |
+| **M3. Edge/CDN-слой** | nginx-edge (compose, `deploy/nginx/edge.conf`) + ingress-nginx (k3d): proxy_cache медиа/статики/неперсональных GET, immutable-переиспользование; WebP/AVIF-варианты через `next/image`+sharp на витрине (фича 14.8: origin отдаёт оригинал — трансформация на edge-слое, как в CDN-паттерне); k8s: `deploy/k8s/base/ingress.yaml` + контроллер `helm install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace --set controller.service.type=NodePort --set controller.service.nodePorts.http=30090 --set controller.ingressClassResource.name=nginx` (host :80 → NodePort 30090 в cluster.yaml). Media в k8s-base пока нет — его локация добавится вместе с media.yaml | Повторный GET медиа → `x-cache: HIT`, до пода не доходит; витрина отдаёт AVIF/WebP по Accept; 14.4 и 14.8 → ✅ |
+| **M4. LB + sticky connections** | Уточнено рекогносцировкой: OSS-nginx не умеет cookie-insert, поэтому — (а) compose: storefront ×2 и sticky `ip_hash` на edge (канон OSS из видео); (б) k8s demo-overlay: catalog ×2 + `sessionAffinity: ClientIP` на Service — gateway-под приклеен к своему catalog-под, L1-реплики греются (k8s-native sticky одной строкой; прод-вариант с cookie-insert даёт ingress-nginx session affinity). Демо: spike.js + kill пода → переприклейка, прогрев | Хаос-сценарий воспроизводим одной командой; график «под умер → прогрелся» в §6 |
 | **M5. Витрина результата** | Grafana-дашборд cache layers; README-раздел «Perf layer» с цифрами до/после; статусы universe; ADR; deploy.model.json — edge-сервис в каноне топологии | Панель «Сейчас» обновлена; все статусы таблиц «Окружение» зелёные; ADR записан |
 
 Фундамент и риск — сначала (M0-M1); каждый mile самодостаточен: репа собирающаяся,
@@ -88,19 +88,26 @@ MaxConns=8), k6 на хосте через WSL docker. Сценарий catalog-
 итераций/с (30с) → hold 1000 (3м) → спад; Zipf 20% на 2 hot SKU; суммарно это
 ~2000 req/s в hold (list + card на итерацию).
 
-| Замер | До (M0, 2026-12-21) | После (mile) |
-|---|---|---|
-| Суммарный req/s (ramp+hold+спад, среднее) | 1363 req/s (681 iter/s) | — |
-| Карточки/листинги, origin qps catalog (Prometheus rate 30s) | **peak 1978 qps** (GetProduct 989 + ListProducts 989), каждый запрос = SQL в PG | — |
-| Латентность end-to-end | med 2.4мс · p90 4.16мс · **p95 6.65мс** · max **2.56с** | — |
-| Ошибки | **0.03%** (200 из 526 563), dropped_iterations 718 | — |
-| Гейт p99<100мс | пройден, но с хвостом (max 2.56с) и не-нулевыми ошибками | — |
-| PG-пул (pg_stat_activity, БД catalog) | прибит к потолку: 9/9 соединений в hold | — |
-| qps в PG при hold | = origin qps (кэша нет): ~2000 | — |
-| L1 hit-rate (sticky on) | — | — |
-| L2 hit-rate / eviction | — | — |
-| edge HIT на медиа (повторный GET) | — | — |
-| spike+kill: время прогрева p99 | — | — |
+| Замер | До (M0, 2026-12-21) | После M1 (L1 in-proc) | После M2 (L1+L2+события) |
+|---|---|---|---|
+| Суммарный req/s (ramp+hold+спад, среднее) | 1363 req/s (681 iter/s) | 1368 req/s (684 iter/s) — идентичный профиль | 1372 req/s (686 iter/s) — идентичный профиль |
+| Латентность end-to-end | med 2.4мс · p90 4.16мс · **p95 6.65мс** · max 2.56с | med 1.79мс · p90 2.91мс · p95 3.89мс · max 2.59с¹ | med **1.78мс** · p90 **2.84мс** · **p95 3.71мс** · max 2.74с¹ |
+| Ошибки | **0.03%** (200 из 526 563), dropped 718 | **0** (0 из 527 999) | **0** (0 из 527 999) |
+| Гейт p99<100мс | пройден с хвостом | пройден чисто | пройден чисто |
+| PG-пул (pg_stat_activity, БД catalog) | прибит к потолку: 9/9 | свободен | свободен |
+| qps в PG при hold | = origin qps (кэша нет): ~2000 | **~4 qps** (только TTL-refresh промахи: l1 miss peak 3/s при hit peak 1981/s → hit-rate 99.8%) | ~4 qps; **L2** доловил L1-истечения до origin: l2 hit 2–3/s при 2000 req/s |
+| L1 hit-rate (sticky on) | — | 99.8% без sticky (Zipf сам делает hot-set горячим) | 99.8% |
+| L2 hit-rate / eviction | — | — | редкие перехваты истечений L1 (2–3/s) — роль «страховка от stampede», не основной путь |
+| edge HIT на медиа (повторный GET) | — | — | — |
+| spike+kill: время прогрева p99 | — | — | — |
+
+¹ Max-хвост ~2.6с во всех прогонах — единичные холодные старты (первый промах кэша
++ pgx connect), не hold-фаза; не деградация кэша.
+
+Живая проверка M2: карточка в L2 Redis (`hm:cc:p:<uuid>`), ручное событие
+`catalog.product.changed` → consumer-группа `catalog-cache` приняла → L1 сброшен
+(следующий GET в пределах TTL-окна — miss). Publisher покрывается юнит-тестами и
+seller-потоком e2e.
 
 История первого (нечестного) прогона: сценарий с think 0.5–2с и maxVUs=400 не мог
 физически достичь целевых 1000 iter/s — исполнитель упирался в VU-пул (~270 iter/s,
@@ -123,9 +130,10 @@ MaxConns=8), k6 на хосте через WSL docker. Сценарий catalog-
   localstore остаётся, edge закрывает 14.4.
 - **L1 между репликами catalog расходится** до TTL: потому у L1 короткий TTL+jitter,
   истина сходится через L2 и события — классическая схема, компромисс осознан.
-- **Приклейка по гостевой сессии** (не по IP): мобильные клиенты с меняющимся IP
-  держат куку — приклейка устойчивее ip_hash из видео; для k8s-варианта — cookie
-  affinity ingress-контроллера.
+- **Приклейка по IP в OSS-мире:** nginx OSS не вставляет sticky-куки (это Plus/ingress),
+  поэтому compose-демо — `ip_hash` (как в видео), k8s — `sessionAffinity: ClientIP`;
+  прод-паттерн cookie-insert остаётся за ingress-nginx session affinity. Корзина в
+  Redis делает приклейку вопросом скорости L1, а не корректности.
 
 ## 8. Открытые вопросы
 

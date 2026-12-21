@@ -4,6 +4,7 @@ import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import Image from "next/image";
 import NextLink from "next/link";
 import type { Product } from "@/entities/product";
 import { formatPrice, hueFromString } from "@/shared/lib/money";
@@ -47,15 +48,15 @@ export function ProductCard({ product }: { product: Product }) {
         }}
       >
         <CardActions product={product} />
-        {/* Seeded category artwork; real photos replace it via media/upload. */}
+        {/* Seeded category artwork; real photos replace it via media/upload.
+            next/image negotiates AVIF/WebP per Accept (feature 14.8). */}
         {product.image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <Box
-            component="img"
+          <Image
             src={product.image_url}
             alt={product.title}
-            loading="lazy"
-            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+            fill
+            sizes="(max-width: 600px) 50vw, 280px"
+            style={{ objectFit: "cover" }}
           />
         ) : (
           <Typography

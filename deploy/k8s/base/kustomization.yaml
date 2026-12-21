@@ -13,6 +13,7 @@ resources:
   - gateway.yaml
   - notifications.yaml
   - storefront.yaml
+  - ingress.yaml
 
 # Local :dev tags; CI/registry tags are swapped here per environment.
 images:

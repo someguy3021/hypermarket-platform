@@ -1,0 +1,58 @@
+{
+  "title": "Perf layers — cache health",
+  "uid": "hm-cache-layers",
+  "schemaVersion": 39,
+  "tags": ["perf-layer"],
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "L1 hit / miss (catalog in-proc)",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(hm_cache_requests_total{layer=\"l1\"}[30s]))",
+          "legendFormat": "{{result}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "L2 hit / miss (shared Redis/Valkey)",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(hm_cache_requests_total{layer=\"l2\"}[30s]))",
+          "legendFormat": "{{result}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Origin load: catalog gRPC by method (what PG still sees)",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (method) (rate(hm_grpc_request_duration_seconds_count{instance=\"catalog:8081\"}[30s]))",
+          "legendFormat": "{{method}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "In-flight origin fetches (singleflight aftermath)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "hm_cache_inflight", "legendFormat": "inflight" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "L1 evictions (TTL expiry + capacity)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(rate(hm_cache_evictions_total{layer=\"l1\"}[30s]))", "legendFormat": "evictions/s" }
+      ]
+    }
+  ]
+}

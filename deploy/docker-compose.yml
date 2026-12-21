@@ -242,8 +242,8 @@ services:
       dockerfile: Dockerfile
     environment:
       GATEWAY_BASE_URL: http://gateway:8080
-    ports:
-      - "3000:3000"
+    # No host port: the edge service (below) is the public front door on
+    # :3000; the storefront pod stays internal behind it.
     depends_on:
       - gateway
     restart: unless-stopped
@@ -251,6 +251,26 @@ services:
       resources:
         limits:
           memory: 256m
+
+  # ---- perf layer: edge front door (M3) ------------------------------------
+  # nginx OSS (deploy/nginx/edge.conf): media and immutable build assets
+  # come from the edge proxy_cache (x-cache: HIT on repeats), API and SSR
+  # are pass-through. Gateway keeps host :8090 for k6 and scripts.
+  edge:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/edge.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "3000:80"
+    depends_on:
+      - storefront
+      - gateway
+      - media
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64m
 
   # ---- stage 2: core transactions (checkout saga + inventory) ------------
 

@@ -3,7 +3,8 @@
 # of these manifests (single-node ≠ simplified architecture).
 #
 # Host ports forward to NodePorts (plain TCP through the loadbalancer, so
-# traefik can stay disabled): 8090→gateway, 3000→storefront, 16686→jaeger.
+# traefik can stay disabled): 80→ingress-nginx edge (perf-layer M3, NodePort
+# 30090), 8090→gateway, 3000→storefront, 16686→jaeger.
 apiVersion: k3d.io/v1alpha5
 kind: Simple
 metadata:
@@ -11,6 +12,9 @@ metadata:
 servers: 1
 agents: 0
 ports:
+  - port: 80:30090
+    nodeFilters:
+      - loadbalancer
   - port: 8090:30080
     nodeFilters:
       - loadbalancer

@@ -5,6 +5,7 @@
 // placeholder until multi-shot uploads land in media.
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
+import Image from "next/image";
 import { useState } from "react";
 
 const ANGLES = [
@@ -20,19 +21,20 @@ export function ProductGallery({ src, alt }: { src: string; alt: string }) {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 4 }} elevation={0}>
-        <Box
-          component="img"
-          src={src}
-          alt={alt}
-          sx={{
-            width: "100%",
-            aspectRatio: "1 / 1",
-            objectFit: "cover",
-            display: "block",
-            filter: `hue-rotate(${ANGLES[active].deg}deg)`,
-            transition: "filter .3s",
-          }}
-        />
+        <Box sx={{ position: "relative", width: "100%", aspectRatio: "1 / 1" }}>
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            sizes="(max-width: 900px) 100vw, 480px"
+            style={{
+              objectFit: "cover",
+              display: "block",
+              filter: `hue-rotate(${ANGLES[active].deg}deg)`,
+              transition: "filter .3s",
+            }}
+          />
+        </Box>
       </Paper>
       <Box sx={{ display: "flex", gap: 1 }}>
         {ANGLES.map((a, i) => (
@@ -51,18 +53,19 @@ export function ProductGallery({ src, alt }: { src: string; alt: string }) {
               flexShrink: 0,
             }}
           >
-            <Box
-              component="img"
-              src={src}
-              alt={`${alt} — ${a.label}`}
-              sx={{
-                width: "100%",
-                aspectRatio: "1 / 1",
-                objectFit: "cover",
-                display: "block",
-                filter: `hue-rotate(${a.deg}deg)`,
-              }}
-            />
+            <Box sx={{ position: "relative", width: "100%", aspectRatio: "1 / 1" }}>
+              <Image
+                src={src}
+                alt={`${alt} — ${a.label}`}
+                fill
+                sizes="72px"
+                style={{
+                  objectFit: "cover",
+                  display: "block",
+                  filter: `hue-rotate(${a.deg}deg)`,
+                }}
+              />
+            </Box>
           </Paper>
         ))}
       </Box>

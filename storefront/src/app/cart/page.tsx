@@ -17,6 +17,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import Image from "next/image";
 import NextLink from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -213,18 +214,24 @@ export default function CartPage() {
                     <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0, pr: 14 }}>
                       {p?.image_url ? (
                         <Box
-                          component="img"
-                          src={p.image_url}
-                          alt={p.title}
                           sx={{
+                            position: "relative",
                             width: 64,
                             height: 64,
                             borderRadius: 2,
-                            objectFit: "cover",
+                            overflow: "hidden",
                             flexShrink: 0,
                             bgcolor: "background.default",
                           }}
-                        />
+                        >
+                          <Image
+                            src={p.image_url}
+                            alt={p.title}
+                            fill
+                            sizes="64px"
+                            style={{ objectFit: "cover" }}
+                          />
+                        </Box>
                       ) : (
                         <Box
                           sx={{
