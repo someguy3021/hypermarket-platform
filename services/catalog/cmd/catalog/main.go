@@ -141,11 +141,16 @@ func run() error {
 
 	// L1 cache over the storefront hot path: CATALOG_CACHE_L1=false turns
 	// it into a pass-through for A/B load runs. CATALOG_REDIS_ADDR wraps
-	// it with the shared L2 store (Redis/Valkey — the cache role).
+	// it with the shared L2 store (Redis/Valkey — the cache role). The
+	// layer metrics stay out of the adapters (arch model denies
+	// adapter-secondary -> pkg-obs): the composition root wires their
+	// hooks to the pkg/obs counters.
 	l1cache := inproccache.New(inproccache.Config{
 		Enabled: cfg.CacheEnabled,
 		TTL:     cfg.CacheTTL,
 		Entries: cfg.CacheEntries,
+		OnLookup: func(hit bool) { obs.CacheLookup("l1", hit) },
+		OnEvict:  func() { obs.CacheEvicted("l1") },
 	})
 	var productCache catalog.ProductCache = l1cache
 	if cfg.CacheRedisAddr != "" {
@@ -155,7 +160,9 @@ func run() error {
 				log.Warn("redis close", "error", err)
 			}
 		}()
-		productCache = rediscache.New(redisClient, l1cache, cfg.CacheL2TTL)
+		productCache = rediscache.New(redisClient, l1cache, cfg.CacheL2TTL, func(hit bool) {
+			obs.CacheLookup("l2", hit)
+		})
 		log.Info("l2 cache enabled", "addr", cfg.CacheRedisAddr, "ttl", cfg.CacheL2TTL)
 	}
 

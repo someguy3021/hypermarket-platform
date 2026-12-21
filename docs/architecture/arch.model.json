@@ -148,7 +148,15 @@
       "os",
       "sync",
       "net/url",
-      "github.com/prometheus/client_golang/prometheus"
+      "github.com/prometheus/client_golang/prometheus",
+      "net",
+      "google.golang.org/grpc",
+      "google.golang.org/grpc/test/bufconn",
+      "google.golang.org/grpc/credentials/insecure",
+      "mime/multipart",
+      "image",
+      "image/png",
+      "encoding/json"
     ],
     "adapter-secondary": [
       "context",
@@ -200,7 +208,12 @@
       "github.com/cloudwego/eino/schema",
       "github.com/cloudwego/eino-ext/components/model/openai",
       "github.com/cloudwego/eino-ext",
-      "io"
+      "io",
+      "container/list",
+      "github.com/alicebob/miniredis/v2",
+      "net",
+      "encoding/json",
+      "net/http"
     ],
     "app-config": [
       "strings",
@@ -234,13 +247,23 @@
     ],
     "pkg-config": [
       "github.com/caarlos0/env/v11",
-      "time"
+      "time",
+      "testing"
     ],
     "pkg-kafka": [
       "context",
       "fmt",
       "github.com/twmb/franz-go/pkg/kgo",
-      "time"
+      "time",
+      "testing",
+      "os",
+      "github.com/twmb/franz-go/pkg/kadm",
+      "context",
+      "time",
+      "io",
+      "log/slog",
+      "github.com/someguy3021/hypermarket-platform/pkg/eventbus",
+      "github.com/twmb/franz-go/pkg/kgo"
     ],
     "pkg-obs": [
       "context",
@@ -251,14 +274,21 @@
       "go.opentelemetry.io/otel/trace",
       "log/slog",
       "os",
-      "strings"
+      "strings",
+      "sync",
+      "github.com/prometheus/client_golang/prometheus",
+      "testing",
+      "encoding/json"
     ],
     "pkg-postgres": [
       "context",
       "errors",
       "fmt",
       "github.com/jackc/pgx/v5/pgxpool",
-      "time"
+      "time",
+      "testing",
+      "os",
+      "github.com/someguy3021/hypermarket-platform/pkg/postgres"
     ],
     "pkg-server": [
       "context",
@@ -280,7 +310,9 @@
       "net/http",
       "runtime/debug",
       "sync",
-      "time"
+      "time",
+      "testing",
+      "io"
     ],
     "usecase": [
       "context",
@@ -301,7 +333,8 @@
       "strconv",
       "encoding/base64",
       "os",
-      "path/filepath"
+      "path/filepath",
+      "golang.org/x/sync/singleflight"
     ],
     "pkg-eventbus": [
       "context",

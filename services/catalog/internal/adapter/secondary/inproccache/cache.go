@@ -13,7 +13,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/someguy3021/hypermarket-platform/pkg/obs"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/domain/product"
 	"github.com/someguy3021/hypermarket-platform/services/catalog/internal/usecase/catalog"
 )
@@ -28,6 +27,11 @@ type Config struct {
 	Entries int
 	// JitterPct spreads expirations around the base TTL (0..50).
 	JitterPct int
+	// Hooks keep the adapter free of observability imports (the arch model
+	// denies adapter-secondary -> pkg-obs): the composition root wires them
+	// to pkg/obs counters with the layer baked in.
+	OnLookup func(hit bool)
+	OnEvict  func()
 }
 
 // cache implements catalog.ProductCache over one shared LRU store: products,
@@ -41,12 +45,8 @@ type cache struct {
 	entries *list.List // front = most recently used
 	index   map[string]*list.Element
 	maxSize int
-}
-
-type entry struct {
-	key       string
-	value     any
-	expiresAt time.Time
+	onLookup func(hit bool)
+	onEvict  func()
 }
 
 // New builds the L1 cache. layerLabel is the metrics layer ("l1").
@@ -61,18 +61,26 @@ func New(cfg Config) *cache {
 		cfg.JitterPct = 25
 	}
 	return &cache{
-		enabled: cfg.Enabled,
-		ttl:     cfg.TTL,
-		jitter:  cfg.JitterPct,
-		entries: list.New(),
-		index:   make(map[string]*list.Element, cfg.Entries+1),
-		maxSize: cfg.Entries,
+		enabled:  cfg.Enabled,
+		ttl:      cfg.TTL,
+		jitter:   cfg.JitterPct,
+		entries:  list.New(),
+		index:    make(map[string]*list.Element, cfg.Entries+1),
+		maxSize:  cfg.Entries,
+		onLookup: cfg.OnLookup,
+		onEvict:  cfg.OnEvict,
 	}
+}
+
+type entry struct {
+	key       string
+	value     any
+	expiresAt time.Time
 }
 
 // get returns the live value for key and promotes it to the front. This is
 // the layer boundary for metrics: the use case never records layer stats —
-// each cache layer counts its own lookups.
+// each cache layer reports its own lookups through the config hooks.
 func (c *cache) get(key string) (any, bool) {
 	if !c.enabled {
 		return nil, false
@@ -81,18 +89,26 @@ func (c *cache) get(key string) (any, bool) {
 	defer c.mu.Unlock()
 	el, ok := c.index[key]
 	if !ok {
-		obs.CacheLookup("l1", false)
+		if c.onLookup != nil {
+			c.onLookup(false)
+		}
 		return nil, false
 	}
 	e := el.Value.(*entry)
 	if time.Now().After(e.expiresAt) {
 		c.remove(key, el)
-		obs.CacheEvicted("l1")
-		obs.CacheLookup("l1", false)
+		if c.onEvict != nil {
+			c.onEvict()
+		}
+		if c.onLookup != nil {
+			c.onLookup(false)
+		}
 		return nil, false
 	}
 	c.entries.MoveToFront(el)
-	obs.CacheLookup("l1", true)
+	if c.onLookup != nil {
+		c.onLookup(true)
+	}
 	return e.value, true
 }
 
@@ -115,7 +131,9 @@ func (c *cache) put(key string, value any) {
 	for c.entries.Len() > c.maxSize {
 		tail := c.entries.Back()
 		c.remove(tail.Value.(*entry).key, tail)
-		obs.CacheEvicted("l1")
+		if c.onEvict != nil {
+			c.onEvict()
+		}
 	}
 }
 

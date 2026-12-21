@@ -60,7 +60,7 @@ func newL2(t *testing.T) (*miniredis.Miniredis, *Cache, *l1spy) {
 	client := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = client.Close() })
 	l1 := newL1()
-	return mr, New(client, l1, time.Minute), l1
+	return mr, New(client, l1, time.Minute, nil), l1
 }
 
 // TestPageRoundTripAndL1Warm: a page stored through the L2 decorator is
@@ -141,7 +141,7 @@ func TestL2TTLOnSharedKeys(t *testing.T) {
 	mr := miniredis.RunT(t)
 	client := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = client.Close() })
-	c := New(client, newL1(), 50*time.Millisecond)
+	c := New(client, newL1(), 50*time.Millisecond, nil)
 	ctx := context.Background()
 
 	c.PutPage(ctx, "list|ttl", catalog.Page{})
