@@ -6,7 +6,7 @@
 //   k6 run -e BASE_URL=http://localhost:8090 load/checkout.js
 import exec from 'k6/execution';
 import { sleep } from 'k6';
-import { browseProduct, createOrder, listProducts, pickSku, think, BASE_URL } from './helpers.js';
+import { browseProduct, createOrder, fetchUniverse, listProducts, pickProduct, think, BASE_URL } from './helpers.js';
 
 export const options = {
   scenarios: {
@@ -30,24 +30,24 @@ export const options = {
     'http_req_duration{scenario:checkout}': ['p(99)<300'],
     'http_req_failed{scenario:checkout}': ['rate<0.01'],
   },
-  discardResponseBodies: true,
 };
 
 export function setup() {
   console.log(`load against ${BASE_URL}`);
+  return fetchUniverse();
 }
 
-export default function () {
+export default function (universe) {
   const vu = exec.vu.idInTest;
   const iter = exec.scenario.iterationInTest;
 
   listProducts(24);
   sleep(think());
 
-  const sku = pickSku();
-  browseProduct(sku);
+  const product = pickProduct(universe);
+  browseProduct(product);
   sleep(think());
 
-  createOrder(vu, iter, [sku]);
+  createOrder(vu, iter, [product.sku]);
   sleep(think());
 }

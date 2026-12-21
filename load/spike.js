@@ -4,7 +4,7 @@
 //   k6 run -e BASE_URL=http://localhost:8090 load/spike.js
 import exec from 'k6/execution';
 import { sleep } from 'k6';
-import { createOrder, browseProduct, pickSku, think } from './helpers.js';
+import { browseProduct, createOrder, fetchUniverse, pickProduct, think } from './helpers.js';
 
 export const options = {
   scenarios: {
@@ -24,14 +24,17 @@ export const options = {
   thresholds: {
     'http_req_duration{scenario:spike}': ['p(99)<300'],
   },
-  discardResponseBodies: true,
 };
 
-export default function () {
+export function setup() {
+  return fetchUniverse();
+}
+
+export default function (universe) {
   const vu = exec.vu.idInTest;
   const iter = exec.scenario.iterationInTest;
-  browseProduct(pickSku());
+  browseProduct(pickProduct(universe));
   sleep(think());
-  createOrder(vu, iter, [pickSku()]);
+  createOrder(vu, iter, [pickProduct(universe).sku]);
   sleep(think());
 }

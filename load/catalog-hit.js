@@ -2,9 +2,8 @@
 // steady arrival rate hammering a couple of hot product pages.
 //
 //   k6 run -e BASE_URL=http://localhost:8090 load/catalog-hit.js
-import exec from 'k6/execution';
 import { sleep } from 'k6';
-import { browseProduct, listProducts, pickSku, think, BASE_URL } from './helpers.js';
+import { browseProduct, fetchUniverse, listProducts, pickProduct, thinkHammer } from './helpers.js';
 
 export const options = {
   scenarios: {
@@ -12,8 +11,8 @@ export const options = {
       executor: 'ramping-arrival-rate',
       startRate: 100,
       timeUnit: '1s',
-      preAllocatedVUs: 100,
-      maxVUs: 400,
+      preAllocatedVUs: 200,
+      maxVUs: 300,
       stages: [
         { target: 100, duration: '30s' },
         { target: 1000, duration: '2m' }, // step into the hot path
@@ -25,11 +24,14 @@ export const options = {
   thresholds: {
     'http_req_duration{scenario:browse}': ['p(99)<100'],
   },
-  discardResponseBodies: true,
 };
 
-export default function () {
+export function setup() {
+  return fetchUniverse();
+}
+
+export default function (universe) {
   listProducts(24);
-  browseProduct(pickSku());
-  sleep(think());
+  browseProduct(pickProduct(universe));
+  sleep(thinkHammer());
 }
