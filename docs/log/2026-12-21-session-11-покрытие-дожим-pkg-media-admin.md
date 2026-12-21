@@ -1,10 +1,13 @@
-# Сессия 11 (2026-12-21): покрытие — дожим pkg/media/admin после perf-слоя
+# Сессия 11 (2026-12-21): покрытие — дожим pkg/media/admin + secondary-свит
 
 > **Суть:** ответ на «какое покрытие? если маленькое — увеличь»: честный
 > WSL-замер после perf-сессии (integration-профили впервые слились честно),
 > дожим [test-coverage-grand-plan](../roadmap/test-coverage-grand-plan.md)
-> по фазам T6 (pkg) и T5-хвостам (media, admin grpcapi). **Ядро 42.0 →
-> 58.5%**; пороги-полы в devst.json подняты под факты (83/73/50/56).
+> по фазам T6 (pkg), T5-хвостам (media, admin grpcapi) и T2-хвостам
+> (secondary-свит нулей). **Ядро 42.0 → 62.1% — цель «≥60% ядра»
+> достигнута**; secondary 16.4 → **59.5%** (цель 55 ✅); пороги-полы в
+> devst.json подняты под факты (83/73/59/56). Найден и починен реальный
+> баг пагинации notifications.
 
 ## Диагноз и фикс замера
 
@@ -43,6 +46,22 @@
   wrap downstream-failure → Unavailable, campaigns lifecycle
   (create→activate→delete) + NotFound маппинг + invalid-window →
   InvalidArgument.
+- **secondary-свит нулей (T2-хвосты, runner 4→9 свитов):** auth
+  (users lifecycle + username-taken + refresh-токены: insert/find/
+  revoke/revoke-all), admin (campaigns SQL-жизненный цикл:
+  create/list/set-active/get/delete + ActivePromotions с дропом
+  неизвестных SKU + ErrNotFound после delete), notifications
+  (dedup per (order, event) — at-least-once relay безопасен + keyset
+  пагинация страниц без overlap + bad-cursor 400), payments
+  (pending-upsert идемпотентный, double-charge guard, charged-save,
+  ErrNotFound, vanished-order save fail + webhook delivery dedupe),
+  analytics (delivery-id dedupe, агрегаты per status, totals).
+  Scratch-БД au/ad/nt/pm/an в раннере.
+
+**Реальный баг из теста (принцип №2):** keyset-курсор notifications
+ездил по lookahead-строке (limit+1) вместо последней отданной — каждая
+граница страницы теряла запись фида. Фикс `feed.go` + регрессионный
+тест пагинации.
 
 ## Цифры (unit + integration merge)
 
@@ -51,9 +70,13 @@
 | domain | 83.6 | 83.6 | 90 |
 | usecase | 71.8 | **73.7** | 80 |
 | primary | 55.8 | **60.9** | 65 |
-| secondary | 16.4 | **50.7** | 55 |
+| secondary | 16.4 | **59.5 ✅** | 55 |
 | pkg | 36.4 | **56.4** | 75 |
-| **ядро** | **42.0** | **58.5** | ≥60 |
+| **ядро** | **42.0** | **62.1 ✅** | ≥60 |
+
+Пер-свит secondary (2026-12-21): catalog 42.7, reviews 53.8, checkout 33.0,
+inventory 60.8, auth 38.7, admin 50.4, notifications 54.1, payments 23.5,
+analytics 57.6.
 
 ## Грабли
 
@@ -73,9 +96,8 @@
 
 ## Что осталось
 
-- secondary → 55: postgres-свит нулей (auth/admin/notifications/payments/
-  analytics) через общий раннер.
 - pkg → 75: server.Run lifecycle.
 - primary → 65: auth grpcapi + gateway seller.go (104 stmts).
 - usecase → 80 / domain → 90: дожимы T4/T8.
+- payments 23.5 (адаптер тонкий, но webhook-статусы можно дожать) — опция.
 - devst zone-glob (M-0148) — пороги в конфиге станут активными после фикса.

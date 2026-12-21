@@ -96,8 +96,14 @@ func (r *FeedRepository) List(ctx context.Context, q feed.FeedQuery) ([]notifica
 			return nil, "", fmt.Errorf("scan notification: %w", err)
 		}
 		n.ID, n.OrderID, n.CreatedAt = nid.String(), oid.String(), created.UTC().Format(time.RFC3339)
+		// The cursor must ride the LAST RETURNED row (limit-th), not the
+		// lookahead (limit+1-th) that only detects "more pages exist" —
+		// riding the lookahead drops one feed entry at every page boundary
+		// (integration suite caught this).
+		if len(items) < q.Limit {
+			lastCreated, lastID = created, nid
+		}
 		items = append(items, n)
-		lastCreated, lastID = created, nid
 	}
 	if err := rows.Err(); err != nil {
 		return nil, "", fmt.Errorf("list notifications: %w", err)

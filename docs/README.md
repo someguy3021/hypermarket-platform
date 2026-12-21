@@ -20,15 +20,18 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
   (0 ошибок нагрузки, p95 6.65→3.71мс, PG ~2000→~4 qps) и chaos-верифицировано
   (kill приклеенной реплики — 0 клиентских ошибок); фичи universe 14.4/14.8 ✅
 - Последняя сессия: 11 (2026-12-21) — дожим покрытия после perf-слоя:
-  честный WSL-замер с integration-профилями, **ядро 42.0 → 58.5%**
-  (secondary 16.4→50.7, pkg 36.4→56.4, primary 55.8→60.9); pkg-дожим
-  (kafka roundtrip через новый HOST-listener, postgres, config, metrics),
-  media полностью, admin grpcapi bufconn; kafka dual-listener фикс —
+  честный WSL-замер с integration-профилями, **ядро 42.0 → 62.1% — цель
+  «≥60% ядра» достигнута** (secondary 16.4→59.5 ✅, pkg 36.4→56.4, primary
+  55.8→60.9); pkg-дожим (kafka roundtrip через новый HOST-listener,
+  postgres, config, metrics), media полностью, admin grpcapi bufconn,
+  secondary-свит нулей (9 свитов в раннере); **найден и починен реальный
+  баг пагинации notifications** (курсор по lookahead-строке терял запись
+  на границе страниц) —
   [log/2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md](./log/2026-12-21-session-11-покрытие-дожим-pkg-media-admin.md)
 - Горячее: [test-coverage-grand-plan](./roadmap/test-coverage-grand-plan.md) —
-  гига-план доведения покрытия до enterprise-уровня; хвосты: secondary
-  postgres-свит нулей, pkg server.Run lifecycle, auth grpcapi + seller.go,
-  usecase/domain дожимы; следующий этап —
+  гига-план: ядро ≥60% ✅, secondary ≥55% ✅; хвосты: pkg server.Run
+  lifecycle, primary auth grpcapi + seller.go, usecase/domain дожимы;
+  следующий этап —
   [phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md)
 
 ## Карта документации

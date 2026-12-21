@@ -85,6 +85,22 @@ CI при регрессии + честный замер**. Цели по statem
 > нули (auth/admin/notifications/payments/analytics postgres-свит через
 > раннер → 55), primary 60.9→65 (auth grpcapi + seller.go 104 stmts),
 > usecase 73.7→80, domain 83.6→90, devst zone-glob (M-0148).
+>
+> **Прогресс (2026-12-21, сессия 11 б — secondary-свит):** T2-хвосты
+> закрыты: integration-свиты auth (users/refresh-токены), admin
+> (campaigns lifecycle + ActivePromotions), notifications (dedup per
+> (order, event) + keyset-пагинация), payments (upsert/save/get +
+> webhook delivery dedupe), analytics (ingest dedupe + агрегаты по
+> статусам) — раннер расширен до 9 свитов (scratch-БД au/ad/nt/pm/an).
+> **Ядро 62.1% — цель «≥60% ядра» достигнута.** Слои: domain 83.6 /
+> usecase 73.7 / primary 60.9 / **secondary 59.5 ✅ (цель 55)** /
+> pkg 56.4; порог-пол adapter → 59.
+>
+> **Найден и починен реальный баг** (сначала тест — потом фикс,
+> принцип №2): keyset-курсор notifications ездил по lookahead-строке
+> (limit+1) вместо последней отданной — каждая граница страницы
+> теряла одну запись фида. Фикс `notifications/feed.go` + регрессионный
+> тест пагинации (page1/page2 без overlap).
 
 ## 3. Фазы
 
