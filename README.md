@@ -9,6 +9,10 @@ checkout with compensations, transactional outbox), Kubernetes
 > engineers. Single-node k3d deployable on a 4 vCPU / 8 GB machine.
 
 <p align="center">
+  <a href="LICENSE"><img alt="License: CC BY-NC-ND 4.0" src="https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-lightgrey"></a>
+</p>
+
+<p align="center">
   <a href="docs/screenshots/01-home-catalog.png"><img src="docs/screenshots/01-home-catalog.png" alt="Storefront catalog" width="720"></a>
 </p>
 
@@ -260,3 +264,9 @@ cabinet (screenshot set in `docs/screenshots/dark/seller/`):
 - [`docs/architecture/`](docs/architecture/) — arch model (Clean Arch + FSD, enforced), deploy topology and profiles
 - [`docs/decisions.md`](docs/decisions.md) — decision log (mini-ADRs, newest first)
 - [`docs/log/`](docs/log/) — per-session work log
+
+## License
+
+Released under the [CC BY-NC-ND 4.0](LICENSE) license: you are welcome to
+read, study and evaluate the project, but copying, modification and
+commercial use are not permitted.
