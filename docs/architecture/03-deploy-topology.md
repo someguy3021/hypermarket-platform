@@ -1,6 +1,6 @@
 # Деплой-топология (фича 18) — GENERATED из deploy.model.json
 
-> **Статус:** генерируемая проекция deploy.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-15
+> **Статус:** генерируемая проекция deploy.model.json (ручные правки детектятся) · **Обновлено:** 2026-12-21
 
 > **Суть:** карта сервисов/маршрутов/ресурсов деплоя — правится через модель (deploy.model.json), не руками.
 
@@ -32,7 +32,7 @@
 | auth | hm-auth:dev | 50056, 8086 | postgres | db-auth | ✓ | unless-stopped |
 | admin | hm-admin:dev | 50059, 8089 | checkout, inventory, notifications | — | ✓ | unless-stopped |
 | gateway | hm-gateway:dev | 8080 | catalog, checkout, cart, auth, admin, assistant | — | ✓ | unless-stopped |
-| storefront | hm-storefront:dev | 3000 | gateway | — | ✓ | unless-stopped |
+| storefront | hm-storefront:dev | — | gateway | — | ✓ | unless-stopped |
 | redis | redis:7-alpine | 6379 | — | — | ✓ | unless-stopped |
 | redpanda | docker.redpanda.com/redpandadata/redpanda:v24.2.7 | 9092 | postgres | — | ✓ | unless-stopped |
 | tempo | grafana/tempo:2.6.1 | 4317 | — | — | ✓ | unless-stopped |
@@ -40,13 +40,14 @@
 | valkey | valkey/valkey:8-alpine | — | — | — | ✓ | unless-stopped |
 | nats | nats:2.10-alpine | 4222 | — | — | ✓ | unless-stopped |
 | nisshi | ghcr.io/nisshi-io/nisshi:latest | 9092 | postgres | — | — | unless-stopped |
+| edge | nginx:1.27-alpine | 3000 | storefront, gateway, media | — | — | unless-stopped |
 
 ## Маршруты
 
 | Вход | Путь | Сервис | Порт |
 |---|---|---|---|
-| localhost | /api | gateway | 8080 |
-| localhost | / | storefront | 3000 |
+| localhost | / | edge | 80 |
+| localhost | /api | edge | 80 |
 
 ## Ресурсы
 

@@ -4,6 +4,38 @@
 Формат записи — выжимка из полного ADR. Когда решений станет ~10 и появятся
 архитектурные — переходи на `decisions/adr-NNN-*.md` (тир T2).
 
+## 2026-12-21 — Perf-слой: L1/L2 кэш + event-driven инвалидация + nginx-edge + sticky LB
+
+- **Контекст:** чтения catalog всегда доходили до PG (каждый запрос = SQL, пул 9/9
+  при нагрузке), edge-позиция пуста (traefik отключён, вход голыми NodePort), балансировка
+  и sticky некому, единственный in-proc кэш — ассистентский. Владелец зафиксировал рамку:
+  проект — витрина инженерного мастерства, «продвинутый уровень» из референса делаем
+  целиком (moonshot-дока [roadmap/perf-layer-grand-plan.md](./roadmap/perf-layer-grand-plan.md),
+  протокол решений внутри: полный M0–M5, nginx OSS, TTL+Kafka-события, гига-сессия).
+- **Решение:** (1) двухуровневый кэш catalog — L1 in-proc (expirable LRU, TTL+jitter,
+  singleflight от stampede, порт ProductCache в usecase) + L2 shared (rediscache-декоратор,
+  TTL > L1); путь чекаута GetBySkus не кэшируется принципиально (живые деньги). (2)
+  Инвалидация — локальная на записях + события `hm.catalog.events` через BROKER_TYPE-шов
+  (best-effort: потерянное событие страхуется TTL — outbox-хирургия не нужна). (3) Edge —
+  nginx OSS единым фронтом :3000 (proxy_cache медиа/статики, x-cache HIT), k8s —
+  ingress-nginx; медиа-URL витрины замкнуты rewrite'ом (закрыт до-существовавший разрыв:
+  /media/* не проксировался ничем). (4) Витрина на next/image + sharp — AVIF/WebP по
+  Accept (фичи 14.4, 14.8 закрыты). (5) Sticky — compose: ip_hash+resolve на storefront;
+  k8s: sessionAffinity ClientIP на catalog Service; OSS-nginx cookie-insert не умеет —
+  прод-вариант за ingress-nginx affinity. Корзина в Redis делает sticky вопросом скорости,
+  не корректности.
+- **Отвергнутое:** (A) traefik — нет полноценного OSS edge-кэша; (B) MinIO/S3 под медиа —
+  сотни МБ RAM ради того, что решает proxy_cache (RAM-бюджет профилей жёсткий); (C)
+  Redis Pub/Sub для инвалидации — второй механизм мимо шины + fire-and-forget; (D) outbox
+  в catalog — инвалидация идемпотентна, TTL страхует; (E) sticky по куке на OSS nginx —
+  невозможно без Plus/стороннего модуля.
+- **Следствия (замеры 2026-12-21, k6 ~1370 req/s, ~2000 peak):** ошибки 200 → **0**,
+  p95 6.65 → 3.71 мс, PG ~2000 → **~4 qps** (400 горячих запросов = 6 транзакций),
+  L1 hit-rate 99.8%; edge HIT на медиа/статике; chaos: kill приклеенной реплики — 0
+  клиентских ошибок (прозрачная переприклейка), полный отказ обеих — 351×502 в окне
+  простоя. Новое знание: SSR-цепочка витрины насыщается ~12 iter/s при цели 60 —
+  кэш SSR-страниц на edge — следующий кандидат (вне периметра этого решения).
+
 ## 2026-12-17 (б) — Витрина: UI-кит MUI v9, pnpm-only, oxlint вместо eslint
 
 - **Контекст:** во фронте не было ни UI-кита (6 рукописных Tailwind-компонентов с

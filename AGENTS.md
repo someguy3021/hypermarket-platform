@@ -50,16 +50,22 @@ Event-driven marketplace: Go-микросервисы (gRPC, Kafka, saga/outbox)
 
 Особенности: Windows-хост, Docker живёт в WSL2 (Ubuntu-24.04); `.env` из `.env.example`
 перед compose. Go 1.27 (`C:/Users/1/sdk/go/bin`), buf/protoc-плагины в `C:/Users/1/go/bin`.
-Порты: gRPC 50051–50060, gateway REST :8090, витрина :3000, Jaeger :16686, Grafana :3001,
+Порты: gRPC 50051–50060, gateway REST :8090 (прямые входы k6/скриптов), витрина :3000 —
+**через nginx-edge** (`deploy/nginx/edge.conf`, `deploy/` compose-сервис `edge`; кэш
+медиа/статики, sticky; gateway и :8090 не трогать), Jaeger :16686, Grafana :3001,
 Prometheus :9091. Деньги — только minor units. Миграции — goose, один файл с секциями
 Up/Down, запуск отдельным one-shot шагом (`<svc> migrate up`), не на старте сервера.
+Perf-слой (ADR 2026-12-21): кэш catalog включается/выключается env
+(`CATALOG_CACHE_L1=false` — A/B-прогоны), L2 — `CATALOG_REDIS_ADDR`, события
+`hm.catalog.events` — `KAFKA_BROKERS`; правка edge-конфига — `nginx -s reload`
+(bind-mount compose'ом не пересоздаётся).
 
 Жизненный цикл VM: `.wslconfig` держит `vmIdleTimeout=-1` — без него WSL-VM гаснет по idle
 и некрасиво убивает стек (postgres уходит в WAL-восстановление на минуты, PG-зависимые
 сервисы крешатся в цикле, а на Windows остаются висеть ложные wslrelay-порты). Перед
 `wsl --shutdown`/выключением Windows — `make stack-stop` (graceful checkpoint PG).
 
-_Проверено: 2026-12-17 (после инцидента idle-килла VM: +stack-up/stack-stop, .wslconfig=-1)_
+_Проверено: 2026-12-21 (perf-слой M0–M5: edge :3000, кэш-флаги catalog, make-эквиваленты прогнаны вручную — make в PATH нет, таргеты копипастой из шапки Makefile)_
 
 _Таблица — канон: любой тест/скрипт проверки, существующий в репе, обязан быть здесь.
 Нашёл скрипт, которого нет в таблице, — это док-долг: внеси._

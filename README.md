@@ -193,6 +193,22 @@ degraded WSL2 host (reboots minutes before the start; generator and SUT share
 one machine — a known methodology caveat from load/README). Kept as a
 degraded-host baseline; reproducing on a quiet machine is an open question.
 
+## Perf layer — the "advanced engineer" step
+
+Beyond optimized code: a three-level caching + edge architecture
+([grand plan](docs/roadmap/perf-layer-grand-plan.md), ADR 2026-12-21),
+measured A/B with k6 at ~1370 req/s (~2000 req/s peak on the hot path):
+
+| Level | What it is | Measured effect |
+|---|---|---|
+| **L1** | In-process expirable LRU + singleflight in catalog (`inproccache`) — collapses a hot-key stampede into one origin fetch | **0 load-test failures** (was 200), p95 6.65 → 3.89 ms, PG sees **~4 qps instead of ~2000** at the same load; 400 hot requests = 6 PG transactions |
+| **L2** | Shared Redis/Valkey layer (`rediscache` decorator) + event-driven invalidation: every write publishes `catalog.product.changed` to the bus, every replica flushes its caches | Catches L1 expirations before the origin (2–3 hits/s at 2000 req/s); lost events self-heal by TTL |
+| **Edge** | nginx OSS front door (`deploy/nginx/edge.conf`): media + immutable build assets from proxy_cache (`x-cache: HIT`), AVIF/WebP via next/image + sharp | Feature 14.4 (CDN/caching) and 14.8 (modern formats) closed; verified live |
+| **LB + sticky** | `ip_hash` storefront upstream with runtime DNS (compose); `sessionAffinity: ClientIP` on catalog in k8s | Chaos-verified: killing the sticky replica mid-run — **0 client errors** (transparent re-pin to the survivor) |
+
+Cache health is observable: Grafana dashboard **"Perf layers — cache
+health"** (L1/L2 hit-miss, origin qps, in-flight origin fetches, evictions).
+
 ## Status
 
 🚧 In development. Roadmap:
@@ -204,6 +220,7 @@ degraded-host baseline; reproducing on a quiet machine is an open question.
 - [x] All services: auth (JWT+rotation), payments (webhooks), reviews, cart, admin + campaigns, media, analytics
 - [x] Storefront as a real shop: product cards, reviews, orders, auth, SEO, screenshots in-tree
 - [x] Seller platform (Ozon Seller-class cabinet): merchants, FBS order tracking, commission finance report, paid boost, self-serve banners, review replies + buyer Q&A
+- [x] Perf layer (advanced-engineering step): L1/L2 cache + event-driven invalidation, nginx edge, sticky LB — A/B-measured, chaos-verified ([perf-layer-grand-plan.md](docs/roadmap/perf-layer-grand-plan.md))
 - [ ] Test coverage grand plan (T0–T8): truthful merge, per-layer thresholds — [test-coverage-grand-plan.md](docs/roadmap/test-coverage-grand-plan.md)
 - [ ] Verified end-to-end numbers (k6) on a quiet host, Grafana dashboards wired in README
 - [ ] AI assistant on the storefront (chat consultant; inference gateway + Go/Python double implementation — design done, phase 1)

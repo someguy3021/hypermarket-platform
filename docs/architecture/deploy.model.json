@@ -417,12 +417,7 @@
     {
       "id": "storefront",
       "image": "hm-storefront:dev",
-      "ports": [
-        {
-          "host": 3000,
-          "container": 3000
-        }
-      ],
+      "ports": [],
       "dependsOn": [
         "gateway"
       ],
@@ -535,20 +530,36 @@
       "profiles": [
         "broker-nisshi"
       ]
+    },
+    {
+      "id": "edge",
+      "image": "nginx:1.27-alpine",
+      "ports": [
+        {
+          "host": 3000,
+          "container": 80
+        }
+      ],
+      "dependsOn": [
+        "storefront",
+        "gateway",
+        "media"
+      ],
+      "restart": "unless-stopped"
     }
   ],
   "routes": [
     {
       "entry": "localhost",
-      "path": "/api",
-      "service": "gateway",
-      "port": 8080
+      "path": "/",
+      "service": "edge",
+      "port": 80
     },
     {
       "entry": "localhost",
-      "path": "/",
-      "service": "storefront",
-      "port": 3000
+      "path": "/api",
+      "service": "edge",
+      "port": 80
     }
   ],
   "resources": [

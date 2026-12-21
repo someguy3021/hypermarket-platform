@@ -13,20 +13,21 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 <!-- devst:now -->
 ## Сейчас
 
-- Фаза: продавец-платформа S1–S7 [ГОТОВА] —
-  [seller-grand-plan.md](./roadmap/seller-grand-plan.md) исполнен целиком
-  (сессия 09); следующий этап — [phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md)
-- Последняя сессия: 09 (2026-12-18) — платформа продавца за один прогон:
-  merchant-сущность + снапшоты в саге, кабинет `/seller` (дашборд, FBS-заказы
-  с трекингом у покупателя, товары с бустом «в топ», финансы с комиссией-
-  снапшотом и CSV, самобаннеры с показами/кликами/CTR, ответы на отзывы и
-  Q&A). smoke EXIT=0, тесты всех модулей зелёные, arch ✓, скрины
-  light/dark/seller
+- Фаза: perf-слой «продвинутый инженерный уровень» M0–M5 [ГОТОВА] —
+  [perf-layer-grand-plan.md](./roadmap/perf-layer-grand-plan.md) исполнен за
+  гига-сессию (сессия 10): L1/L2 кэш catalog + event-driven инвалидация,
+  nginx edge единым фронтом, next/image AVIF/WebP, sticky LB — всё A/B-замерено
+  (0 ошибок нагрузки, p95 6.65→3.71мс, PG ~2000→~4 qps) и chaos-верифицировано
+  (kill приклеенной реплики — 0 клиентских ошибок); фичи universe 14.4/14.8 ✅
+- Последняя сессия: 10 (2026-12-21) — см.
+  [log/2026-12-21-session-10-perf-слой-advanced-engineering.md](./log/2026-12-21-session-10-perf-слой-advanced-engineering.md)
 - Горячее: [test-coverage-grand-plan](./roadmap/test-coverage-grand-plan.md) —
   гига-план доведения покрытия до enterprise-уровня (T0 честный замер →
-  T1–T8 слои до порогов 90/80/65/55/75); хвосты продавца
-  ([seller-feature-universe](./roadmap/seller-feature-universe.md)) +
-  [open-questions.md](./open-questions.md)
+  T1–T8 слои до порогов 90/80/65/55/75); следующий этап —
+  [phase-1-ai-ассистент-план-работ.md](./roadmap/phase-1-ai-ассистент-план-работ.md);
+  кандидаты из perf-сессии: кэш SSR-страниц витрины на edge (~12 iter/s
+  observation), k3d-профиль живым прогоном
+  ([open-questions.md](./open-questions.md))
 
 ## Карта документации
 
