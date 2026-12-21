@@ -59,6 +59,10 @@ checkout с компенсациями, outbox), витрина Next.js, k3d-п�
 - [roadmap/vitrina-grand-plan.md](./roadmap/vitrina-grand-plan.md) —
   гига-план витрины: диагноз, критерий «сеньор рядом», фазы A–H с гейтами,
   принципы (MUI-first, dark-from-day-one), чек-лист фазы A
+- [roadmap/perf-layer-grand-plan.md](./roadmap/perf-layer-grand-plan.md) —
+  гига-план «Perf-слой» (продвинутый инженерный уровень): edge/CDN, LB + sticky,
+  L1 in-proc / L2 Redis кэш с event-driven инвалидацией, cache-stampede-эксперимент
+  на k6, милями M0–M5 (принят автором, протокол решений внутри; исполнение)
 - [open-questions.md](./open-questions.md) — открытые вопросы и долги
 
 ### `log/` — рабочий журнал по сессиям
