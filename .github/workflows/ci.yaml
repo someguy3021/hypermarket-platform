@@ -52,7 +52,7 @@ jobs:
       # Version comes from the `packageManager` field in storefront/package.json.
       - uses: pnpm/action-setup@v4
         with:
-          working_directory: storefront
+          package_json_file: storefront/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 24
